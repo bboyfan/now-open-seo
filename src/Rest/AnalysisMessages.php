@@ -33,6 +33,8 @@ final class AnalysisMessages {
 			'headings'            => $ok ? __( 'Headings are in order.', 'now-open-seo' ) : __( 'Long content without subheadings is hard to scan.', 'now-open-seo' ),
 			/* translators: 1: images without alternative text, 2: total images. */
 			'image_alt'           => $ok ? __( 'All images have alternative text.', 'now-open-seo' ) : __( '%1$s of %2$s images have no alternative text.', 'now-open-seo' ),
+			/* translators: 1: number of images, 2: size in kilobytes. */
+			'image_weight'        => $ok ? __( 'No image is larger than %2$s KB.', 'now-open-seo' ) : __( 'Images larger than %2$s KB: %1$s. Smaller files load faster.', 'now-open-seo' ),
 			/* translators: %1$s: number of links. */
 			'internal_links'      => $ok ? __( 'Links to this site: %1$s.', 'now-open-seo' ) : __( 'There are no links to other pages of this site.', 'now-open-seo' ),
 			/* translators: %1$s: number of links. */
@@ -43,6 +45,8 @@ final class AnalysisMessages {
 			'keyword_title'       => $ok ? __( '“%1$s” is in the title.', 'now-open-seo' ) : __( '“%1$s” is not in the title.', 'now-open-seo' ),
 			/* translators: %1$s: focus keyword. */
 			'keyword_description' => $ok ? __( '“%1$s” is in the description.', 'now-open-seo' ) : __( '“%1$s” is not in the description.', 'now-open-seo' ),
+			/* translators: %1$s: focus keyword. */
+			'keyword_subheading'  => $ok ? __( '“%1$s” is in a subheading.', 'now-open-seo' ) : __( '“%1$s” is not in any H2 or H3 subheading.', 'now-open-seo' ),
 			/* translators: %1$s: focus keyword. */
 			'keyword_url'         => $ok ? __( '“%1$s” is in the URL.', 'now-open-seo' ) : __( '“%1$s” is not in the URL.', 'now-open-seo' ),
 			/* translators: %1$s: focus keyword. */

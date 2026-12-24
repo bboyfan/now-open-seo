@@ -88,7 +88,8 @@ final class FeedChannel {
 		return $xml
 			. self::element( 'availability', $availability )
 			. self::element( 'price', ( $discounted ? $variant->regular_price : $variant->price ) . ' ' . $product->currency )
-			. ( $discounted ? self::element( 'sale_price', $variant->price . ' ' . $product->currency ) : '' );
+			. ( $discounted ? self::element( 'sale_price', $variant->price . ' ' . $product->currency ) : '' )
+			. ( $discounted && $variant->sale_starts && $variant->sale_ends ? self::element( 'sale_price_effective_date', $variant->sale_starts . '/' . $variant->sale_ends ) : '' );
 	}
 
 	/**

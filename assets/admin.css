@@ -22,3 +22,10 @@
 .now-open-seo-card__url { color: #4d5156; font-size: .85em; overflow-wrap: anywhere; }
 .now-open-seo-card__text { margin-top: .25rem; color: #4d5156; }
 .now-open-seo-image { display: flex; gap: .5rem; margin: -.5rem 0 1rem; }
+
+.column-now_open_seo { width: 22%; }
+.now-open-seo-cell p { margin: .15em 0 .35em; color: #50575e; }
+.now-open-seo-score { padding: .1em .5em; border-radius: 2px; background: #f0f0f1; white-space: nowrap; }
+.now-open-seo-score.is-good { color: #006900; background: #edfaef; }
+.now-open-seo-score.is-warn { color: #755100; background: #fcf9e8; }
+.now-open-seo-score.is-bad { color: #8a2424; background: #fcf0f1; }

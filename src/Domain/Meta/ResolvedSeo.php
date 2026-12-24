@@ -16,7 +16,8 @@ final class ResolvedSeo {
 	/**
 	 * @param array{title:string,description:string,image:?string} $og       Open Graph values.
 	 * @param array{title:string,description:string,image:?string} $twitter  X card values.
-	 * @param array<string,bool>                                   $robots   index, follow, archive, snippet, imageindex.
+	 * @param array<string,bool>                                   $robots   index, follow, snippet, imageindex.
+	 * @param array<string,string>                                 $limits   Preview limits and end date, keyed by robots directive.
 	 * @param array<string,string>                                 $sources  Where each value came from: override, page, site or none.
 	 * @param string[]                                             $warnings Readiness warning codes.
 	 */
@@ -27,6 +28,7 @@ final class ResolvedSeo {
 		public readonly array $og,
 		public readonly array $twitter,
 		public readonly array $robots,
+		public readonly array $limits,
 		public readonly array $sources,
 		public readonly array $warnings,
 	) {}

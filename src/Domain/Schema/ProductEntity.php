@@ -56,7 +56,7 @@ final class ProductEntity {
 					'name'   => $variant->title,
 					'image'  => $variant->images,
 					'offers' => self::offer( $product, $variant ),
-				) + self::identifiers( $variant ) + $variant->attributes,
+				) + self::identifiers( $variant ) + $variant->attributes + array( 'additionalProperty' => self::options( $variant ) ),
 				$product->variants
 			),
 		) + $shared;
@@ -78,25 +78,54 @@ final class ProductEntity {
 	}
 
 	/**
+	 * Options search engines have no property for; `variesBy` must not list them.
+	 *
+	 * @return array<int,array<string,string>>
+	 */
+	private static function options( Variant $variant ): array {
+		$properties = array();
+		foreach ( $variant->options as $name => $value ) {
+			if ( '' !== (string) $name && '' !== $value ) {
+				$properties[] = array(
+					'@type' => 'PropertyValue',
+					'name'  => (string) $name,
+					'value' => $value,
+				);
+			}
+		}
+
+		return $properties;
+	}
+
+	/**
 	 * @return array<string,mixed>|null
 	 */
 	private static function offer( Product $product, Variant $variant ): ?array {
-		if ( null === $variant->price ) {
+		// Merchant listings need a price above zero.
+		if ( null === $variant->price || (float) $variant->price <= 0 ) {
 			return null;
 		}
+		$discounted = (float) $variant->price < (float) $variant->regular_price;
 
 		return array(
-			'@type'           => 'Offer',
-			'url'             => $variant->url,
-			'price'           => $variant->price,
-			'priceCurrency'   => $product->currency,
-			'priceValidUntil' => $variant->sale_ends,
-			'availability'    => 'https://schema.org/' . match ( $variant->availability ) {
+			'@type'              => 'Offer',
+			'url'                => $variant->url,
+			'price'              => $variant->price,
+			'priceCurrency'      => $product->currency,
+			'priceSpecification' => $discounted ? array(
+				'@type'         => 'UnitPriceSpecification',
+				'priceType'     => 'https://schema.org/StrikethroughPrice',
+				'price'         => $variant->regular_price,
+				'priceCurrency' => $product->currency,
+			) : null,
+			'validFrom'          => $discounted ? $variant->sale_starts : null,
+			'priceValidUntil'    => $discounted ? $variant->sale_ends : null,
+			'availability'       => 'https://schema.org/' . match ( $variant->availability ) {
 				'in_stock'  => 'InStock',
 				'backorder' => 'BackOrder',
 				default     => 'OutOfStock',
 			},
-			'itemCondition'   => match ( $product->condition ) {
+			'itemCondition'      => match ( $product->condition ) {
 				'new'         => 'https://schema.org/NewCondition',
 				'refurbished' => 'https://schema.org/RefurbishedCondition',
 				'used'        => 'https://schema.org/UsedCondition',

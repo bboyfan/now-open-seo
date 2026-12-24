@@ -11,10 +11,10 @@ Requires WordPress 6.7+ and PHP 8.1+. GPL-2.0-or-later.
 | Titles and descriptions | Templates per content type with `%%variables%%`, manual values per post and term, live preview |
 | Social | Open Graph and X cards with a clear fallback order; expiring or insecure images are never published |
 | Structured data | One connected graph per page: organization, website, page, breadcrumb, article, author, product, FAQ, shipping and return terms, plus custom JSON-LD |
-| Crawling | WordPress sitemap limited to indexable pages, news sitemap, robots.txt rules, AI search and AI training switches, llms.txt |
+| Crawling | WordPress sitemap limited to indexable pages with their images and videos, news sitemap, preview limits, robots.txt rules, AI search and AI training switches, llms.txt |
 | IndexNow | Changed addresses are submitted in the background with retries and a log |
-| Redirects | Exact, prefix and regex rules, 410/451, automatic redirects when an address changes, 404 log without visitor data |
-| Writing analysis | Length, headings, links, image text and focus keywords; Chinese, Japanese and Korean are measured correctly |
+| Redirects | Exact, prefix and regex rules, 410/451, ignored tracking parameters, CSV import and export, attachment pages, category addresses without `/category/`, automatic redirects when an address changes, 404 log without visitor data |
+| Writing analysis | Length, headings, links, image text, image size and focus keywords, with a score in post lists; Chinese, Japanese and Korean are measured correctly |
 | WooCommerce | `Product`/`ProductGroup` data, Google Merchant Center, Meta catalog and Google product review feeds with a report of what is missing |
 | Search Console | Clicks, terms and pages, sitemap submission; connects with your own service account |
 | Migration | Imports SEOPress, Yoast SEO and Rank Math, including redirects; JSON export and restore |
@@ -53,7 +53,8 @@ use NowOpenSeo\Data\{PageContext, SeoReader};
 
 $seo = SeoReader::read( PageContext::for_post( $post ) );
 $seo->title;        // string
-$seo->robots;       // array{index:bool,follow:bool,archive:bool,snippet:bool,imageindex:bool}
+$seo->robots;       // array{index:bool,follow:bool,snippet:bool,imageindex:bool}
+$seo->limits;       // for example array{max-snippet:'120'}
 $seo->sources;      // where each value came from
 ```
 
@@ -61,6 +62,7 @@ $seo->sources;      // where each value came from
 |---|---|
 | `now_open_seo_resolved` | Final values, before every output |
 | `now_open_seo_page_image` | A page's own share image |
+| `now_open_seo_sitemap_image_ids` | Attachments listed as a post's images in the sitemap |
 | `now_open_seo_template_variables` | Available `%%variables%%` |
 | `now_open_seo_head_tags` | Printed meta tags |
 | `now_open_seo_schema_main_entity` | What a page is about |

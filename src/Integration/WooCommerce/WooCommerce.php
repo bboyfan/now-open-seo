@@ -26,6 +26,7 @@ final class WooCommerce {
 		add_action( 'template_redirect', array( self::class, 'silence_woocommerce_schema' ) );
 		add_filter( 'now_open_seo_head_tags', array( self::class, 'head_tags' ), 10, 2 );
 		add_filter( 'now_open_seo_breadcrumbs', array( self::class, 'breadcrumbs' ) );
+		add_filter( 'now_open_seo_sitemap_image_ids', array( self::class, 'sitemap_image_ids' ), 10, 2 );
 		Feeds::register();
 		ProductFields::register();
 	}
@@ -127,6 +128,19 @@ final class WooCommerce {
 		}
 
 		return $trail;
+	}
+
+	/**
+	 * Add the product gallery. Read from meta: a sitemap lists up to 2,000
+	 * products, too many to load as objects.
+	 *
+	 * @param int[] $ids Attachment IDs that belong to the post.
+	 * @return int[]
+	 */
+	public static function sitemap_image_ids( array $ids, \WP_Post $post ): array {
+		return 'product' === $post->post_type
+			? array_merge( $ids, wp_parse_id_list( get_post_meta( $post->ID, '_product_image_gallery', true ) ) )
+			: $ids;
 	}
 
 	/**

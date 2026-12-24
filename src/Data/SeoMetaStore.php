@@ -109,6 +109,13 @@ final class SeoMetaStore {
 				return in_array( $value, self::SCHEMA_TYPES, true ) ? $value : '';
 			case 'primary_term':
 				return absint( $value ) ? (string) absint( $value ) : '';
+			case 'max_snippet':
+			case 'max_video_preview':
+				return preg_match( '/^\d{1,6}$/', trim( (string) $value ) ) ? (string) (int) $value : '';
+			case 'max_image_preview':
+				return in_array( $value, array( 'none', 'standard', 'large' ), true ) ? $value : '';
+			case 'unavailable_after':
+				return preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', trim( (string) $value ), $date ) && checkdate( (int) $date[2], (int) $date[3], (int) $date[1] ) ? $date[0] : '';
 			case 'custom_schema':
 				$nodes = JsonLd::parse( (string) $value );
 				return null === $nodes ? '' : (string) wp_json_encode( $nodes, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT );

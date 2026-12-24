@@ -30,8 +30,11 @@ final class Redirects {
 		}
 		$path  = Request::path();
 		$query = Request::query();
-		foreach ( RedirectStore::candidates( $path, $query ) as $rule ) {
-			$target = $rule->resolve( $path, $query );
+		list( $matched, $ignored ) = RedirectRule::split_query( $query, Settings::lines( 'redirect_ignored_params' ) );
+		foreach ( RedirectStore::candidates( $path, $query, $matched ) as $rule ) {
+			$target = $rule->resolve( $path, $matched, $ignored )
+				// A rule may name an ignored parameter itself.
+				?? $rule->resolve( $path, $query );
 			if ( null === $target ) {
 				continue;
 			}

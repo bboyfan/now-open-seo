@@ -73,8 +73,9 @@ final class Commands {
 	 * [--<field>=<value>]
 	 * : title, description, canonical, og_title, og_description, og_image,
 	 * twitter_title, twitter_description, twitter_image, breadcrumb_title,
-	 * focus_keywords, schema_type, primary_term, custom_schema, robots_index,
-	 * robots_follow, robots_archive, robots_snippet or robots_imageindex.
+	 * focus_keywords, schema_type, primary_term, custom_schema, max_snippet,
+	 * max_image_preview, max_video_preview, unavailable_after, robots_index,
+	 * robots_follow, robots_snippet or robots_imageindex.
 	 * A robots field set to false restricts; true inherits the site rule.
 	 *
 	 * ## EXAMPLES

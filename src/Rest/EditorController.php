@@ -9,7 +9,7 @@ use NowOpenSeo\Data\PageContext;
 use NowOpenSeo\Data\PrimaryTerm;
 use NowOpenSeo\Data\SeoMetaStore;
 use NowOpenSeo\Data\SeoReader;
-use NowOpenSeo\Domain\Analysis\ContentAnalyzer;
+use NowOpenSeo\Feature\PostAnalysis;
 use NowOpenSeo\Integration\AiSuggester;
 
 defined( 'ABSPATH' ) || exit;
@@ -98,7 +98,7 @@ final class EditorController {
 			$response['warnings'][] = __( 'The custom structured data is not valid JSON-LD and will not be saved.', 'now-open-seo' );
 		}
 		if ( ! $is_term ) {
-			$analysis                 = ContentAnalyzer::analyze( $seo, $draft['content'] ?? $object->post_content, $overrides->keywords(), home_url() );
+			$analysis                 = PostAnalysis::of( $draft['content'] ?? $object->post_content, $seo, $overrides );
 			$response['analysis']     = array(
 				'score'  => $analysis['score'],
 				'checks' => array_map( array( AnalysisMessages::class, 'check' ), $analysis['checks'] ),

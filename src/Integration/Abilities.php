@@ -11,10 +11,10 @@ use NowOpenSeo\Data\RedirectStore;
 use NowOpenSeo\Data\SeoMetaStore;
 use NowOpenSeo\Data\SeoReader;
 use NowOpenSeo\Data\Settings;
-use NowOpenSeo\Domain\Analysis\ContentAnalyzer;
 use NowOpenSeo\Domain\Meta\SeoOverrides;
 use NowOpenSeo\Domain\Redirect\RedirectRule;
 use NowOpenSeo\Feature\ContentAudit;
+use NowOpenSeo\Feature\PostAnalysis;
 use NowOpenSeo\Integration\SearchConsole\SearchConsole;
 
 defined( 'ABSPATH' ) || exit;
@@ -294,7 +294,7 @@ final class Abilities {
 			'resolved' => $seo->to_array(),
 		);
 		if ( 'post' === $type ) {
-			$result['analysis'] = ContentAnalyzer::analyze( $seo, get_post( $id )->post_content, $manual->keywords(), home_url() );
+			$result['analysis'] = PostAnalysis::of( get_post( $id )->post_content, $seo, $manual );
 		}
 
 		return $result;

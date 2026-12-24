@@ -50,6 +50,9 @@ final class RedirectsPage {
 		if ( $links ) {
 			echo '<div class="tablenav"><div class="tablenav-pages">' . wp_kses_post( $links ) . '</div></div>';
 		}
+		if ( ! $log ) {
+			self::import_export();
+		}
 		echo '</div>';
 	}
 
@@ -76,6 +79,17 @@ final class RedirectsPage {
 		self::select( 'status', __( 'Type', 'now-open-seo' ), $statuses );
 		submit_button( __( 'Add redirect', 'now-open-seo' ), 'primary', 'submit', false );
 		echo '</form><p class="description">' . esc_html__( 'Regular expressions can reuse captured groups as $1 to $9 in the target. Saving an existing source replaces it.', 'now-open-seo' ) . '</p>';
+	}
+
+	private static function import_export(): void {
+		echo '<h2>' . esc_html__( 'Import and export', 'now-open-seo' ) . '</h2>';
+		Actions::open_form( 'redirects_export' );
+		submit_button( __( 'Download CSV', 'now-open-seo' ), 'secondary', 'submit', false );
+		echo '</form><br />';
+		Actions::open_form( 'redirects_import', 'enctype="multipart/form-data"' );
+		echo '<input type="file" name="file" accept=".csv,text/csv" required aria-label="' . esc_attr__( 'CSV file', 'now-open-seo' ) . '" /> ';
+		submit_button( __( 'Import CSV', 'now-open-seo' ), 'secondary', 'submit', false );
+		echo '</form><p class="description">' . esc_html__( 'Columns: source, target, status, match (exact, prefix or regex), enabled (1 or 0). Only source and target are needed. A row with an existing source replaces that redirect.', 'now-open-seo' ) . '</p>';
 	}
 
 	/**

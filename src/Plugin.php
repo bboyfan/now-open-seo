@@ -27,6 +27,8 @@ final class Plugin {
 		Feature\RobotsTxt::class,
 		Feature\LlmsTxt::class,
 		Feature\IndexNowSubmitter::class,
+		Feature\AttachmentPages::class,
+		Feature\CategoryUrls::class,
 	);
 
 	private const ALWAYS = array(

@@ -50,11 +50,17 @@ final class HeadTags {
 				unset( $robots[ $name ] );
 			}
 		}
-		if ( ! $rules['index'] || ! $rules['imageindex'] ) {
+		if ( ! $rules['index'] ) {
+			// Previews and end dates mean nothing for a hidden page.
+			unset( $robots['max-image-preview'] );
+
+			return $robots;
+		}
+		if ( ! $rules['imageindex'] ) {
 			unset( $robots['max-image-preview'] );
 		}
 
-		return $robots;
+		return array_merge( $robots, SeoReader::current()->limits );
 	}
 
 	public static function print(): void {

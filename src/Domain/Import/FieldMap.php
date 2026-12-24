@@ -82,7 +82,6 @@ final class FieldMap {
 	private const DIRECTIVES = array(
 		'noindex'      => 'robots_index',
 		'nofollow'     => 'robots_follow',
-		'noarchive'    => 'robots_archive',
 		'nosnippet'    => 'robots_snippet',
 		'noimageindex' => 'robots_imageindex',
 	);

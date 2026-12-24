@@ -40,7 +40,7 @@ final class SeoReader {
 			$overrides = SeoOverrides::from_array( array_diff_key( $overrides->to_array(), array( 'canonical' => 1 ) ) );
 		}
 
-		$resolved = SeoResolver::resolve( self::facts( $context, $draft ), self::defaults(), $overrides );
+		$resolved = SeoResolver::resolve( self::facts( $context, $draft ), self::defaults( Settings::text( self::settings_prefix( $context ) . '_image' ) ), $overrides );
 
 		/**
 		 * Filters the final SEO values before any output uses them.
@@ -51,11 +51,14 @@ final class SeoReader {
 		return apply_filters( 'now_open_seo_resolved', $resolved, $context );
 	}
 
-	public static function defaults(): SiteDefaults {
+	/**
+	 * @param string $image Share image of a content type, used before the site's own.
+	 */
+	public static function defaults( string $image = '' ): SiteDefaults {
 		return new SiteDefaults(
 			site_name: html_entity_decode( get_bloginfo( 'name' ), ENT_QUOTES, 'UTF-8' ),
 			origin: home_url( '/' ),
-			image: Settings::text( 'default_image' ),
+			image: $image ?: Settings::text( 'default_image' ),
 			indexable: (bool) get_option( 'blog_public' ),
 			followable: (bool) get_option( 'blog_public' )
 		);

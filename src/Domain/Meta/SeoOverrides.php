@@ -30,6 +30,10 @@ final class SeoOverrides {
 		'schema_type',
 		'primary_term',
 		'custom_schema',
+		'max_snippet',
+		'max_image_preview',
+		'max_video_preview',
+		'unavailable_after',
 	);
 
 	/**
@@ -39,7 +43,6 @@ final class SeoOverrides {
 	public const FLAGS = array(
 		'robots_index',
 		'robots_follow',
-		'robots_archive',
 		'robots_snippet',
 		'robots_imageindex',
 	);

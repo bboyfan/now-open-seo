@@ -19,8 +19,6 @@ defined( 'ABSPATH' ) || exit;
  */
 final class ProductReader {
 
-	private const PAGE_REVIEWS = 10;
-
 	public static function read( \WC_Product $product, bool $with_reviews = false ): Product {
 		$id     = $product->get_id();
 		$title  = Text::plain( $product->get_name() );
@@ -28,6 +26,8 @@ final class ProductReader {
 		$images = self::images( array_merge( array( $product->get_image_id() ), $product->get_gallery_image_ids() ) );
 		$brands = taxonomy_exists( 'product_brand' ) ? get_the_terms( $id, 'product_brand' ) : false;
 		$rated  = wc_review_ratings_enabled() && $product->get_reviews_allowed();
+		// Marked-up reviews must be all the reviews the page shows, which is unknown once comments are paged.
+		$paged = get_option( 'page_comments' ) && $product->get_review_count() > (int) get_option( 'comments_per_page' );
 
 		$variable = $product instanceof \WC_Product_Variable;
 		if ( $variable ) {
@@ -42,7 +42,7 @@ final class ProductReader {
 				}
 			}
 		} else {
-			$variants = array( self::variant( $product, $title, $url, array(), $images ) );
+			$variants = array( self::variant( $product, $title, $url, array(), $images, array(), (int) $product->get_image_id() ) );
 		}
 
 		return new Product(
@@ -60,7 +60,7 @@ final class ProductReader {
 			no_identifier: 'yes' === $product->get_meta( ProductFields::NO_IDENTIFIER ),
 			rating: $rated ? (float) $product->get_average_rating() : 0.0,
 			review_count: $rated ? (int) $product->get_review_count() : 0,
-			reviews: $rated && $with_reviews ? self::page_reviews( $id ) : array(),
+			reviews: $rated && $with_reviews && ! $paged ? self::page_reviews( $id ) : array(),
 		);
 	}
 
@@ -75,16 +75,14 @@ final class ProductReader {
 	 * Approved reviews that carry a star rating, newest first.
 	 *
 	 * @param int[] $product_ids Products to read; must not be empty.
-	 * @param int   $number      Maximum, or 0 for all.
 	 * @return \WP_Comment[]
 	 */
-	public static function rated_reviews( array $product_ids, int $number = 0 ): array {
+	public static function rated_reviews( array $product_ids ): array {
 		return get_comments(
 			array(
 				'post__in'   => $product_ids,
 				'status'     => 'approve',
 				'type'       => 'review',
-				'number'     => $number,
 				'orderby'    => 'comment_date_gmt',
 				'order'      => 'DESC',
 				'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
@@ -110,13 +108,14 @@ final class ProductReader {
 				'content' => Text::plain( $comment->comment_content ),
 				'rating'  => (int) get_comment_meta( (int) $comment->comment_ID, 'rating', true ),
 			),
-			self::rated_reviews( array( $product_id ), self::PAGE_REVIEWS )
+			self::rated_reviews( array( $product_id ) )
 		);
 	}
 
 	private static function variation( \WC_Product $variation, \WC_Product $parent_product, string $title ): Variant {
 		$values     = array();
 		$attributes = array();
+		$options    = array();
 		foreach ( $variation->get_attributes() as $name => $slug ) {
 			// An empty value means "any", which describes no particular variant.
 			if ( '' === (string) $slug ) {
@@ -124,9 +123,12 @@ final class ProductReader {
 			}
 			$value    = Text::plain( $variation->get_attribute( $name ) );
 			$values[] = $value;
-			$kind     = Variant::attribute_kind( Text::plain( wc_attribute_label( $name, $parent_product ) ) );
+			$label    = Text::plain( wc_attribute_label( $name, $parent_product ) );
+			$kind     = Variant::attribute_kind( $label );
 			if ( null !== $kind ) {
 				$attributes += array( $kind => $value );
+			} else {
+				$options[ $label ] = $value;
 			}
 		}
 
@@ -136,23 +138,31 @@ final class ProductReader {
 			(string) $variation->get_permalink(),
 			$attributes,
 			// The "edit" context does not fall back to the parent's image.
-			self::images( array( $variation->get_image_id( 'edit' ) ) )
+			self::images( array( $variation->get_image_id( 'edit' ) ) ),
+			$options,
+			(int) ( $variation->get_image_id( 'edit' ) ?: $parent_product->get_image_id() )
 		);
 	}
 
 	/**
 	 * @param array<string,string> $attributes Known attributes.
 	 * @param string[]             $images     Image URLs.
+	 * @param array<string,string> $options    Other options keyed by label.
+	 * @param int                  $image_id   Main image shown for the item, or 0.
 	 */
-	private static function variant( \WC_Product $item, string $title, string $url, array $attributes, array $images ): Variant {
+	private static function variant( \WC_Product $item, string $title, string $url, array $attributes, array $images, array $options, int $image_id ): Variant {
 		$price   = self::price( $item );
 		$regular = '';
 		if ( null !== $price ) {
 			$regular = '' === $item->get_regular_price() ? $price : self::amount( $item, $item->get_regular_price() );
 		}
-		$gtin      = str_replace( array( ' ', '-' ), '', (string) $item->get_global_unique_id() );
-		$valid     = Gtin::is_valid( $gtin );
-		$sale_ends = null !== $price && $item->is_on_sale() ? $item->get_date_on_sale_to() : null;
+		$gtin    = str_replace( array( ' ', '-' ), '', (string) $item->get_global_unique_id() );
+		$valid   = Gtin::is_valid( $gtin );
+		$on_sale = null !== $price && $item->is_on_sale();
+		// WC_DateTime prints ISO 8601 with its offset; no date casts to ''.
+		$sale_starts = $on_sale ? (string) $item->get_date_on_sale_from() : '';
+		$sale_ends   = $on_sale ? (string) $item->get_date_on_sale_to() : '';
+		$size        = $image_id ? wp_get_attachment_metadata( $image_id ) : false;
 
 		return new Variant(
 			id: (string) $item->get_id(),
@@ -169,9 +179,13 @@ final class ProductReader {
 			gtin: $valid ? $gtin : '',
 			gtin_invalid: ! $valid && '' !== $gtin,
 			mpn: (string) $item->get_meta( ProductFields::MPN ),
-			sale_ends: $sale_ends?->date( 'Y-m-d' ),
+			sale_ends: $sale_ends ?: null,
 			attributes: $attributes,
 			images: $images,
+			sale_starts: $sale_starts ?: null,
+			options: $options,
+			ships: $item->needs_shipping(),
+			small_image: ! empty( $size['width'] ) && ! empty( $size['height'] ) && min( $size['width'], $size['height'] ) < 500,
 		);
 	}
 

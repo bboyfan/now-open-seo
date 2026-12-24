@@ -10,11 +10,11 @@ use NowOpenSeo\Domain\Xml;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Google Product Reviews feed, schema 2.4. Element order follows the XSD.
+ * Google Product Reviews feed, schema 2.5. Element order follows the XSD.
  */
 final class ReviewsFeed {
 
-	private const SCHEMA = 'http://www.google.com/shopping/reviews/schema/product/2.4/product_reviews.xsd';
+	private const SCHEMA = 'http://www.google.com/shopping/reviews/schema/product/2.5/product_reviews.xsd';
 
 	/**
 	 * @param array<int,array{id:string,author:string,date:string,content:string,rating:int,verified:bool,language:string,product:Product}> $reviews Reviews with an author and text.
@@ -27,7 +27,7 @@ final class ReviewsFeed {
 
 		return '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
 			. '<feed xmlns:vc="http://www.w3.org/2007/XMLSchema-versioning" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="' . self::SCHEMA . '">' . "\n"
-			. "<version>2.4</version>\n<publisher>\n" . Xml::element( 'name', $publisher ) . "</publisher>\n"
+			. "<version>2.5</version>\n<publisher>\n" . Xml::element( 'name', $publisher ) . "</publisher>\n"
 			. ( '' === $items ? '' : "<reviews>\n" . $items . "</reviews>\n" )
 			. "</feed>\n";
 	}
@@ -61,7 +61,9 @@ final class ReviewsFeed {
 			// An MPN only identifies a product together with its brand.
 			. self::group( 'mpn', $brand ? array_column( $product->variants, 'mpn' ) : array() )
 			. self::group( 'sku', array_column( $product->variants, 'sku' ) )
-			. self::group( 'brand', $brand );
+			. self::group( 'brand', $brand )
+			// The item ID of the merchant feed.
+			. self::group( 'offer_id', array_column( $product->variants, 'id' ) );
 
 		return '' === $ids ? '' : "<product_ids>\n" . $ids . "</product_ids>\n";
 	}

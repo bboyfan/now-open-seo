@@ -4,7 +4,7 @@ Tags: seo, schema, sitemap, redirects, woocommerce
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.1.0
+Stable tag: 0.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -60,6 +60,15 @@ Google and Meta reject incomplete products. **Open SEO → Overview → Check pr
 Yes. The same panel appears below the editor and on category and tag screens.
 
 == Changelog ==
+
+= 0.2.0 =
+* Product data follows current Google rules: original price and period of a sale, no offer without a price, all visible reviews, further options, shipping costs and image size checks in the Google feed, review feed 2.5.
+* Opening hours are published in the structured form Google reads. Local businesses need an address.
+* Limits for text, image and video previews and an end date for search results. The outdated noarchive rule is gone.
+* Images and videos in the sitemap.
+* Redirects for attachment pages, category addresses without /category/, ignored tracking parameters, CSV import and export.
+* Default share image per content type.
+* Post lists show the search title, description and score. New checks for subheadings and image size.
 
 = 0.1.0 =
 * First version.

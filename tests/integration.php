@@ -11,6 +11,7 @@ use NowOpenSeo\Data\Settings;
 use NowOpenSeo\Domain\Redirect\RedirectRule;
 use NowOpenSeo\Feature\IndexNowSubmitter;
 use NowOpenSeo\Integration\Import\ImportRunner;
+use NowOpenSeo\Integration\RedirectCsv;
 use NowOpenSeo\Integration\Transfer;
 
 if ( 'http://localhost:8899' !== home_url() ) {
@@ -246,6 +247,147 @@ $xml  = simplexml_load_string( $feed );
 $check( false !== $xml && 1 === count( $xml->reviews->review ), 'reviews feed', $feed );
 $diagnostics = NowOpenSeo\Integration\WooCommerce\Feeds::diagnostics();
 $check( 1 === $diagnostics['google']['eligible'] && ( $diagnostics['google']['reasons']['brand_missing'] ?? 0 ) >= 1, 'feed diagnostics explain what is missing', $diagnostics );
+
+/* Prices, options, reviews, shipping and image size. */
+$bare->set_props( array( 'regular_price' => '0' ) );
+$bare->save();
+$check( ! isset( $graph( $get( get_permalink( $bare->get_id() ) )['body'] )['nodes']['Product']['offers'] ), 'a free product has no offer' );
+$simple->set_props( array( 'date_on_sale_from' => gmdate( 'Y-m-d', time() - DAY_IN_SECONDS ), 'date_on_sale_to' => gmdate( 'Y-m-d', time() + 5 * DAY_IN_SECONDS ) ) );
+$simple->save();
+for ( $number = 0; $number < 11; $number++ ) {
+	update_comment_meta( wp_insert_comment( array( 'comment_post_ID' => $simple->get_id(), 'comment_author' => 'B' . $number, 'comment_content' => 'Fine ' . $number, 'comment_type' => 'review', 'comment_approved' => 1 ) ), 'rating', 4 );
+}
+WC_Comments::clear_transients( $simple->get_id() );
+$product = $graph( $get( get_permalink( $simple->get_id() ) )['body'] )['nodes']['Product'] ?? array();
+$offer   = $product['offers'] ?? array();
+$check( '300.00' === ( $offer['priceSpecification']['price'] ?? '' ) && (bool) preg_match( '/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+\-]\d\d:\d\d$/', $offer['validFrom'] ?? '' ) && ( $offer['validFrom'] ?? '' ) < ( $offer['priceValidUntil'] ?? '' ), 'sale with original price and period', $offer );
+$check( 12 === count( $product['review'] ?? array() ), 'all visible reviews', $product );
+update_option( 'page_comments', 1 );
+update_option( 'comments_per_page', 5 );
+$product = $graph( $get( get_permalink( $simple->get_id() ) )['body'] )['nodes']['Product'] ?? array();
+$check( ! isset( $product['review'] ) && isset( $product['aggregateRating'] ), 'paged reviews leave only the average', $product );
+update_option( 'page_comments', 0 );
+
+$weight = new WC_Product_Attribute();
+$weight->set_name( '重量' );
+$weight->set_options( array( '75g', '150g' ) );
+$weight->set_variation( true );
+$bag = new WC_Product_Variable();
+$bag->set_props( array( 'name' => 'Bag', 'slug' => 'bag', 'attributes' => array( $weight ), 'image_id' => $image, 'gallery_image_ids' => array( $image ), 'status' => 'publish' ) );
+$bag->save();
+foreach ( array( '75g', '150g' ) as $value ) {
+	$variation = new WC_Product_Variation();
+	$variation->set_props( array( 'parent_id' => $bag->get_id(), 'attributes' => array( sanitize_title( '重量' ) => $value ), 'regular_price' => '90', 'status' => 'publish' ) );
+	$variation->save();
+}
+WC_Product_Variable::sync( $bag->get_id() );
+$group = $graph( $get( get_permalink( $bag->get_id() ) )['body'] )['nodes']['ProductGroup'] ?? array();
+$check( ! isset( $group['variesBy'] ) && array( '@type' => 'PropertyValue', 'name' => '重量', 'value' => '75g' ) === ( $group['hasVariant'][0]['additionalProperty'][0] ?? null ), 'other options become additional properties', $group );
+
+update_option( 'woocommerce_currency', 'TWD' );
+$zone = new WC_Shipping_Zone();
+$zone->set_zone_name( 'Taiwan' );
+$zone->add_location( 'TW', 'country' );
+$zone->save();
+update_option( 'woocommerce_flat_rate_' . $zone->add_shipping_method( 'flat_rate' ) . '_settings', array( 'title' => 'Home', 'tax_status' => 'none', 'cost' => '80' ) );
+update_option( 'woocommerce_free_shipping_' . $zone->add_shipping_method( 'free_shipping' ) . '_settings', array( 'title' => 'Free', 'requires' => 'min_amount', 'min_amount' => '200' ) );
+$state = new WC_Shipping_Zone();
+$state->set_zone_name( 'California' );
+$state->add_location( 'US:CA', 'state' );
+$state->save();
+$state->add_shipping_method( 'flat_rate' );
+wp_update_attachment_metadata( $image, array( 'width' => 400, 'height' => 800, 'file' => 'tea.png', 'filesize' => 400 * 1024 ) );
+delete_transient( 'now_open_seo_feed_google' );
+delete_transient( 'now_open_seo_feed_reviews' );
+$feed = $get( '/feeds/google-merchant.xml' )['body'];
+$item = simplexml_load_string( $feed )->channel->item[0]->children( 'http://base.google.com/ns/1.0' );
+$check( 1 === count( $item->shipping ) && 'TW' === (string) $item->shipping->country && '0 TWD' === (string) $item->shipping->price && str_contains( (string) $item->sale_price_effective_date, '/' ), 'feed shipping above the free threshold', $feed );
+$feed = $get( '/feeds/google-product-reviews.xml' )['body'];
+$check( str_contains( $feed, '<version>2.5</version>' ) && str_contains( $feed, '<offer_id>' . $simple->get_id() . '</offer_id>' ), 'reviews name the offer', $feed );
+$check( 1 === ( NowOpenSeo\Integration\WooCommerce\Feeds::diagnostics()['google']['warnings']['image_small'] ?? 0 ), 'small images are reported' );
+
+/* Images and videos in the sitemap. */
+$video = $post( array( 'post_title' => 'Brew & film', 'post_name' => 'film', 'post_content' => '<!-- wp:image {"id":' . $image . '} --><figure><img src="' . wp_get_attachment_url( $image ) . '" class="wp-image-' . $image . '" alt="x"/></figure><!-- /wp:image --><!-- wp:embed {"url":"https://www.youtube.com/watch?v=dQw4w9WgXcQ"} --><figure><div class="wp-block-embed__wrapper">' . "\nhttps://www.youtube.com/watch?v=dQw4w9WgXcQ\n" . '</div></figure><!-- /wp:embed -->' ) );
+$map   = $get( '/wp-sitemap-posts-post-1.xml' )['body'];
+$xml   = simplexml_load_string( $map );
+$entry = null;
+foreach ( false === $xml ? array() : $xml->url as $url ) {
+	$entry = str_ends_with( (string) $url->loc, '/film/' ) ? $url : $entry;
+}
+$film = $entry ? $entry->children( 'http://www.google.com/schemas/sitemap-video/1.1' )->video : null;
+$check( $film && 'Brew & film' === (string) $film->title && 'https://www.youtube.com/embed/dQw4w9WgXcQ' === (string) $film->player_loc, 'sitemap video', $map );
+$check( $entry && 1 === count( $entry->children( 'http://www.google.com/schemas/sitemap-image/1.1' )->image ), 'sitemap image is listed once', $map );
+$map = $get( '/wp-sitemap-posts-product-1.xml' )['body'];
+$check( false !== simplexml_load_string( $map ) && str_contains( $map, '<image:loc>' ), 'product images in the sitemap', $map );
+$check( ! str_contains( $get( '/wp-sitemap-taxonomies-category-1.xml' )['body'], 'sitemap-image' ), 'other sitemaps stay as they are' );
+$weights = array_column( $rest( 'POST', '/now-open-seo/v1/preview', array( 'type' => 'post', 'id' => $video ) )->get_data()['analysis']['checks'], 'status', 'id' );
+$check( 'warn' === ( $weights['image_weight'] ?? '' ), 'heavy images are reported in the editor', $weights );
+
+/* Preview limits. */
+SeoMetaStore::save( 'post', $video, array( 'max_snippet' => '50', 'max_image_preview' => 'huge', 'max_video_preview' => '-3', 'unavailable_after' => '2030-02-30' ) );
+$check( array( 'max_snippet' => '50' ) === SeoMetaStore::get( 'post', $video )->to_array(), 'unusable limits are not stored', SeoMetaStore::get( 'post', $video )->to_array() );
+SeoMetaStore::save( 'post', $video, array( 'max_image_preview' => 'standard', 'unavailable_after' => '2030-02-28' ) );
+$html = $get( '/film/' )['body'];
+$check( 1 === preg_match( "/<meta name='robots' content='([^']*)'/", $html, $found ) && array() === array_diff( array( 'max-snippet:50', 'max-image-preview:standard', 'unavailable_after:2030-02-28' ), explode( ', ', $found[1] ) ), 'preview limits', $found );
+
+/* Default share images. */
+Settings::update( array( 'default_image' => 'http://localhost:8899/site.png', 'pt_page_image' => 'http://localhost:8899/page.png' ) );
+$check( str_contains( $get( '/summit/' )['body'], 'property="og:image" content="http://localhost:8899/page.png"' ) && str_contains( $get( '/brew/' )['body'], 'property="og:image" content="http://localhost:8899/site.png"' ), 'share image per content type' );
+
+/* Attachment pages. */
+update_option( 'wp_attachment_pages_enabled', 1 );
+$check( array( 301, wp_get_attachment_url( $image ) ) === $go( '/?attachment_id=' . $image ), 'unattached file', $go( '/?attachment_id=' . $image ) );
+wp_update_post( array( 'ID' => $image, 'post_parent' => $video ) );
+$check( array( 301, home_url( '/film/' ) ) === $go( '/?attachment_id=' . $image ), 'attached file leads to its post', $go( '/?attachment_id=' . $image ) );
+Settings::update( array( 'attachment_redirect' => false ) );
+$check( home_url( '/film/' ) !== $go( '/?attachment_id=' . $image )[1], 'attachment redirect can be turned off' );
+
+/* Category addresses. */
+$tea = $post( array( 'post_title' => 'Oolong post', 'post_name' => 'oolong-post', 'post_category' => array( $child ) ) );
+$post( array( 'post_type' => 'page', 'post_title' => 'Taken', 'post_name' => 'taken' ) );
+$post( array( 'post_title' => 'In taken', 'post_name' => 'in-taken', 'post_category' => array( wp_insert_term( 'Taken', 'category', array( 'slug' => 'taken' ) )['term_id'] ) ) );
+$post( array( 'post_title' => 'More', 'post_name' => 'more', 'post_category' => array( $child ) ) );
+wp_update_post( array( 'ID' => $image, 'post_parent' => 0 ) );
+Settings::update( array( 'strip_category_base' => true ) );
+$short = $get( '/tea/oolong/' );
+$check( 200 === $short['code'] && str_contains( $short['body'], '<link rel="canonical" href="http://localhost:8899/tea/oolong/" />' ), 'short category address', $short['code'] . strstr( $short['body'], '<title>' ) );
+$check( 'tea' === get_post( $image )->post_name && array( 301, home_url( '/tea/' ) ) === $go( '/category/tea/' ), 'a file with the same name does not block a category', $go( '/category/tea/' ) );
+$check( array( 301, home_url( '/tea/oolong/' ) ) === $go( '/category/tea/oolong/' ), 'long category address redirects', $go( '/category/tea/oolong/' ) );
+update_option( 'posts_per_page', 1 );
+$check( array( 301, home_url( '/tea/oolong/page/2/?a=b' ) ) === $go( '/category/tea/oolong/page/2/?a=b' ), 'long paged address redirects', $go( '/category/tea/oolong/page/2/?a=b' ) );
+$check( 200 === $get( '/tea/oolong/page/2/' )['code'] && 404 === $get( '/tea/oolong/page/99/' )['code'], 'paged short category address' );
+update_option( 'posts_per_page', 10 );
+$check( str_contains( $get( '/tea/oolong/feed/' )['body'], '<rss' ), 'category feed' );
+$check( str_contains( $get( '/taken/' )['body'], '"name":"Taken' ) && ! str_contains( $get( '/taken/' )['body'], 'CollectionPage' ) && 200 === $get( '/category/taken/' )['code'], 'a page keeps its address' );
+$check( 200 === $get( '/oolong-post/' )['code'] && 200 === $get( '/shop/' )['code'] && 200 === $get( '/' )['code'] && 404 === $get( '/no-such-thing/' )['code'], 'other addresses are untouched' );
+Settings::update( array( 'strip_category_base' => false ) );
+$check( 200 === $get( '/category/tea/oolong/' )['code'], 'long addresses return' );
+
+/* Tracking parameters and CSV. */
+RedirectStore::save( new RedirectRule( '/?promo=1', '/brew/' ) );
+$check( array( 301, home_url( '/brew/?utm_source=x' ) ) === $go( '/?utm_source=x&promo=1' ) && 200 === $get( '/?promo=2' )['code'], 'tracking parameters are ignored', $go( '/?utm_source=x&promo=1' ) );
+RedirectStore::save( new RedirectRule( '/flyer?utm_source=print', '/film/' ) );
+$check( array( 301, home_url( '/film/' ) ) === $go( '/flyer/?utm_source=print' ), 'a rule may name an ignored parameter', $go( '/flyer/?utm_source=print' ) );
+$csv    = RedirectCsv::export();
+$before = array_map( static fn( RedirectRule $rule ): array => array( $rule->source, $rule->target, $rule->status, $rule->match, $rule->enabled ), RedirectStore::all() );
+RedirectStore::delete( array_map( static fn( RedirectRule $rule ): int => $rule->id, RedirectStore::all() ) );
+$result = RedirectCsv::import( $csv );
+$check( array() === $result['failed'] && $before === array_map( static fn( RedirectRule $rule ): array => array( $rule->source, $rule->target, $rule->status, $rule->match, $rule->enabled ), RedirectStore::all() ), 'CSV round trip', $result );
+$result = RedirectCsv::import( mb_convert_encoding( "source,target\n/恒生碁/,/brew/\n", 'CP950', 'UTF-8' ) );
+$check( 1 === $result['saved'] && array( 301, home_url( '/brew/' ) ) === $go( '/' . rawurlencode( '恒生碁' ) . '/' ), 'CSV saved by Excel in Taiwan', $result );
+$result = RedirectCsv::import( "Target;Source\n/brew/;/csv-old/\n;/csv-broken/\n" );
+$check( array( 'saved' => 1, 'failed' => array( 3 ) ) === $result && array( 301, home_url( '/brew/' ) ) === $go( '/csv-old/' ), 'CSV with other columns and a broken row', $result );
+
+/* Post list column. */
+ob_start();
+NowOpenSeo\Admin\ListColumns::render( 'now_open_seo', $video );
+$cell = ob_get_clean();
+wp_set_current_user( wp_insert_user( array( 'user_login' => 'helper', 'user_pass' => 'x', 'user_email' => 'h@example.org', 'role' => 'contributor' ) ) );
+ob_start();
+NowOpenSeo\Admin\ListColumns::render( 'now_open_seo', $post( array( 'post_title' => 'Draft', 'post_status' => 'draft', 'post_author' => 1 ) ) );
+$check( '' === ob_get_clean(), 'drafts of others stay private in lists' );
+wp_set_current_user( 1 );
+$check( str_contains( $cell, 'Brew &amp; film' ) && str_contains( $cell, 'of 100' ), 'list column', $cell );
 
 /* Imports. */
 $legacy = $post( array( 'post_title' => 'Legacy', 'post_name' => 'legacy' ) );

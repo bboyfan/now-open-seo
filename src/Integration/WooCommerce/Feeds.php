@@ -58,7 +58,12 @@ final class Feeds {
 	}
 
 	private static function google(): string {
-		return self::channel( __( 'Google Merchant Center product feed', 'now-open-seo' ), array( GoogleMerchantFeed::class, 'items' ) );
+		$rates = ShippingServices::rates();
+
+		return self::channel(
+			__( 'Google Merchant Center product feed', 'now-open-seo' ),
+			static fn( Product $product ): string => GoogleMerchantFeed::items( $product, $rates )
+		);
 	}
 
 	private static function meta(): string {
@@ -98,9 +103,10 @@ final class Feeds {
 	}
 
 	/**
-	 * How many variants each product feed carries and why the others are left out.
+	 * How many variants each product feed carries, why the others are left out
+	 * and what Google will soon require of the included ones.
 	 *
-	 * @return array{google:array{eligible:int,reasons:array<string,int>},meta:array{eligible:int,reasons:array<string,int>}}
+	 * @return array{google:array{eligible:int,reasons:array<string,int>,warnings:array<string,int>},meta:array{eligible:int,reasons:array<string,int>,warnings:array<string,int>}}
 	 */
 	public static function diagnostics(): array {
 		$feeds  = array(
@@ -112,6 +118,7 @@ final class Feeds {
 			array(
 				'eligible' => 0,
 				'reasons'  => array(),
+				'warnings' => array(),
 			)
 		);
 		foreach ( self::pages() as $products ) {
@@ -122,6 +129,11 @@ final class Feeds {
 						$report[ $channel ]['eligible'] += $issues ? 0 : 1;
 						foreach ( $issues as $reason ) {
 							$report[ $channel ]['reasons'][ $reason ] = ( $report[ $channel ]['reasons'][ $reason ] ?? 0 ) + 1;
+						}
+						if ( ! $issues && 'google' === $channel ) {
+							foreach ( GoogleMerchantFeed::warnings( $product, $variant ) as $warning ) {
+								$report[ $channel ]['warnings'][ $warning ] = ( $report[ $channel ]['warnings'][ $warning ] ?? 0 ) + 1;
+							}
 						}
 					}
 				}

@@ -66,15 +66,46 @@ final class RedirectRule {
 	}
 
 	/**
+	 * Separate the parameters that take part in matching from the ignored ones.
+	 * Both keep the original order and encoding.
+	 *
+	 * @param string   $query   Request query string.
+	 * @param string[] $ignored Parameter names; a trailing `*` matches any ending.
+	 * @return array{0:string,1:string} Query that matters, ignored query.
+	 */
+	public static function split_query( string $query, array $ignored ): array {
+		$parts = array( array(), array() );
+		foreach ( explode( '&', $query ) as $pair ) {
+			if ( '' === $pair ) {
+				continue;
+			}
+			$name = Text::lower( urldecode( explode( '=', $pair, 2 )[0] ) );
+			$skip = 0;
+			foreach ( $ignored as $pattern ) {
+				$pattern = Text::lower( $pattern );
+				if ( str_ends_with( $pattern, '*' ) ? str_starts_with( $name, substr( $pattern, 0, -1 ) ) : $name === $pattern ) {
+					$skip = 1;
+					break;
+				}
+			}
+			$parts[ $skip ][] = $pair;
+		}
+
+		return array( implode( '&', $parts[0] ), implode( '&', $parts[1] ) );
+	}
+
+	/**
 	 * Target for a request, or null when the rule does not apply.
 	 *
-	 * @param string $path  Request path, starting with a slash.
-	 * @param string $query Request query string.
+	 * @param string $path    Request path, starting with a slash.
+	 * @param string $query   Request query string that takes part in matching.
+	 * @param string $ignored Request parameters that never affect matching.
 	 */
-	public function resolve( string $path, string $query = '' ): ?string {
+	public function resolve( string $path, string $query = '', string $ignored = '' ): ?string {
 		$request    = self::normalize_path( $path );
 		$source     = self::normalize_path( $this->source );
-		$with_query = str_contains( $this->source, '?' );
+		// In a regular expression `?` is a quantifier, and it never sees the query.
+		$with_query = 'regex' !== $this->match && str_contains( $this->source, '?' );
 		$target     = $this->target;
 
 		if ( 'regex' === $this->match ) {
@@ -96,10 +127,11 @@ final class RedirectRule {
 			return null;
 		}
 
-		// Campaign parameters survive the redirect unless the rule already used the query.
-		if ( '' !== $query && ! $with_query && ! str_contains( $target, '?' ) ) {
+		// Parameters survive the redirect unless the rule already used them.
+		$passed = $with_query ? $ignored : trim( $query . '&' . $ignored, '&' );
+		if ( '' !== $passed && ! str_contains( $target, '?' ) ) {
 			list( $base, $fragment ) = array_pad( explode( '#', $target, 2 ), 2, null );
-			$target                  = $base . '?' . $query . ( null === $fragment ? '' : '#' . $fragment );
+			$target                  = $base . '?' . $passed . ( null === $fragment ? '' : '#' . $fragment );
 		}
 
 		return $target;

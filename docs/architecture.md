@@ -32,20 +32,22 @@ Head tags, structured data, sitemaps rules, the editor preview, REST, WP-CLI and
 - **A manual canonical means another page is the original.** That page leaves the sitemap. A canonical that points at the page itself is not stored.
 - **Images must stay public.** Signed URLs, URLs with credentials, and HTTP images on an HTTPS site fall through to the next candidate.
 - **The brand of a product is only what the merchant saved.** The shop is never used as the brand. Feeds leave out incomplete products and the overview says why.
+- **Existing pages win.** A category whose short address belongs to a page, post or archive keeps `/category/`.
+- **`variesBy` lists only what Google knows:** color, size, material, pattern, age and gender. Other options become `additionalProperty`.
 - **One owner for address changes.** `UrlWatcher` reports the public address before and after a save. Redirects and IndexNow both listen to it.
 
 ## Where WordPress does the work
 
 | Need | Used |
 |---|---|
-| Sitemap | Core sitemaps with filters |
+| Sitemap | Core sitemaps with filters; `SitemapRenderer` extends the core renderer to add images and videos |
 | Robots tag, robots.txt | `wp_robots`, `robots_txt` |
 | Settings | Settings API, one option |
 | Saving in the block editor | A REST field on the post; dirty state, permission and errors come from core |
 | AI suggestions | The core AI client; no key is stored here |
 | AI agents | The Abilities API; `Integration\McpServer` hands the abilities to the official MCP Adapter plugin, which is not bundled |
 
-`VirtualFiles` serves `/llms.txt`, `/indexnow-key.txt`, `/news-sitemap.xml` and the feeds by comparing the request path. It needs no rewrite rules.
+`VirtualFiles` serves `/llms.txt`, `/indexnow-key.txt`, `/news-sitemap.xml` and the feeds by comparing the request path. It needs no rewrite rules. `CategoryUrls` works the same way: it shortens links, looks up requests and redirects the long addresses.
 
 ## Storage
 

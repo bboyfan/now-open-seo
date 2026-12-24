@@ -9,6 +9,7 @@ use NowOpenSeo\Data\NotFoundStore;
 use NowOpenSeo\Data\RedirectStore;
 use NowOpenSeo\Data\Sanitize;
 use NowOpenSeo\Domain\Redirect\RedirectRule;
+use NowOpenSeo\Integration\RedirectCsv;
 use NowOpenSeo\Integration\SearchConsole\SearchConsole;
 use NowOpenSeo\Integration\Transfer;
 
@@ -43,14 +44,16 @@ final class Actions {
 		}
 
 		$result = match ( $action ) {
-			'redirect_save'   => self::save_redirect(),
-			'redirect_bulk'   => self::bulk_redirects(),
-			'export'          => self::export(),
-			'import_file'     => self::import_file(),
-			'gsc_connect'     => self::connect_search_console(),
-			'gsc_disconnect'  => self::disconnect_search_console(),
-			'gsc_sitemap'     => self::submit_sitemap(),
-			default           => new \WP_Error( 'unknown', __( 'Unknown action.', 'now-open-seo' ) ),
+			'redirect_save'    => self::save_redirect(),
+			'redirect_bulk'    => self::bulk_redirects(),
+			'redirects_export' => self::export_redirects(),
+			'redirects_import' => self::import_redirects(),
+			'export'           => self::export(),
+			'import_file'      => self::import_file(),
+			'gsc_connect'      => self::connect_search_console(),
+			'gsc_disconnect'   => self::disconnect_search_console(),
+			'gsc_sitemap'      => self::submit_sitemap(),
+			default            => new \WP_Error( 'unknown', __( 'Unknown action.', 'now-open-seo' ) ),
 		};
 
 		$failed = is_wp_error( $result );
@@ -102,6 +105,33 @@ final class Actions {
 		}
 
 		return __( 'Redirects updated.', 'now-open-seo' );
+	}
+
+	private static function export_redirects(): never {
+		nocache_headers();
+		header( 'Content-Type: text/csv; charset=utf-8' );
+		header( 'Content-Disposition: attachment; filename="now-open-seo-redirects-' . gmdate( 'Y-m-d' ) . '.csv"' );
+		echo RedirectCsv::export(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- A CSV download, not HTML.
+		exit;
+	}
+
+	private static function import_redirects(): string|\WP_Error {
+		$file = $_FILES['file']['tmp_name'] ?? ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Checked with is_uploaded_file().
+		if ( ! is_string( $file ) || ! is_uploaded_file( $file ) ) {
+			return new \WP_Error( 'file', __( 'Choose a CSV file.', 'now-open-seo' ) );
+		}
+		$result = RedirectCsv::import( (string) file_get_contents( $file ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local temporary upload.
+		if ( ! $result['failed'] ) {
+			/* translators: %d: number of redirects. */
+			return sprintf( __( 'Imported %d redirects.', 'now-open-seo' ), $result['saved'] );
+		}
+
+		return sprintf(
+			/* translators: 1: number of redirects, 2: row numbers of the file. */
+			__( 'Imported %1$d redirects. These rows were skipped: %2$s', 'now-open-seo' ),
+			$result['saved'],
+			implode( ', ', array_slice( $result['failed'], 0, 20 ) ) . ( count( $result['failed'] ) > 20 ? '…' : '' )
+		);
 	}
 
 	private static function export(): never {

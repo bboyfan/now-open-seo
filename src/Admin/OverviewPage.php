@@ -142,6 +142,7 @@ final class OverviewPage {
 			'condition_missing'      => __( 'No condition', 'now-open-seo' ),
 			'backorder_date_missing' => __( 'On backorder without an availability date', 'now-open-seo' ),
 			'id_too_long'            => __( 'Product ID is too long', 'now-open-seo' ),
+			'image_small'            => __( 'Image smaller than 500 × 500 pixels, which Google requires from 31 January 2027', 'now-open-seo' ),
 		);
 		$names   = array(
 			'google' => 'Google Merchant Center',
@@ -150,7 +151,7 @@ final class OverviewPage {
 		foreach ( Feeds::diagnostics() as $channel => $result ) {
 			/* translators: 1: feed name, 2: number of products. */
 			echo '<p><strong>' . esc_html( sprintf( __( '%1$s: %2$s included', 'now-open-seo' ), $names[ $channel ], number_format_i18n( $result['eligible'] ) ) ) . '</strong></p><ul class="now-open-seo-checks">';
-			foreach ( $result['reasons'] as $code => $count ) {
+			foreach ( $result['reasons'] + $result['warnings'] as $code => $count ) {
 				printf( '<li class="is-warn">%s: %s</li>', esc_html( $reasons[ $code ] ?? $code ), esc_html( number_format_i18n( $count ) ) );
 			}
 			echo '</ul>';

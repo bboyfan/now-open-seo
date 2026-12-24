@@ -9,6 +9,7 @@ use NowOpenSeo\Data\ContentTypes;
 use NowOpenSeo\Data\SeoMetaStore;
 use NowOpenSeo\Data\Settings;
 use NowOpenSeo\Data\TemplateVariables;
+use NowOpenSeo\Domain\Schema\OpeningHours;
 use NowOpenSeo\Integration\McpServer;
 use NowOpenSeo\Integration\WooCommerce\Feeds;
 
@@ -148,6 +149,7 @@ final class SettingsPage {
 						'fields' => array(
 							'sitemap_enabled' => array( __( 'XML sitemap', 'now-open-seo' ), 'checkbox', __( 'List indexable content in /wp-sitemap.xml', 'now-open-seo' ) ),
 							'sitemap_authors' => array( __( 'Authors', 'now-open-seo' ), 'checkbox', __( 'Include author archives', 'now-open-seo' ) ),
+							'sitemap_media'   => array( __( 'Images and videos', 'now-open-seo' ), 'checkbox', __( 'List the images and videos of each page. YouTube, Vimeo and uploaded videos are recognized.', 'now-open-seo' ) ),
 							'news_enabled'    => array( __( 'News sitemap', 'now-open-seo' ), 'checkbox', __( 'Serve posts of the last two days at /news-sitemap.xml for Google News', 'now-open-seo' ) ),
 							'news_name'       => array( __( 'Publication name', 'now-open-seo' ), 'text', __( 'Leave empty to use the site title.', 'now-open-seo' ) ),
 						),
@@ -157,7 +159,7 @@ final class SettingsPage {
 						'fields' => array(
 							'ai_search'    => array( __( 'AI search', 'now-open-seo' ), 'checkbox', __( 'Let AI assistants read and cite this site', 'now-open-seo' ) ),
 							'ai_training'  => array( __( 'AI training', 'now-open-seo' ), 'checkbox', __( 'Let AI companies use this site to train models', 'now-open-seo' ) ),
-							'llms_enabled' => array( __( 'llms.txt', 'now-open-seo' ), 'checkbox', __( 'Serve a content index for AI assistants at /llms.txt', 'now-open-seo' ) ),
+							'llms_enabled' => array( __( 'llms.txt', 'now-open-seo' ), 'checkbox', __( 'Serve a content index for AI assistants at /llms.txt. Google Search does not use this file.', 'now-open-seo' ) ),
 							'llms_intro'   => array( __( 'llms.txt introduction', 'now-open-seo' ), 'textarea' ),
 						),
 					),
@@ -179,10 +181,19 @@ final class SettingsPage {
 				'title'  => __( 'Redirects', 'now-open-seo' ),
 				'groups' => array(
 					array(
+						'title'  => __( 'Addresses', 'now-open-seo' ),
 						'fields' => array(
-							'redirect_on_move' => array( __( 'Changed addresses', 'now-open-seo' ), 'checkbox', __( 'Create a redirect when the address of published content changes', 'now-open-seo' ) ),
-							'log_404'          => array( __( '404 log', 'now-open-seo' ), 'checkbox', __( 'Count requests for missing pages. No visitor data is stored.', 'now-open-seo' ) ),
-							'log_404_days'     => array( __( 'Keep log entries for (days)', 'now-open-seo' ), 'number' ),
+							'redirect_on_move'        => array( __( 'Changed addresses', 'now-open-seo' ), 'checkbox', __( 'Create a redirect when the address of published content changes', 'now-open-seo' ) ),
+							'attachment_redirect'     => array( __( 'Attachment pages', 'now-open-seo' ), 'checkbox', __( 'Redirect pages that only show an uploaded file to the content that uses it, or to the file', 'now-open-seo' ) ),
+							'strip_category_base'     => array( __( 'Category addresses', 'now-open-seo' ), 'checkbox', __( 'Remove /category/ from category addresses. The old addresses redirect. A category with the same address as a page or post keeps /category/.', 'now-open-seo' ) ),
+							'redirect_ignored_params' => array( __( 'Ignored parameters', 'now-open-seo' ), 'textarea', __( 'Redirects match although an address carries these parameters. One name per line; * matches any ending.', 'now-open-seo' ) ),
+						),
+					),
+					array(
+						'title'  => __( 'Missing pages (404)', 'now-open-seo' ),
+						'fields' => array(
+							'log_404'      => array( __( '404 log', 'now-open-seo' ), 'checkbox', __( 'Count requests for missing pages. No visitor data is stored.', 'now-open-seo' ) ),
+							'log_404_days' => array( __( 'Keep log entries for (days)', 'now-open-seo' ), 'number' ),
 						),
 					),
 				),
@@ -264,6 +275,13 @@ final class SettingsPage {
 		return $tabs;
 	}
 
+	private static function hours_help(): ?string {
+		$unread = array_filter( Settings::lines( 'org_opening_hours' ), static fn( string $line ): bool => null === OpeningHours::parse( $line ) );
+
+		/* translators: %s: list of lines the merchant typed. */
+		return $unread ? sprintf( esc_html__( 'These opening hours are not understood and are left out: %s', 'now-open-seo' ), '<code>' . implode( '</code> <code>', array_map( 'esc_html', $unread ) ) . '</code>' ) : null;
+	}
+
 	private static function mcp_help(): string {
 		if ( ! McpServer::adapter_active() ) {
 			/* translators: %s: link to the MCP Adapter plugin. */
@@ -281,6 +299,7 @@ final class SettingsPage {
 		$index  = array( __( 'Search engines', 'now-open-seo' ), 'checkbox', __( 'Allow indexing and list in the sitemap', 'now-open-seo' ) );
 		$title  = array( __( 'Title', 'now-open-seo' ) );
 		$text   = array( __( 'Description', 'now-open-seo' ) );
+		$image  = array( __( 'Default share image', 'now-open-seo' ), 'image', __( 'Used when an item has no image of its own. Leave empty for the default of the whole site.', 'now-open-seo' ) );
 		$groups = array();
 		foreach ( ContentTypes::post_types() as $name => $type ) {
 			$groups[] = array(
@@ -289,6 +308,7 @@ final class SettingsPage {
 					"pt_{$name}_title"       => $title,
 					"pt_{$name}_description" => $text,
 					"pt_{$name}_index"       => $index,
+					"pt_{$name}_image"       => $image,
 					"pt_{$name}_schema"      => array( __( 'Structured data type', 'now-open-seo' ), 'select', '', array_combine( SeoMetaStore::SCHEMA_TYPES, SeoMetaStore::SCHEMA_TYPES ) ),
 				),
 			);
@@ -300,6 +320,7 @@ final class SettingsPage {
 						"archive_{$name}_title"       => $title,
 						"archive_{$name}_description" => $text,
 						"archive_{$name}_index"       => $index,
+						"archive_{$name}_image"       => $image,
 					),
 				);
 			}
@@ -311,6 +332,7 @@ final class SettingsPage {
 					"tax_{$name}_title"       => $title,
 					"tax_{$name}_description" => $text,
 					"tax_{$name}_index"       => $index,
+					"tax_{$name}_image"       => $image,
 				),
 			);
 		}
@@ -372,6 +394,7 @@ final class SettingsPage {
 			),
 			array(
 				'title'  => __( 'Address', 'now-open-seo' ),
+				'help'   => esc_html__( 'Local businesses, physical stores and restaurants need an address. Without one, the site is described as an organization.', 'now-open-seo' ),
 				'fields' => array(
 					'org_street'      => array( __( 'Street', 'now-open-seo' ) ),
 					'org_locality'    => array( __( 'City', 'now-open-seo' ) ),
@@ -382,8 +405,9 @@ final class SettingsPage {
 			),
 			array(
 				'title'  => __( 'Local business details', 'now-open-seo' ),
+				'help'   => self::hours_help(),
 				'fields' => array(
-					'org_opening_hours' => array( __( 'Opening hours', 'now-open-seo' ), 'textarea', __( 'One line per rule, for example Mo-Fr 09:00-18:00', 'now-open-seo' ) ),
+					'org_opening_hours' => array( __( 'Opening hours', 'now-open-seo' ), 'textarea', __( 'One line per rule, for example Mo-Fr 09:00-12:00, 13:00-18:00', 'now-open-seo' ) ),
 					'org_price_range'   => array( __( 'Price range', 'now-open-seo' ) ),
 					'org_latitude'      => array( __( 'Latitude', 'now-open-seo' ) ),
 					'org_longitude'     => array( __( 'Longitude', 'now-open-seo' ) ),

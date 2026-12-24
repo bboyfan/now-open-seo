@@ -124,13 +124,23 @@
 					} ),
 				flag( 'robots_index', __( 'Hide from search engines (noindex)', 'now-open-seo' ) ),
 				flag( 'robots_follow', __( 'Do not follow links (nofollow)', 'now-open-seo' ) ),
-				flag( 'robots_archive', __( 'No cached copy (noarchive)', 'now-open-seo' ) ),
 				flag( 'robots_snippet', __( 'No text preview (nosnippet)', 'now-open-seo' ) ),
 				flag( 'robots_imageindex', __( 'Do not index images (noimageindex)', 'now-open-seo' ) ),
+				input( TextControl, 'max_snippet', __( 'Longest text preview (characters)', 'now-open-seo' ), __( 'No limit', 'now-open-seo' ), { type: 'number', min: 0, help: __( 'Also limits what Google shows in AI answers.', 'now-open-seo' ) } ),
+				input( SelectControl, 'max_image_preview', __( 'Image preview', 'now-open-seo' ), '', {
+					options: [
+						{ value: '', label: __( 'Default', 'now-open-seo' ) },
+						{ value: 'large', label: __( 'Large', 'now-open-seo' ) },
+						{ value: 'standard', label: __( 'Small', 'now-open-seo' ) },
+						{ value: 'none', label: __( 'None', 'now-open-seo' ) },
+					],
+				} ),
+				input( TextControl, 'max_video_preview', __( 'Longest video preview (seconds)', 'now-open-seo' ), __( 'No limit', 'now-open-seo' ), { type: 'number', min: 0 } ),
+				input( TextControl, 'unavailable_after', __( 'Remove from search results after', 'now-open-seo' ), '', { type: 'date' } ),
 				type === 'post' &&
 					input( SelectControl, 'schema_type', __( 'Structured data type', 'now-open-seo' ), '', {
 						options: [ { value: '', label: __( 'Default for this content type', 'now-open-seo' ) }, ...config.schemaTypes.map( ( name ) => ( { value: name, label: name } ) ) ],
-						help: __( 'FAQPage reads the Details and Accordion blocks of the page.', 'now-open-seo' ),
+						help: __( 'FAQPage reads the Details and Accordion blocks of the page. Google stopped showing FAQ results in May 2026; other services may still use it.', 'now-open-seo' ),
 					} ),
 				input( TextareaControl, 'custom_schema', __( 'Custom structured data (JSON-LD)', 'now-open-seo' ), '{ "@type": "Event", "name": "%%title%%" }', { __next40pxDefaultSize: undefined, rows: 6 } ),
 			],

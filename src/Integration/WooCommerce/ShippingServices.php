@@ -21,26 +21,17 @@ final class ShippingServices {
 	 */
 	public static function nodes( string $home ): array {
 		$nodes = array();
-		foreach ( \WC_Shipping_Zones::get_zones() as $zone ) {
-			$countries = self::countries( $zone['zone_locations'] );
-			if ( ! $countries ) {
-				continue;
-			}
-			foreach ( self::services( $zone['shipping_methods'] ) as $service ) {
-				foreach ( $countries as $country ) {
-					$node = Entities::shipping_service(
-						$home,
-						array(
-							'id'       => $service['id'] . '-' . strtolower( $country ),
-							'country'  => $country,
-							'currency' => get_woocommerce_currency(),
-							'decimals' => wc_get_price_decimals(),
-						) + $service
-					);
-					if ( null !== $node ) {
-						$nodes[] = $node;
-					}
-				}
+		foreach ( self::zone_services() as $service ) {
+			$node = Entities::shipping_service(
+				$home,
+				array(
+					'id'       => $service['id'] . '-' . strtolower( $service['country'] ),
+					'currency' => get_woocommerce_currency(),
+					'decimals' => wc_get_price_decimals(),
+				) + $service
+			);
+			if ( null !== $node ) {
+				$nodes[] = $node;
 			}
 		}
 
@@ -48,19 +39,61 @@ final class ShippingServices {
 	}
 
 	/**
+	 * Delivery rates for the product feed; pickup is not delivery.
+	 *
+	 * @return array<int,array{country:string,service:string,price:string,free_from:?float}>
+	 */
+	public static function rates(): array {
+		$rates = array();
+		foreach ( self::zone_services() as $service ) {
+			if ( ! $service['pickup'] ) {
+				$rates[] = array(
+					'country'   => $service['country'],
+					'service'   => $service['name'],
+					'price'     => wc_format_decimal( $service['rate'], wc_get_price_decimals() ),
+					'free_from' => $service['free_from'],
+				);
+			}
+		}
+
+		return $rates;
+	}
+
+	/**
+	 * Every usable service once for each country of its zone.
+	 *
+	 * @return \Generator<int,array{country:string,id:string,name:string,pickup:bool,rate:float,free_from:?float}>
+	 */
+	private static function zone_services(): \Generator {
+		foreach ( \WC_Shipping_Zones::get_zones() as $zone ) {
+			$countries = self::countries( $zone['zone_locations'] );
+			if ( ! $countries ) {
+				continue;
+			}
+			foreach ( self::services( $zone['shipping_methods'] ) as $service ) {
+				foreach ( $countries as $country ) {
+					yield array( 'country' => $country ) + $service;
+				}
+			}
+		}
+	}
+
+	/**
+	 * A price for one state is not a price for its country.
+	 *
 	 * @param object[] $locations Zone locations with a type and a code.
-	 * @return string[] Empty when the zone covers continents or postcodes.
+	 * @return string[] Empty when the zone covers continents, states or postcodes.
 	 */
 	private static function countries( array $locations ): array {
 		$countries = array();
 		foreach ( $locations as $location ) {
-			if ( ! in_array( $location->type, array( 'country', 'state' ), true ) ) {
+			if ( 'country' !== $location->type ) {
 				return array();
 			}
-			$countries[] = explode( ':', $location->code )[0];
+			$countries[] = $location->code;
 		}
 
-		return array_unique( $countries );
+		return $countries;
 	}
 
 	/**

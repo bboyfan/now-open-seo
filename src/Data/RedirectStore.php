@@ -20,14 +20,15 @@ final class RedirectStore {
 	 *
 	 * @return RedirectRule[]
 	 */
-	public static function candidates( string $path, string $query ): array {
+	public static function candidates( string $path, string $query, string $matched ): array {
 		global $wpdb;
 		$table = Database::redirects();
 		$rows  = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT * FROM {$table} WHERE enabled = 1 AND ( ( match_type = 'exact' AND source_hash IN ( %s, %s ) ) OR match_type <> 'exact' )
+				"SELECT * FROM {$table} WHERE enabled = 1 AND ( ( match_type = 'exact' AND source_hash IN ( %s, %s, %s ) ) OR match_type <> 'exact' )
 				ORDER BY FIELD( match_type, 'exact', 'prefix', 'regex' ), CHAR_LENGTH( source ) DESC, id",
 				self::hash( $path . '?' . $query ),
+				self::hash( $path . '?' . $matched ),
 				self::hash( $path )
 			)
 		);

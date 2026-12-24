@@ -3,7 +3,7 @@
  * Plugin Name:       NOW Open SEO
  * Plugin URI:        https://github.com/bboyfan/now-open-seo
  * Description:       Titles, social cards, structured data, sitemaps, redirects, IndexNow and product feeds. No upsells, no tracking.
- * Version:           0.1.0
+ * Version:           0.2.0
  * Requires at least: 6.7
  * Requires PHP:      8.1
  * Author:            WENSZU
@@ -20,7 +20,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'NOW_OPEN_SEO_VERSION', '0.1.0' );
+define( 'NOW_OPEN_SEO_VERSION', '0.2.0' );
 define( 'NOW_OPEN_SEO_FILE', __FILE__ );
 
 spl_autoload_register(

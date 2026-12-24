@@ -18,13 +18,15 @@ final class ContentAnalyzer {
 
 	private const TITLE_WIDTH       = array( 30, 60 );
 	private const DESCRIPTION_WIDTH = array( 70, 160 );
+	private const IMAGE_BYTES       = 300 * 1024;
 
 	/**
 	 * @param string   $html     Rendered main content.
 	 * @param string[] $keywords Focus keywords.
+	 * @param int[]    $image_sizes Known file sizes of the content's images in bytes.
 	 * @return array{score:int,checks:array<int,array{id:string,status:string,values:array<int,int|string>}>}
 	 */
-	public static function analyze( ResolvedSeo $seo, string $html, array $keywords, string $home ): array {
+	public static function analyze( ResolvedSeo $seo, string $html, array $keywords, string $home, array $image_sizes = array() ): array {
 		$text   = Text::plain( $html );
 		$words  = Text::word_count( $text );
 		$checks = array(
@@ -37,6 +39,11 @@ final class ContentAnalyzer {
 			self::images( $html ),
 			...self::links( $html, $home, $words ),
 		);
+		if ( $image_sizes ) {
+			$heavy    = count( array_filter( $image_sizes, static fn( int $bytes ): bool => $bytes > self::IMAGE_BYTES ) );
+			$checks[] = self::check( 'image_weight', $heavy > 0 ? 'warn' : 'good', $heavy, self::IMAGE_BYTES / 1024 );
+		}
+		preg_match_all( '#<h[23]\b[^>]*>(.*?)</h[23]>#is', $html, $subheadings );
 
 		foreach ( $keywords as $index => $keyword ) {
 			$uses     = self::uses( $text, $keyword );
@@ -45,6 +52,9 @@ final class ContentAnalyzer {
 			if ( 0 === $index ) {
 				$checks[] = self::check( 'keyword_title', self::uses( $seo->title, $keyword ) ? 'good' : 'bad', $keyword );
 				$checks[] = self::check( 'keyword_description', self::uses( $seo->description, $keyword ) ? 'good' : 'warn', $keyword );
+				if ( $subheadings[1] ) {
+					$checks[] = self::check( 'keyword_subheading', self::uses( Text::plain( implode( ' ', $subheadings[1] ) ), $keyword ) ? 'good' : 'warn', $keyword );
+				}
 				$checks[] = self::check( 'keyword_url', self::uses( str_replace( array( '-', '_' ), ' ', rawurldecode( $seo->canonical ) ), str_replace( '-', ' ', $keyword ) ) ? 'good' : 'warn', $keyword );
 				$checks[] = self::check( 'keyword_intro', self::uses( implode( '', array_slice( preg_split( '//u', $text, -1, PREG_SPLIT_NO_EMPTY ), 0, 300 ) ), $keyword ) ? 'good' : 'warn', $keyword );
 			}

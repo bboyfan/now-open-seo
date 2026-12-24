@@ -14,9 +14,13 @@ final class Variant {
 	 * @param string               $regular_price Price before discount as a plain decimal string.
 	 * @param string               $availability  in_stock, backorder or out_of_stock.
 	 * @param string               $gtin          Valid GTIN or ''.
-	 * @param ?string              $sale_ends     ISO 8601 date the current price ends.
+	 * @param ?string              $sale_ends     ISO 8601 date and time the current price ends.
 	 * @param array<string,string> $attributes    Known attributes keyed by color, size, material or pattern.
 	 * @param string[]             $images        Images that belong to this variant.
+	 * @param ?string              $sale_starts   ISO 8601 date and time the current price started.
+	 * @param array<string,string> $options       Other options keyed by the merchant's label.
+	 * @param bool                 $ships         Whether the variant needs shipping.
+	 * @param bool                 $small_image   Main image known to be under 500 pixels on a side.
 	 */
 	public function __construct(
 		public readonly string $id,
@@ -32,6 +36,10 @@ final class Variant {
 		public readonly ?string $sale_ends = null,
 		public readonly array $attributes = array(),
 		public readonly array $images = array(),
+		public readonly ?string $sale_starts = null,
+		public readonly array $options = array(),
+		public readonly bool $ships = true,
+		public readonly bool $small_image = false,
 	) {}
 
 	/**

@@ -43,9 +43,18 @@ final class SeoResolver {
 		$robots = array(
 			'index'      => $page->indexable && $site->indexable && $overrides->allows( 'robots_index' ),
 			'follow'     => $page->followable && $site->followable && $overrides->allows( 'robots_follow' ),
-			'archive'    => $overrides->allows( 'robots_archive' ),
 			'snippet'    => $overrides->allows( 'robots_snippet' ),
 			'imageindex' => $overrides->allows( 'robots_imageindex' ),
+		);
+
+		$limits = array_filter(
+			array(
+				'max-snippet'       => $robots['snippet'] ? $overrides->text( 'max_snippet' ) : null,
+				'max-image-preview' => $robots['imageindex'] ? $overrides->text( 'max_image_preview' ) : null,
+				'max-video-preview' => $overrides->text( 'max_video_preview' ),
+				'unavailable_after' => $overrides->text( 'unavailable_after' ),
+			),
+			'is_string'
 		);
 
 		$warnings = array_keys(
@@ -75,6 +84,7 @@ final class SeoResolver {
 				'image'       => $picked['twitter_image'][0],
 			),
 			$robots,
+			$limits,
 			array_map( static fn( array $value ): string => $value[1], $picked ),
 			$warnings
 		);

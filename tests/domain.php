@@ -10,11 +10,14 @@ error_reporting( E_ALL );
 set_error_handler( static fn( int $level, string $message, string $file, int $line ) => ( error_reporting() & $level ) ? throw new ErrorException( $message, 0, $level, $file, $line ) : true );
 
 use NowOpenSeo\Domain\Analysis\ContentAnalyzer;
+use NowOpenSeo\Domain\Commerce\GoogleMerchantFeed;
 use NowOpenSeo\Domain\Commerce\Gtin;
 use NowOpenSeo\Domain\Commerce\Product;
+use NowOpenSeo\Domain\Commerce\ReviewsFeed;
 use NowOpenSeo\Domain\Commerce\Variant;
 use NowOpenSeo\Domain\Crawl\AiCrawlerPolicy;
 use NowOpenSeo\Domain\Crawl\IndexNow;
+use NowOpenSeo\Domain\Crawl\PageMedia;
 use NowOpenSeo\Domain\Meta\PageFacts;
 use NowOpenSeo\Domain\Meta\SeoOverrides;
 use NowOpenSeo\Domain\Meta\SeoResolver;
@@ -23,6 +26,7 @@ use NowOpenSeo\Domain\Meta\TitleTemplate;
 use NowOpenSeo\Domain\Redirect\RedirectRule;
 use NowOpenSeo\Domain\Schema\Entities;
 use NowOpenSeo\Domain\Schema\JsonLd;
+use NowOpenSeo\Domain\Schema\OpeningHours;
 use NowOpenSeo\Domain\Schema\ProductEntity;
 use NowOpenSeo\Domain\Text;
 use NowOpenSeo\Domain\Url;
@@ -128,6 +132,84 @@ $status = array_column( $result['checks'], 'status', 'id' );
 $same( array( 'good', 'good', 'warn', 'bad', 'good', 'good' ), array( $status['title_length'], $status['content_length'], $status['heading_order'], $status['image_alt'], $status['keyword_title'], $status['internal_links'] ), 'analyze Chinese content' );
 $latin = ContentAnalyzer::analyze( $seo, '<p>category</p>', array( 'cat' ), 'https://a.test' );
 $same( 'bad', array_column( $latin['checks'], 'status', 'id' )['keyword_content'], 'Latin keywords match whole words' );
+
+// Redirects: ignored parameters.
+$ignored = array( 'utm_*', 'FBCLID' );
+$same( array( 'p=5&q=%E8%8C%B6+a', 'UTM_Source=x%20y&fbclid=1&utm%5Fid' ), RedirectRule::split_query( 'p=5&UTM_Source=x%20y&q=%E8%8C%B6+a&fbclid=1&utm%5Fid', $ignored ), 'wildcard, case, encoded names, order and encoding kept' );
+$same( array( 'fbclid2=1&autm_x=2', '' ), RedirectRule::split_query( 'fbclid2=1&autm_x=2', $ignored ), 'only the end of a pattern is open' );
+$same( array( 'utm_source=x&b=2', '' ), RedirectRule::split_query( 'utm_source=x&b=2', array() ), 'nothing ignored' );
+$same( '/new?utm_source=x', $rule( '/?p=5', '/new' )->resolve( '/', 'p=5', 'utm_source=x' ), 'query source passes on only the ignored part' );
+$same( '/new?a=1&utm_source=x', $rule( '/old', '/new' )->resolve( '/old', 'a=1', 'utm_source=x' ), 'other sources pass on both parts' );
+$same( '/new?to=1', $rule( '/old', '/new?to=1' )->resolve( '/old', 'a=1', 'utm_source=x' ), 'a target query wins' );
+$same( '/new?utm_source=x', $rule( '^/old/?$', '/new', 'regex' )->resolve( '/old/', '', 'utm_source=x' ), 'a regex quantifier is not a query' );
+
+// Google price, variant and feed rules.
+$sale    = new Variant( '7', 'Cup', 'https://a.test/cup/', '80', '100', 'in_stock', sale_ends: '2026-12-31T23:59:59+08:00', sale_starts: '2026-12-01T00:00:00+08:00', options: array( 'Flavor' => 'Mint', 'Empty' => '' ) );
+$full    = new Variant( '8', 'Cup', 'https://a.test/cup/', '100', '100', 'in_stock', sale_ends: '2026-12-31T23:59:59+08:00' );
+$cup     = static fn( Variant ...$variants ): Product => new Product( '6', 'Cup', 'https://a.test/cup/', 'TWD', $variants, true, images: array( 'https://a.test/cup.jpg' ), brand: 'Acme', no_identifier: true );
+$nodes   = JsonLd::compact( ProductEntity::build( $cup( $sale, $full, new Variant( '9', 'Cup', 'https://a.test/cup/', '0.00', '0.00', 'in_stock' ) ) ) );
+$offers  = array_column( $nodes['hasVariant'], 'offers' );
+$same( 2, count( $offers ), 'no offer for a zero price' );
+$same( array( '@type' => 'UnitPriceSpecification', 'priceType' => 'https://schema.org/StrikethroughPrice', 'price' => '100', 'priceCurrency' => 'TWD' ), $offers[0]['priceSpecification'], 'sale shows the original price struck through' );
+$same( array( '80', '2026-12-01T00:00:00+08:00', '2026-12-31T23:59:59+08:00' ), array( $offers[0]['price'], $offers[0]['validFrom'], $offers[0]['priceValidUntil'] ), 'sale price and period' );
+$same( array(), array_intersect_key( $offers[1], array( 'priceSpecification' => 1, 'validFrom' => 1, 'priceValidUntil' => 1 ) ), 'no sale facts without a discount' );
+$same( array( array( '@type' => 'PropertyValue', 'name' => 'Flavor', 'value' => 'Mint' ) ), $nodes['hasVariant'][0]['additionalProperty'], 'other options are additional properties' );
+$same( array( false, false ), array( isset( $nodes['variesBy'] ), isset( $nodes['hasVariant'][1]['additionalProperty'] ) ), 'other options stay out of variesBy' );
+
+$reviews = ReviewsFeed::render( 'Shop', array( array( 'id' => '1', 'author' => 'A', 'date' => '2026-12-01T00:00:00+08:00', 'content' => 'Good', 'rating' => 5, 'verified' => true, 'language' => 'en', 'product' => new Product( '6', 'Cup', 'https://a.test/cup/', 'TWD', array( $sale, $full ) ) ) ) );
+$same( array( true, true ), array( str_contains( $reviews, '/product/2.5/product_reviews.xsd' ), str_contains( $reviews, '<version>2.5</version>' ) ), 'review feed schema 2.5' );
+$same( true, str_contains( $reviews, "<product_ids>\n<offer_ids>\n<offer_id>7</offer_id>\n<offer_id>8</offer_id>\n</offer_ids>\n</product_ids>" ), 'reviews name the merchant feed item IDs' );
+
+$rates = array( array( 'country' => 'TW', 'service' => 'Post', 'price' => '80', 'free_from' => 100.0 ), array( 'country' => 'JP', 'service' => 'Air', 'price' => '300', 'free_from' => null ) );
+$items = explode( '</item>', GoogleMerchantFeed::items( $cup( $sale, $full, new Variant( '10', 'Cup', 'https://a.test/cup/', '100', '100', 'in_stock', ships: false ) ), $rates ) );
+$group = static fn( string $country, string $service, string $price ): string => "<g:shipping>\n<g:country>{$country}</g:country>\n<g:service>{$service}</g:service>\n<g:price>{$price}</g:price>\n</g:shipping>\n";
+$same( true, str_contains( $items[0], $group( 'TW', 'Post', '80 TWD' ) . $group( 'JP', 'Air', '300 TWD' ) ), 'one shipping group per rate' );
+$same( true, str_contains( $items[1], $group( 'TW', 'Post', '0 TWD' ) . $group( 'JP', 'Air', '300 TWD' ) ), 'free only where the threshold is reached' );
+$same( false, str_contains( $items[2], 'g:shipping' ), 'no shipping for what does not ship' );
+$same( true, str_contains( $items[0], '<g:sale_price_effective_date>2026-12-01T00:00:00+08:00/2026-12-31T23:59:59+08:00</g:sale_price_effective_date>' ), 'sale period in the feed' );
+$same( false, str_contains( $items[1], 'sale_price' ), 'no sale period without a discount' );
+
+// Sitemap media.
+$origin = 'https://a.test/';
+$same( array( 'https://a.test/a.jpg?w=1&h=2', 'https://b.test/b.jpg' ), PageMedia::images( '<!-- <img src="/old.jpg"> --><a href="/x"><img alt="1 > 0 src=no.jpg" data-src="/lazy.jpg" src="/a.jpg?w=1&amp;h=2"></a><img src=\'https://b.test/b.jpg\'><img src="https://a.test/a.jpg?w=1&#038;h=2"><img src="data:image/gif;base64,x">', $origin ), 'images are absolute, unique and in order' );
+$youtube = array( 'thumbnail' => 'https://i.ytimg.com/vi/dQw4w9WgXc_/hqdefault.jpg', 'content' => null, 'player' => 'https://www.youtube.com/embed/dQw4w9WgXc_' );
+foreach ( array( 'https://www.youtube.com/watch?v=dQw4w9WgXc_', 'https://m.youtube.com/watch?t=1&amp;v=dQw4w9WgXc_', 'https://youtu.be/dQw4w9WgXc_?si=x', 'https://youtube.com/embed/dQw4w9WgXc_', 'https://www.youtube.com/shorts/dQw4w9WgXc_', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXc_' ) as $address ) {
+	$same( array( $youtube ), PageMedia::videos( "<p>\n{$address}\n</p>", $origin ), 'YouTube address ' . $address );
+}
+$same( array( $youtube ), PageMedia::videos( '<iframe title="v" src="//www.youtube.com/embed/dQw4w9WgXc_?rel=0"></iframe>', $origin ), 'YouTube iframe' );
+$same( array(), PageMedia::videos( '<p><a href="https://youtu.be/dQw4w9WgXc_">https://youtu.be/dQw4w9WgXc_</a></p><div data-url="https://youtu.be/dQw4w9WgXc_">https://www.youtube.com/embed/videoseries?list=x https://youtu.be/short</div>', $origin ), 'links, attributes and playlists are not videos' );
+$same( array( $youtube ), PageMedia::videos( "<!-- wp:embed {\"url\":\"https://www.youtube.com/watch?v=dQw4w9WgXc_\"} --><figure class=\"wp-block-embed\"><div class=\"wp-block-embed__wrapper\">\nhttps://www.youtube.com/watch?v=dQw4w9WgXc_\n</div></figure><!-- /wp:embed -->", $origin ), 'a block embed counts once' );
+$vimeo = array( 'thumbnail' => null, 'content' => null, 'player' => 'https://player.vimeo.com/video/76979871' );
+$same( array( $vimeo ), PageMedia::videos( 'https://vimeo.com/76979871 <iframe src="https://player.vimeo.com/video/76979871?h=1"></iframe>', $origin ), 'Vimeo' );
+$same(
+	array( array( 'thumbnail' => 'https://a.test/p.jpg', 'content' => 'https://a.test/v.mp4', 'player' => null ), $vimeo ),
+	PageMedia::videos( '<video controls poster="/p.jpg"><source src="/v.mp4" type="video/mp4"><source src="/v.webm"></video><p>https://vimeo.com/76979871</p>', $origin ),
+	'self-hosted video uses its first source and poster'
+);
+
+// Robots limits.
+$limits = SeoResolver::resolve( $page, $site, SeoOverrides::from_array( array( 'max_snippet' => '0', 'max_image_preview' => 'large', 'unavailable_after' => '2027-01-31', 'robots_imageindex' => false ) ) )->limits;
+$same( array( 'max-snippet' => '0', 'unavailable_after' => '2027-01-31' ), $limits, 'limits that a restriction already covers are left out' );
+
+// Local business.
+$place   = array( 'type' => 'Store', 'name' => 'Shop', 'opening_hours' => array( 'Mo-Fr 09:00-12:00, 13:00-18:00', 'nonsense', '週六、日 10:00～24:00' ) );
+$publish = Entities::publisher( 'https://a.test/', $place + array( 'address' => array( 'street' => 'Road 1' ) ) );
+$hours   = $publish['openingHoursSpecification'];
+$same( array( 'Store', 3, 'Friday', '13:00:00', array( 'Saturday', 'Sunday' ), '23:59:00' ), array( $publish['@type'], count( $hours ), $hours[0]['dayOfWeek'][4], $hours[1]['opens'], $hours[2]['dayOfWeek'], $hours[2]['closes'] ), 'opening hours in English and Chinese' );
+$publish = Entities::publisher( 'https://a.test/', $place );
+$same( array( 'Organization', false ), array( $publish['@type'], isset( $publish['openingHoursSpecification'] ) ), 'no local business without an address' );
+$days = static fn( string $line ): ?array => OpeningHours::parse( $line )[0]['dayOfWeek'] ?? null;
+$same( array( array( 'Monday', 'Saturday', 'Sunday' ), 7, 7, null, null, null ), array( $days( 'Sa-Mo 9:00-17:00' ), count( $days( '09:00-18:00' ) ), count( $days( '每天 09:00-18:00' ) ), $days( 'Mo-Xx 09:00-18:00' ), $days( 'Mo 25:00-26:00' ), $days( 'Mo-Fr' ) ), 'day ranges and unreadable lines' );
+
+// Subheadings and image sizes.
+$checks = static fn( string $html, array $sizes = array() ): array => array_column( ContentAnalyzer::analyze( $seo, $html, array( '烏龍茶' ), 'https://a.test', $sizes )['checks'], 'status', 'id' );
+$same( array( 'good', 'warn', null ), array( $checks( '<h2>高山<b>烏龍茶</b></h2>' )['keyword_subheading'], $checks( '<h3>水溫</h3>' )['keyword_subheading'], $checks( '<p>x</p>' )['keyword_subheading'] ?? null ), 'keyword in a subheading' );
+$same( array( 'warn', 'good', null ), array( $checks( '', array( 400000, 10 ) )['image_weight'], $checks( '', array( 10 ) )['image_weight'], $checks( '' )['image_weight'] ?? null ), 'heavy images' );
+
+// Addresses that WordPress does not embed.
+$videos = static fn( string $html ): int => count( PageMedia::videos( $html, 'https://a.test/' ) );
+$url    = 'https://youtu.be/dQw4w9WgXcQ';
+$same( array( 1, 1, 1, 0, 0, 0 ), array( $videos( "a\n{$url}\nb" ), $videos( "<p class=\"x\">{$url}</p>" ), $videos( "[embed]{$url}[/embed]" ), $videos( "<p>See {$url} now</p>" ), $videos( "<code>{$url}</code>" ), $videos( "<a href=\"{$url}\">{$url}</a>" ) ), 'only standalone addresses are videos' );
 
 echo 0 === $failures ? "OK, {$count} checks\n" : "{$failures} of {$count} checks failed\n";
 exit( 0 === $failures ? 0 : 1 );

@@ -15,6 +15,11 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Entities {
 
+	/**
+	 * Publisher types that describe a place customers can visit.
+	 */
+	public const LOCAL_TYPES = array( 'LocalBusiness', 'Store', 'Restaurant' );
+
 	public static function id( string $url, string $fragment ): string {
 		return rtrim( $url, '/' ) . '/#' . $fragment;
 	}
@@ -33,17 +38,24 @@ final class Entities {
 	 * @return array<string,mixed>
 	 */
 	public static function publisher( string $home, array $data ): array {
-		$type  = $data['type'] ?? 'Organization';
-		$email = $data['email'] ?? '';
-		$logo  = Url::http( $data['logo'] ?? null );
-		$node  = array(
+		$type    = $data['type'] ?? 'Organization';
+		$email   = $data['email'] ?? '';
+		$logo    = Url::http( $data['logo'] ?? null );
+		$address = self::address( $data['address'] ?? array() );
+		$local   = in_array( $type, self::LOCAL_TYPES, true );
+		if ( $local && null === $address ) {
+			// Google requires the address of a local business.
+			$local = false;
+			$type  = 'Organization';
+		}
+		$node = array(
 			'@type'     => $type,
 			'@id'       => self::id( $home, 'organization' ),
 			'name'      => $data['name'],
 			'url'       => $home,
 			'email'     => preg_match( '/^[^\s@]+@[^\s@]+\.[^\s@]+$/', $email ) ? $email : null,
 			'telephone' => $data['phone'] ?? null,
-			'address'   => self::address( $data['address'] ?? array() ),
+			'address'   => $address,
 			'sameAs'    => array_values( array_unique( array_filter( array_map( Url::http( ... ), $data['same_as'] ?? array() ) ) ) ),
 		);
 		$node[ 'Person' === $type ? 'image' : 'logo' ] = $logo;
@@ -51,10 +63,10 @@ final class Entities {
 			$node['legalName'] = $data['legal_name'] ?? null;
 			$node['taxID']     = $data['tax_id'] ?? null;
 		}
-		if ( in_array( $type, array( 'LocalBusiness', 'Store', 'Restaurant' ), true ) ) {
-			$node['image']        = $logo;
-			$node['priceRange']   = $data['price_range'] ?? null;
-			$node['openingHours'] = $data['opening_hours'] ?? null;
+		if ( $local ) {
+			$node['image']                     = $logo;
+			$node['priceRange']                = $data['price_range'] ?? null;
+			$node['openingHoursSpecification'] = array_merge( ...array_filter( array_map( OpeningHours::parse( ... ), $data['opening_hours'] ?? array() ) ) );
 			if ( is_numeric( $data['latitude'] ?? null ) && is_numeric( $data['longitude'] ?? null ) ) {
 				$node['geo'] = array(
 					'@type'     => 'GeoCoordinates',

@@ -5,6 +5,8 @@
 
 namespace NowOpenSeo\Domain\Commerce;
 
+use NowOpenSeo\Domain\Xml;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -40,7 +42,19 @@ final class GoogleMerchantFeed {
 		return $issues;
 	}
 
-	public static function items( Product $product ): string {
+	/**
+	 * Codes for what Google will soon reject but still accepts.
+	 *
+	 * @return string[]
+	 */
+	public static function warnings( Product $product, Variant $variant ): array {
+		return $variant->small_image ? array( 'image_small' ) : array();
+	}
+
+	/**
+	 * @param array<int,array{country:string,service:string,price:string,free_from:?float}> $shipping Shipping rates of the shop.
+	 */
+	public static function items( Product $product, array $shipping = array() ): string {
 		$xml = '';
 		foreach ( $product->variants as $variant ) {
 			if ( self::issues( $product, $variant ) ) {
@@ -53,8 +67,26 @@ final class GoogleMerchantFeed {
 				. FeedChannel::grouping( $product, self::LIMITS )
 				. FeedChannel::element( 'condition', $product->condition )
 				. FeedChannel::attributes( $variant, self::LIMITS['attribute'] )
+				. ( $variant->ships ? self::shipping( $product, $variant, $shipping ) : '' )
 				. FeedChannel::element( 'canonical_link', $product->url )
 				. "</item>\n";
+		}
+
+		return $xml;
+	}
+
+	/**
+	 * @param array<int,array{country:string,service:string,price:string,free_from:?float}> $rates Shipping rates of the shop.
+	 */
+	private static function shipping( Product $product, Variant $variant, array $rates ): string {
+		$xml = '';
+		foreach ( $rates as $rate ) {
+			$free = null !== $rate['free_from'] && (float) $variant->price >= $rate['free_from'];
+			$xml .= "<g:shipping>\n"
+				. Xml::element( 'g:country', $rate['country'] )
+				. Xml::element( 'g:service', $rate['service'] )
+				. Xml::element( 'g:price', ( $free ? '0' : $rate['price'] ) . ' ' . $product->currency )
+				. "</g:shipping>\n";
 		}
 
 		return $xml;

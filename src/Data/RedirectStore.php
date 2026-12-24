@@ -1,0 +1,166 @@
+<?php
+/**
+ * @package NowOpenSeo
+ */
+
+namespace NowOpenSeo\Data;
+
+use NowOpenSeo\Domain\Redirect\RedirectRule;
+
+defined( 'ABSPATH' ) || exit;
+
+// Custom tables: values are prepared, table names come from Database.
+// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+final class RedirectStore {
+
+	/**
+	 * Enabled rules that may match a request, exact rules first. Exact rules
+	 * use the index; prefix and regex rules are few and always returned.
+	 *
+	 * @return RedirectRule[]
+	 */
+	public static function candidates( string $path, string $query ): array {
+		global $wpdb;
+		$table = Database::redirects();
+		$rows  = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT * FROM {$table} WHERE enabled = 1 AND ( ( match_type = 'exact' AND source_hash IN ( %s, %s ) ) OR match_type <> 'exact' )
+				ORDER BY FIELD( match_type, 'exact', 'prefix', 'regex' ), CHAR_LENGTH( source ) DESC, id",
+				self::hash( $path . '?' . $query ),
+				self::hash( $path )
+			)
+		);
+
+		return array_map( self::rule( ... ), $rows );
+	}
+
+	/**
+	 * Create a rule, or replace the one with the same source and match type.
+	 * Full addresses of this site are accepted and stored as paths.
+	 *
+	 * @return ?string Error code, or null when saved.
+	 */
+	public static function save( RedirectRule $rule ): ?string {
+		global $wpdb;
+		$is_regex = 'regex' === $rule->match;
+		$source   = $is_regex ? trim( $rule->source ) : self::site_path( $rule->source );
+		$target   = self::site_path( $rule->target );
+		if ( '' !== $target && ! str_starts_with( $target, '/' ) && ! preg_match( '#^https?://#i', $target ) ) {
+			$target = '/' . $target;
+		}
+		$error = ( new RedirectRule( $source, $target, $rule->status, $rule->match ) )->error();
+		if ( null !== $error ) {
+			return $error;
+		}
+		$source = $is_regex ? $source : RedirectRule::normalize_path( $source );
+		$table  = Database::redirects();
+		$saved  = $wpdb->query(
+			$wpdb->prepare(
+				"INSERT INTO {$table} ( source, source_hash, match_type, target, status, enabled, created_at ) VALUES ( %s, %s, %s, %s, %d, %d, %s )
+				ON DUPLICATE KEY UPDATE target = VALUES( target ), status = VALUES( status ), enabled = VALUES( enabled )",
+				$source,
+				$is_regex ? md5( $source ) : self::hash( $source ),
+				$rule->match,
+				$target,
+				$rule->status,
+				(int) $rule->enabled,
+				current_time( 'mysql', true )
+			)
+		);
+
+		return false === $saved ? 'database' : null;
+	}
+
+	public static function record_hit( int $id ): void {
+		global $wpdb;
+		$table = Database::redirects();
+		$wpdb->query( $wpdb->prepare( "UPDATE {$table} SET hits = hits + 1, last_hit = %s WHERE id = %d", current_time( 'mysql', true ), $id ) );
+	}
+
+	/**
+	 * Public content now lives at this path, so no rule may hide it.
+	 */
+	public static function release( string $path ): void {
+		global $wpdb;
+		$table = Database::redirects();
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE source_hash = %s AND match_type <> 'regex'", self::hash( $path ) ) );
+	}
+
+	/**
+	 * Point rules that led to a moved page straight at its new address.
+	 */
+	public static function retarget( string $old, string $new ): void {
+		global $wpdb;
+		$wpdb->update( Database::redirects(), array( 'target' => $new ), array( 'target' => $old ) );
+	}
+
+	/**
+	 * @param int[] $ids Rule IDs.
+	 */
+	public static function delete( array $ids ): void {
+		self::each( $ids, 'DELETE FROM ' . Database::redirects() );
+	}
+
+	/**
+	 * @param int[] $ids Rule IDs.
+	 */
+	public static function set_enabled( array $ids, bool $enabled ): void {
+		self::each( $ids, 'UPDATE ' . Database::redirects() . ' SET enabled = ' . (int) $enabled );
+	}
+
+	/**
+	 * @return array{rows:object[],total:int}
+	 */
+	public static function page( string $search, int $limit, int $offset ): array {
+		global $wpdb;
+		$table = Database::redirects();
+		$like  = '%' . $wpdb->esc_like( $search ) . '%';
+
+		return array(
+			'rows'  => $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE source LIKE %s OR target LIKE %s ORDER BY id DESC LIMIT %d OFFSET %d", $like, $like, $limit, $offset ) ),
+			'total' => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE source LIKE %s OR target LIKE %s", $like, $like ) ),
+		);
+	}
+
+	/**
+	 * Every rule, for export.
+	 *
+	 * @return RedirectRule[]
+	 */
+	public static function all(): array {
+		global $wpdb;
+
+		return array_map( self::rule( ... ), $wpdb->get_results( 'SELECT * FROM ' . Database::redirects() . ' ORDER BY id' ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+	}
+
+	private static function rule( object $row ): RedirectRule {
+		return new RedirectRule( $row->source, $row->target, (int) $row->status, $row->match_type, (int) $row->id, (bool) $row->enabled );
+	}
+
+	/**
+	 * Path of an address on this site; other values are returned trimmed.
+	 */
+	private static function site_path( string $address ): string {
+		$address = trim( $address );
+		$home    = untrailingslashit( home_url() );
+		$rest    = str_starts_with( $address, $home ) ? substr( $address, strlen( $home ) ) : null;
+
+		return null !== $rest && ( '' === $rest || in_array( $rest[0], array( '/', '?', '#' ), true ) ) ? '/' . ltrim( $rest, '/' ) : $address;
+	}
+
+	private static function hash( string $path ): string {
+		return md5( RedirectRule::normalize_path( $path ) );
+	}
+
+	/**
+	 * @param int[] $ids Rule IDs.
+	 */
+	private static function each( array $ids, string $statement ): void {
+		global $wpdb;
+		$ids = array_filter( array_map( 'absint', $ids ) );
+		if ( $ids ) {
+			$wpdb->query( $wpdb->prepare( $statement . ' WHERE id IN ( ' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ' )', $ids ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+		}
+	}
+}

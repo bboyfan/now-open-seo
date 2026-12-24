@@ -1,0 +1,133 @@
+<?php
+/**
+ * Domain tests. No WordPress and no dependencies: `php tests/domain.php`.
+ * If a Domain class starts calling WordPress, this run fails.
+ */
+
+define( 'ABSPATH', __DIR__ );
+spl_autoload_register( static fn( string $name ) => require dirname( __DIR__ ) . '/src/' . str_replace( '\\', '/', substr( $name, 11 ) ) . '.php' );
+error_reporting( E_ALL );
+set_error_handler( static fn( int $level, string $message, string $file, int $line ) => ( error_reporting() & $level ) ? throw new ErrorException( $message, 0, $level, $file, $line ) : true );
+
+use NowOpenSeo\Domain\Analysis\ContentAnalyzer;
+use NowOpenSeo\Domain\Commerce\Gtin;
+use NowOpenSeo\Domain\Commerce\Product;
+use NowOpenSeo\Domain\Commerce\Variant;
+use NowOpenSeo\Domain\Crawl\AiCrawlerPolicy;
+use NowOpenSeo\Domain\Crawl\IndexNow;
+use NowOpenSeo\Domain\Meta\PageFacts;
+use NowOpenSeo\Domain\Meta\SeoOverrides;
+use NowOpenSeo\Domain\Meta\SeoResolver;
+use NowOpenSeo\Domain\Meta\SiteDefaults;
+use NowOpenSeo\Domain\Meta\TitleTemplate;
+use NowOpenSeo\Domain\Redirect\RedirectRule;
+use NowOpenSeo\Domain\Schema\Entities;
+use NowOpenSeo\Domain\Schema\JsonLd;
+use NowOpenSeo\Domain\Schema\ProductEntity;
+use NowOpenSeo\Domain\Text;
+use NowOpenSeo\Domain\Url;
+
+$failures = 0;
+$count    = 0;
+$same     = static function ( mixed $expected, mixed $actual, string $label ) use ( &$failures, &$count ): void {
+	++$count;
+	if ( $expected !== $actual ) {
+		++$failures;
+		echo "FAIL {$label}\n  expected " . var_export( $expected, true ) . "\n  actual   " . var_export( $actual, true ) . "\n";
+	}
+};
+
+// Text.
+$same( 8, Text::width( '搜尋 SEO' ), 'CJK takes two columns' );
+$same( 5, Text::word_count( '搜尋引擎 optimization' ), 'CJK characters count as words' );
+$same( '你好…', Text::truncate( '你好世界', 6 ), 'truncate never splits a CJK character' );
+$same( 'one two…', Text::truncate( 'one two three', 11 ), 'truncate keeps whole Latin words' );
+$same( 'A & B', Text::plain( '<style>x{}</style><p>A &amp;  B</p><script>alert(1)</script>' ), 'plain drops code and markup' );
+
+// Url.
+$same( null, Url::http( 'javascript:alert(1)' ), 'reject script URLs' );
+$same( null, Url::http( 'https://user:pw@example.com/' ), 'reject credentials' );
+$same( 'https://a.test/x.jpg', Url::public_image( '/x.jpg', 'https://a.test/shop/' ), 'relative image uses the origin' );
+$same( null, Url::public_image( 'http://a.test/x.jpg', 'https://a.test/' ), 'no HTTP image on an HTTPS site' );
+$same( null, Url::public_image( 'https://s3.test/x.jpg?X-Amz-Signature=1', 'https://a.test/' ), 'no signed image' );
+$same( null, Url::public_image( '//cdn.test/x.jpg', 'https://a.test/' ), 'no protocol-relative image' );
+
+// Overrides.
+$same( array( 'title' => '0', 'robots_index' => false ), SeoOverrides::from_array( array( 'title' => ' 0 ', 'og_title' => ' ', 'robots_index' => '0', 'robots_follow' => true, 'junk' => 1 ) )->to_array(), 'normalize overrides' );
+$same( array( 'a', 'b', 'c' ), SeoOverrides::from_array( array( 'focus_keywords' => 'a, b，c、a' ) )->keywords(), 'split keywords' );
+
+// Resolver.
+$site = new SiteDefaults( 'Site', 'https://a.test/', 'Site text', 'https://a.test/site.jpg' );
+$page = new PageFacts( 'Page', 'https://a.test/page/', 'Page text' );
+$seo  = SeoResolver::resolve( $page, $site, SeoOverrides::from_array( array( 'title' => 'Manual', 'og_title' => 'Share', 'og_image' => 'https://a.test/x.jpg?token=1' ) ) );
+$same( array( 'Manual', 'Share', 'Share' ), array( $seo->title, $seo->og['title'], $seo->twitter['title'] ), 'X falls back to the share title, then the title' );
+$same( 'https://a.test/site.jpg', $seo->og['image'], 'unusable image falls through' );
+$same( array( 'title' => 'override', 'description' => 'page', 'og_image' => 'site' ), array_intersect_key( $seo->sources, array( 'title' => 1, 'description' => 1, 'og_image' => 1 ) ), 'report the source' );
+$seo = SeoResolver::resolve( $page, $site, SeoOverrides::from_array( array( 'canonical' => 'nonsense', 'robots_index' => true ) ) );
+$same( array( 'https://a.test/page/', array( 'canonical_invalid' ) ), array( $seo->canonical, $seo->warnings ), 'invalid canonical falls back with a warning' );
+$seo = SeoResolver::resolve( $page, new SiteDefaults( 'Site', 'https://a.test/', indexable: false ), SeoOverrides::from_array( array( 'robots_index' => true ) ) );
+$same( false, $seo->robots['index'], 'a page cannot undo a site-wide noindex' );
+
+// Templates.
+$values = array( 'title' => 'T', 'sitename' => 'S', 'page' => '', 'meta:' => static fn( string $key ): string => 'Price_X' === $key ? '5' : '' );
+$same( 'T – S', TitleTemplate::render( '%%title%% %%page%% %%sep%% %%sitename%%', $values, '–' ), 'empty variables leave no gap' );
+$same( 'T', TitleTemplate::render( '%%sep%% %%title%% %%sep%% %%unknown%% %%sep%%', $values, '|' ), 'dangling separators disappear' );
+$same( '5', TitleTemplate::render( '%%meta:Price_X%%', $values, '-' ), 'arguments keep their case' );
+$same( '100% off', TitleTemplate::render( '100% off', $values, '-' ), 'plain percent signs stay' );
+
+// JSON-LD.
+$json = JsonLd::graph( array( array( '@type' => 'Thing', 'name' => '</script><b>&', 'empty' => '', 'list' => array( null, '' ), 'zero' => 0, 'no' => false ), null ) );
+$same( false, str_contains( $json, '</script>' ), 'JSON-LD cannot close the script element' );
+$same( array( '@type' => 'Thing', 'name' => '</script><b>&', 'zero' => 0, 'no' => false ), json_decode( $json, true )['@graph'][0], 'JSON-LD drops only empty values' );
+$same( null, JsonLd::parse( '{"name":"no type"}' ), 'custom nodes need a type' );
+$same( 'Event', JsonLd::parse( '<script type="application/ld+json">{"@context":"https://schema.org","@type":"Event"}</script>' )[0]['@type'], 'accept pasted script' );
+
+// Shipping.
+$service    = array( 'id' => '1', 'name' => 'Post', 'pickup' => false, 'country' => 'TW', 'currency' => 'TWD', 'rate' => 60.0, 'free_from' => 1000.0, 'decimals' => 0 );
+$conditions = Entities::shipping_service( 'https://a.test/', $service )['shippingConditions'];
+$same( array( 999.0, 1000.0, 0.0 ), array( $conditions[0]['orderValue']['maxValue'], $conditions[1]['orderValue']['minValue'], $conditions[1]['shippingRate']['value'] ), 'free shipping threshold splits into two conditions' );
+$same( 99.99, Entities::shipping_service( 'https://a.test/', array( 'free_from' => 100.0, 'decimals' => 2, 'currency' => 'USD' ) + $service )['shippingConditions'][0]['orderValue']['maxValue'], 'threshold follows currency decimals' );
+
+// Products.
+$variant = static fn( string $id, ?string $price = '10.50' ): Variant => new Variant( $id, 'Shirt ' . $id, 'https://a.test/shirt/?v=' . $id, $price, '12.00', 'in_stock', sku: 'S' . $id, attributes: array( 'color' => 'Red' ) );
+$simple  = ProductEntity::build( new Product( '1', 'Shirt', 'https://a.test/shirt/', 'USD', array( $variant( '1' ) ) ) );
+$same( array( 'Product', '10.50', false ), array( $simple['@type'], $simple['offers']['price'], isset( $simple['aggregateRating'] ) ), 'simple product' );
+$group = ProductEntity::build( new Product( '1', 'Shirt', 'https://a.test/shirt/', 'USD', array( $variant( '2' ), $variant( '3', null ) ), true ) );
+$same( array( 'ProductGroup', array( 'https://schema.org/color' ), 'Red', null ), array( $group['@type'], $group['variesBy'], $group['hasVariant'][0]['color'], $group['hasVariant'][1]['offers'] ), 'variant group' );
+foreach ( array( '4006381333931' => true, '4006381333932' => false, '96385074' => true, '2012345678900' => false, '0000000000000' => false, 'abc' => false ) as $gtin => $valid ) {
+	$same( $valid, Gtin::is_valid( (string) $gtin ), 'GTIN ' . $gtin );
+}
+
+// Crawlers and IndexNow.
+$same( '', AiCrawlerPolicy::robots_rules( true, true ), 'no rules when everything is allowed' );
+$rules = AiCrawlerPolicy::robots_rules( true, false );
+$same( array( true, false ), array( str_contains( $rules, "User-agent: GPTBot\n" ), str_contains( $rules, 'OAI-SearchBot' ) ), 'block training only' );
+$payloads = IndexNow::payloads( 'k', 'https://a.test/indexnow-key.txt', array( 'https://a.test/1', 'https://a.test/1', 'https://b.test/2' ) );
+$same( array( array( 'host' => 'a.test', 'key' => 'k', 'keyLocation' => 'https://a.test/indexnow-key.txt', 'urlList' => array( 'https://a.test/1' ) ) ), $payloads, 'only own, unique URLs' );
+$same( 2, count( IndexNow::payloads( 'k', 'https://a.test/k', array_map( static fn( int $i ): string => 'https://a.test/' . $i, range( 1, 1001 ) ) ) ), 'batches of 1000' );
+$same( array(), IndexNow::changed_urls( null, null ), 'nothing public, nothing to submit' );
+$same( true, IndexNow::key( 's', 'https://a.test/' ) !== IndexNow::key( 's', 'https://b.test/' ), 'key depends on the address' );
+
+// Redirects.
+$rule = static fn( string $source, string $target, string $match = 'exact', int $status = 301 ): RedirectRule => new RedirectRule( $source, $target, $status, $match );
+$same( '/new', $rule( '/old/', '/new' )->resolve( '/OLD' ), 'case and trailing slash do not matter' );
+$same( '/new?utm=1#x', $rule( '/old', '/new#x' )->resolve( '/old/', 'utm=1' ), 'keep campaign parameters before the fragment' );
+$same( null, $rule( '/old', '/new' )->resolve( '/older' ), 'exact means exact' );
+$same( '/new', $rule( '/?p=5', '/new' )->resolve( '/', 'p=5' ), 'match a query source' );
+$same( null, $rule( '/?p=5', '/new' )->resolve( '/', 'p=6' ), 'other query does not match' );
+$same( '/b/Child/', $rule( '/a', '/b/', 'prefix' )->resolve( '/a/Child/' ), 'prefix keeps the rest' );
+$same( null, $rule( '/a', '/b', 'prefix' )->resolve( '/ab' ), 'prefix stops at a segment' );
+$same( '/item/42', $rule( '^/product-(\d+)/?$', '/item/$1', 'regex' )->resolve( '/product-42/' ), 'regex groups' );
+$same( '/new', $rule( '/舊頁面', '/new' )->resolve( '/%E8%88%8A%E9%A0%81%E9%9D%A2/' ), 'encoded and readable paths are the same' );
+$same( array( 'loop', 'target_missing', 'source_invalid', 'regex_invalid', 'source_invalid', null ), array( $rule( '/a/', '/A' )->error(), $rule( '/a', '' )->error(), $rule( '.*', '/x', 'regex' )->error(), $rule( '(', '/x', 'regex' )->error(), $rule( '/', '/x', 'prefix' )->error(), $rule( '/a', '', 'exact', 410 )->error() ), 'reject unusable rules' );
+
+// Analysis.
+$seo    = SeoResolver::resolve( new PageFacts( '高山烏龍茶怎麼泡：水溫、時間與茶葉份量完整說明', 'https://a.test/oolong/' ), $site, SeoOverrides::from_array( array() ) );
+$result = ContentAnalyzer::analyze( $seo, '<h2>高山烏龍茶</h2><h4>x</h4><p>高山烏龍茶' . str_repeat( '泡茶的方法', 80 ) . '</p><img src="a"><img src="b" alt=""><a href="/tea/">a</a><a href="https://b.test/">b</a>', array( '烏龍茶' ), 'https://a.test' );
+$status = array_column( $result['checks'], 'status', 'id' );
+$same( array( 'good', 'good', 'warn', 'bad', 'good', 'good' ), array( $status['title_length'], $status['content_length'], $status['heading_order'], $status['image_alt'], $status['keyword_title'], $status['internal_links'] ), 'analyze Chinese content' );
+$latin = ContentAnalyzer::analyze( $seo, '<p>category</p>', array( 'cat' ), 'https://a.test' );
+$same( 'bad', array_column( $latin['checks'], 'status', 'id' )['keyword_content'], 'Latin keywords match whole words' );
+
+echo 0 === $failures ? "OK, {$count} checks\n" : "{$failures} of {$count} checks failed\n";
+exit( 0 === $failures ? 0 : 1 );

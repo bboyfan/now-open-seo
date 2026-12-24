@@ -1,0 +1,53 @@
+# Disposable site for integration tests: tests/run.sh
+name: now-open-seo-test
+
+x-wordpress: &wordpress
+  environment: &env
+    WORDPRESS_DB_HOST: db
+    WORDPRESS_DB_USER: wp
+    WORDPRESS_DB_PASSWORD: wp
+    WORDPRESS_DB_NAME: wp
+    WORDPRESS_DEBUG: "1"
+    WORDPRESS_CONFIG_EXTRA: |
+      define( 'WP_DEBUG_LOG', true );
+      define( 'WP_DEBUG_DISPLAY', false );
+      define( 'DISABLE_WP_CRON', true );
+  volumes:
+    - site:/var/www/html
+    - ..:/var/www/html/wp-content/plugins/now-open-seo:ro
+    - ${WOOCOMMERCE_DIR:-../../woocommerce}:/var/www/html/wp-content/plugins/woocommerce:ro
+
+services:
+  db:
+    image: mariadb:10.11
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+      MARIADB_DATABASE: wp
+      MARIADB_USER: wp
+      MARIADB_PASSWORD: wp
+    tmpfs: /var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      retries: 30
+
+  web:
+    <<: *wordpress
+    image: wordpress:latest
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8899:8899"
+    # The same address works in the browser and inside the containers.
+    entrypoint: ["sh", "-c", "sed -i 's/Listen 80/Listen 8899/' /etc/apache2/ports.conf; sed -i 's/:80>/:8899>/' /etc/apache2/sites-available/000-default.conf; exec docker-entrypoint.sh apache2-foreground"]
+
+  cli:
+    <<: *wordpress
+    image: wordpress:cli-php8.3
+    profiles: [cli]
+    user: "33:33"
+    network_mode: service:web
+
+volumes:
+  site:

@@ -1,0 +1,149 @@
+<?php
+/**
+ * @package NowOpenSeo
+ */
+
+namespace NowOpenSeo\Admin;
+
+use NowOpenSeo\Data\NotFoundStore;
+use NowOpenSeo\Data\RedirectStore;
+use NowOpenSeo\Data\Sanitize;
+use NowOpenSeo\Domain\Redirect\RedirectRule;
+use NowOpenSeo\Integration\SearchConsole\SearchConsole;
+use NowOpenSeo\Integration\Transfer;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Form submissions of the admin pages. One entry point checks permission and
+ * nonce, runs the action and returns to the page with a notice.
+ */
+final class Actions {
+
+	private const HOOK = 'now_open_seo';
+
+	public static function register(): void {
+		add_action( 'admin_post_' . self::HOOK, array( self::class, 'handle' ) );
+	}
+
+	/**
+	 * Open a form that runs an action. The caller prints the fields and closes it.
+	 */
+	public static function open_form( string $action, string $attributes = '' ): void {
+		printf( '<form method="post" action="%s" %s>', esc_url( admin_url( 'admin-post.php' ) ), $attributes ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Literal attributes from this plugin.
+		printf( '<input type="hidden" name="action" value="%s" /><input type="hidden" name="run" value="%s" />', esc_attr( self::HOOK ), esc_attr( $action ) );
+		wp_nonce_field( self::HOOK . '_' . $action );
+	}
+
+	public static function handle(): void {
+		$action = isset( $_POST['run'] ) ? sanitize_key( $_POST['run'] ) : '';
+		check_admin_referer( self::HOOK . '_' . $action );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You are not allowed to do this.', 'now-open-seo' ), '', array( 'response' => 403 ) );
+		}
+
+		$result = match ( $action ) {
+			'redirect_save'   => self::save_redirect(),
+			'redirect_bulk'   => self::bulk_redirects(),
+			'export'          => self::export(),
+			'import_file'     => self::import_file(),
+			'gsc_connect'     => self::connect_search_console(),
+			'gsc_disconnect'  => self::disconnect_search_console(),
+			'gsc_sitemap'     => self::submit_sitemap(),
+			default           => new \WP_Error( 'unknown', __( 'Unknown action.', 'now-open-seo' ) ),
+		};
+
+		$failed = is_wp_error( $result );
+		add_settings_error( self::HOOK, 'result', $failed ? $result->get_error_message() : $result, $failed ? 'error' : 'success' );
+		set_transient( 'settings_errors', get_settings_errors(), 30 );
+		wp_safe_redirect( add_query_arg( 'settings-updated', '1', wp_get_referer() ?: Menu::url() ) );
+		exit;
+	}
+
+	public static function redirect_error( string $code ): string {
+		return match ( $code ) {
+			'source_invalid' => __( 'Enter a source path. A pattern must not match the whole site.', 'now-open-seo' ),
+			'regex_invalid'  => __( 'The regular expression is not valid.', 'now-open-seo' ),
+			'target_missing' => __( 'Enter a target address.', 'now-open-seo' ),
+			'loop'           => __( 'The target leads back to the source.', 'now-open-seo' ),
+			default          => __( 'The redirect could not be saved.', 'now-open-seo' ),
+		};
+	}
+
+	// phpcs:disable WordPress.Security.NonceVerification.Missing -- handle() verified the nonce.
+
+	private static function save_redirect(): string|\WP_Error {
+		$source = Sanitize::line( wp_unslash( $_POST['source'] ?? '' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$target = Sanitize::line( wp_unslash( $_POST['target'] ?? '' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$match  = sanitize_key( $_POST['match'] ?? 'exact' );
+		$error = RedirectStore::save( new RedirectRule( $source, $target, absint( $_POST['status'] ?? 301 ), $match ) );
+		if ( null !== $error ) {
+			return new \WP_Error( $error, self::redirect_error( $error ) );
+		}
+		NotFoundStore::forget( $source );
+
+		return __( 'Redirect saved.', 'now-open-seo' );
+	}
+
+	private static function bulk_redirects(): string|\WP_Error {
+		$ids = array_map( 'absint', (array) ( $_POST['ids'] ?? array() ) );
+		switch ( sanitize_key( $_POST['bulk'] ?? '' ) ) {
+			case 'delete':
+				RedirectStore::delete( $ids );
+				break;
+			case 'enable':
+				RedirectStore::set_enabled( $ids, true );
+				break;
+			case 'disable':
+				RedirectStore::set_enabled( $ids, false );
+				break;
+			default:
+				return new \WP_Error( 'bulk', __( 'Choose an action.', 'now-open-seo' ) );
+		}
+
+		return __( 'Redirects updated.', 'now-open-seo' );
+	}
+
+	private static function export(): never {
+		nocache_headers();
+		header( 'Content-Type: application/json; charset=utf-8' );
+		header( 'Content-Disposition: attachment; filename="now-open-seo-' . gmdate( 'Y-m-d' ) . '.json"' );
+		echo wp_json_encode( Transfer::export(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
+		exit;
+	}
+
+	private static function import_file(): string|\WP_Error {
+		$file = $_FILES['file']['tmp_name'] ?? ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Checked with is_uploaded_file().
+		$data = is_string( $file ) && is_uploaded_file( $file ) ? json_decode( (string) file_get_contents( $file ), true ) : null; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local temporary upload.
+		if ( ! is_array( $data ) ) {
+			return new \WP_Error( 'file', __( 'Choose a JSON file exported by NOW Open SEO.', 'now-open-seo' ) );
+		}
+		$result = Transfer::import( $data );
+
+		return is_wp_error( $result ) ? $result : sprintf(
+			/* translators: 1: number of settings, 2: number of redirects, 3: number of skipped redirects. */
+			__( 'Imported %1$d settings and %2$d redirects; skipped %3$d.', 'now-open-seo' ),
+			$result['settings'],
+			$result['redirects'],
+			$result['skipped']
+		);
+	}
+
+	private static function connect_search_console(): string|\WP_Error {
+		$result = SearchConsole::connect( (string) wp_unslash( $_POST['key'] ?? '' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Parsed and validated as a key file.
+
+		return is_wp_error( $result ) ? $result : __( 'Search Console is connected.', 'now-open-seo' );
+	}
+
+	private static function disconnect_search_console(): string {
+		SearchConsole::disconnect();
+
+		return __( 'Search Console is disconnected and the key is deleted.', 'now-open-seo' );
+	}
+
+	private static function submit_sitemap(): string|\WP_Error {
+		$result = SearchConsole::submit_sitemap();
+
+		return is_wp_error( $result ) ? $result : __( 'The sitemap was submitted to Google.', 'now-open-seo' );
+	}
+}

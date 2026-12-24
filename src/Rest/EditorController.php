@@ -1,0 +1,117 @@
+<?php
+/**
+ * @package NowOpenSeo
+ */
+
+namespace NowOpenSeo\Rest;
+
+use NowOpenSeo\Data\PageContext;
+use NowOpenSeo\Data\PrimaryTerm;
+use NowOpenSeo\Data\SeoMetaStore;
+use NowOpenSeo\Data\SeoReader;
+use NowOpenSeo\Domain\Analysis\ContentAnalyzer;
+use NowOpenSeo\Integration\AiSuggester;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Endpoints behind the editor panel. The preview runs the same resolver as the
+ * front end on unsaved values, so what editors see is what gets published.
+ */
+final class EditorController {
+
+	public const NAMESPACE = 'now-open-seo/v1';
+
+	public static function register(): void {
+		add_action( 'rest_api_init', array( self::class, 'register_routes' ) );
+	}
+
+	public static function register_routes(): void {
+		$target = array(
+			'type'  => array(
+				'type'     => 'string',
+				'enum'     => array( 'post', 'term' ),
+				'required' => true,
+			),
+			'id'    => array(
+				'type'     => 'integer',
+				'required' => true,
+			),
+			'draft' => array(
+				'type'       => 'object',
+				'default'    => array(),
+				'properties' => array(
+					'title'   => array( 'type' => 'string' ),
+					'excerpt' => array( 'type' => 'string' ),
+					'content' => array( 'type' => 'string' ),
+				),
+			),
+		);
+		register_rest_route(
+			self::NAMESPACE,
+			'/preview',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( self::class, 'preview' ),
+				'permission_callback' => array( self::class, 'can_edit' ),
+				'args'                => $target + array(
+					'overrides' => array(
+						'type'    => 'object',
+						'default' => array(),
+					),
+				),
+			)
+		);
+		register_rest_route(
+			self::NAMESPACE,
+			'/suggest',
+			array(
+				'methods'             => 'POST',
+				'callback'            => static fn( \WP_REST_Request $request ): array|\WP_Error => AiSuggester::suggest( (string) ( $request['draft']['title'] ?? '' ), (string) ( $request['draft']['content'] ?? '' ) ),
+				'permission_callback' => array( self::class, 'can_edit' ),
+				'args'                => $target,
+			)
+		);
+	}
+
+	public static function can_edit( \WP_REST_Request $request ): bool {
+		return current_user_can( 'term' === $request['type'] ? 'edit_term' : 'edit_post', (int) $request['id'] );
+	}
+
+	public static function preview( \WP_REST_Request $request ): array|\WP_Error {
+		$is_term = 'term' === $request['type'];
+		$object  = $is_term ? get_term( $request['id'] ) : get_post( $request['id'] );
+		if ( ! $object instanceof \WP_Post && ! $object instanceof \WP_Term ) {
+			return new \WP_Error( 'not_found', __( 'This item no longer exists.', 'now-open-seo' ), array( 'status' => 404 ) );
+		}
+		$draft     = (array) $request['draft'];
+		$overrides = SeoMetaStore::draft( $request['type'], $request['id'], (array) $request['overrides'] );
+		$seo       = SeoReader::read( $is_term ? PageContext::for_term( $object ) : PageContext::for_post( $object ), $overrides, $draft );
+		$response  = array(
+			'seo'          => $seo->to_array(),
+			'warnings'     => AnalysisMessages::warnings( $seo->warnings ),
+			'primaryTerms' => array(),
+			'analysis'     => null,
+		);
+		// An unparsable snippet would be dropped on save, so say it now.
+		if ( ! empty( $request['overrides']['custom_schema'] ) && null === $overrides->text( 'custom_schema' ) ) {
+			$response['warnings'][] = __( 'The custom structured data is not valid JSON-LD and will not be saved.', 'now-open-seo' );
+		}
+		if ( ! $is_term ) {
+			$analysis                 = ContentAnalyzer::analyze( $seo, $draft['content'] ?? $object->post_content, $overrides->keywords(), home_url() );
+			$response['analysis']     = array(
+				'score'  => $analysis['score'],
+				'checks' => array_map( array( AnalysisMessages::class, 'check' ), $analysis['checks'] ),
+			);
+			$response['primaryTerms'] = array_map(
+				static fn( \WP_Term $term ): array => array(
+					'id'   => $term->term_id,
+					'name' => html_entity_decode( $term->name, ENT_QUOTES, 'UTF-8' ),
+				),
+				PrimaryTerm::candidates( $object )
+			);
+		}
+
+		return $response;
+	}
+}

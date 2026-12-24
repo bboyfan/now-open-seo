@@ -1,0 +1,298 @@
+<?php
+/**
+ * Integration tests on a disposable site. Run through tests/run.sh.
+ *
+ * phpcs:disable
+ */
+
+use NowOpenSeo\Data\RedirectStore;
+use NowOpenSeo\Data\SeoMetaStore;
+use NowOpenSeo\Data\Settings;
+use NowOpenSeo\Domain\Redirect\RedirectRule;
+use NowOpenSeo\Feature\IndexNowSubmitter;
+use NowOpenSeo\Integration\Import\ImportRunner;
+use NowOpenSeo\Integration\Transfer;
+
+if ( 'http://localhost:8899' !== home_url() ) {
+	WP_CLI::error( 'Refusing to run: this is not the disposable test site.' );
+}
+
+$failures = 0;
+$count    = 0;
+$check    = static function ( bool $ok, string $label, mixed $detail = null ) use ( &$failures, &$count ): void {
+	++$count;
+	if ( ! $ok ) {
+		++$failures;
+		WP_CLI::log( "FAIL {$label}" . ( null === $detail ? '' : "\n  " . substr( is_string( $detail ) ? $detail : wp_json_encode( $detail, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ), 0, 1500 ) ) );
+	}
+};
+$get   = static function ( string $path, array $args = array() ): array {
+	$response = wp_remote_get( str_starts_with( $path, 'http' ) ? $path : home_url( $path ), $args + array( 'redirection' => 0, 'timeout' => 30 ) );
+	if ( is_wp_error( $response ) ) {
+		WP_CLI::error( $path . ': ' . $response->get_error_message() );
+	}
+	return array(
+		'code'     => (int) wp_remote_retrieve_response_code( $response ),
+		'body'     => wp_remote_retrieve_body( $response ),
+		'location' => (string) wp_remote_retrieve_header( $response, 'location' ),
+	);
+};
+$graph = static function ( string $html ): array {
+	preg_match_all( '#<script type="application/ld\+json"[^>]*>(.*?)</script>#s', $html, $found );
+	return array( 'count' => count( $found[1] ), 'nodes' => array_column( json_decode( $found[1][0] ?? '', true )['@graph'] ?? array(), null, '@type' ) );
+};
+$post  = static fn( array $data ): int => wp_insert_post( wp_slash( $data + array( 'post_status' => 'publish', 'post_author' => 1 ) ), true );
+wp_set_current_user( 1 );
+
+/* Head tags and structured data of a post. */
+$parent = wp_insert_term( '茶', 'category', array( 'slug' => 'tea' ) )['term_id'];
+$child  = wp_insert_term( '烏龍', 'category', array( 'slug' => 'oolong', 'parent' => $parent ) )['term_id'];
+$id     = $post( array( 'post_title' => 'Brew "Oolong" & relax', 'post_name' => 'brew', 'post_content' => '<!-- wp:paragraph --><p>Boil water first.</p><!-- /wp:paragraph -->', 'post_category' => array( $child ) ) );
+$html   = $get( '/brew/' )['body'];
+$check( str_contains( $html, '<title>Brew “Oolong” &amp; relax – Open SEO Test</title>' ), 'default title', strstr( $html, '<title>' ) );
+$check( 1 === substr_count( $html, 'rel="canonical"' ) && str_contains( $html, '<link rel="canonical" href="http://localhost:8899/brew/" />' ), 'one canonical' );
+$check( str_contains( $html, '<meta name="description" content="Boil water first." />' ), 'description from content' );
+$check( 1 === substr_count( $html, 'property="og:title"' ) && str_contains( $html, 'property="og:type" content="article"' ), 'Open Graph' );
+$data = $graph( $html );
+$check( 1 === $data['count'] && isset( $data['nodes']['Organization'], $data['nodes']['WebSite'], $data['nodes']['WebPage'], $data['nodes']['BlogPosting'] ), 'one connected graph', $data );
+$check( array( 'Home', '茶', '烏龍', 'Brew “Oolong” & relax' ) === array_column( $data['nodes']['BreadcrumbList']['itemListElement'] ?? array(), 'name' ), 'breadcrumb trail', $data['nodes']['BreadcrumbList'] ?? null );
+
+/* Manual values through the REST API, the way the block editor saves them. */
+$rest = static function ( string $method, string $route, array $body = array() ): WP_REST_Response {
+	$request = new WP_REST_Request( $method, $route );
+	$request->set_header( 'Content-Type', 'application/json' );
+	$request->set_body( wp_json_encode( $body ) );
+	if ( 'GET' === $method ) {
+		$request->set_query_params( $body );
+	}
+	return rest_do_request( $request );
+};
+$saved = $rest( 'POST', "/wp/v2/posts/{$id}", array( 'now_open_seo' => array( 'title' => '%%title%% | %%date%%', 'description' => '折扣 50%off <b>x</b>', 'robots_index' => false, 'custom_schema' => '{"@type":"Event","name":"%%title%%"}', 'canonical' => home_url( '/brew/' ) ) ) );
+$check( 200 === $saved->get_status(), 'REST save', $saved->get_data() );
+$stored = SeoMetaStore::get( 'post', $id )->to_array();
+$check( '%%title%% | %%date%%' === ( $stored['title'] ?? '' ) && '折扣 50%off x' === $stored['description'], 'percent signs survive sanitizing', $stored );
+$check( ! isset( $stored['canonical'] ), 'a canonical to itself is not stored' );
+$html = $get( '/brew/' )['body'];
+$check( str_contains( $html, get_the_date( '', $id ) . '</title>' ), 'template variables in a manual title', strstr( $html, '<title>' ) );
+$check( (bool) preg_match( "/<meta name='robots' content='[^']*noindex/", $html ), 'noindex tag' );
+$check( 'Brew “Oolong” & relax' === ( $graph( $html )['nodes']['Event']['name'] ?? '' ), 'custom structured data' );
+$rest( 'POST', "/wp/v2/posts/{$id}", array( 'now_open_seo' => array( 'title' => '', 'robots_index' => true ) ) );
+$check( array( 'description', 'custom_schema' ) === array_keys( SeoMetaStore::get( 'post', $id )->to_array() ), 'empty values are removed, others stay' );
+wp_set_current_user( 0 );
+$check( 401 === $rest( 'POST', '/now-open-seo/v1/preview', array( 'type' => 'post', 'id' => $id ) )->get_status(), 'preview needs edit permission' );
+$check( ! isset( $rest( 'GET', "/wp/v2/posts/{$id}" )->get_data()['now_open_seo'] ), 'manual values are not public' );
+wp_set_current_user( 1 );
+$preview = $rest( 'POST', '/now-open-seo/v1/preview', array( 'type' => 'post', 'id' => $id, 'overrides' => array( 'focus_keywords' => 'tea' ), 'draft' => array( 'title' => 'Unsaved', 'content' => '<p>Tea draft</p>' ) ) )->get_data();
+$check( 'Unsaved – Open SEO Test' === ( $preview['seo']['title'] ?? '' ) && 'Tea draft' === $preview['seo']['description'] && $preview['analysis']['score'] > 0, 'preview uses unsaved values', $preview );
+
+/* FAQ blocks. */
+$faq = $post( array( 'post_type' => 'page', 'post_title' => 'FAQ', 'post_name' => 'faq', 'post_content' => '<!-- wp:details --><details class="wp-block-details"><summary>Is it hot?</summary><!-- wp:paragraph --><p>Yes.</p><!-- /wp:paragraph --></details><!-- /wp:details -->' ) );
+SeoMetaStore::save( 'post', $faq, array( 'schema_type' => 'FAQPage' ) );
+$check( 'Is it hot?' === ( $graph( $get( '/faq/' )['body'] )['nodes']['FAQPage']['mainEntity'][0]['name'] ?? '' ), 'FAQ from Details block' );
+
+/* Password-protected content must not leak. */
+$post( array( 'post_title' => 'Private', 'post_name' => 'locked', 'post_content' => 'SECRETWORD', 'post_password' => 'x' ) );
+$html = $get( '/locked/' )['body'];
+$check( ! str_contains( $html, 'SECRETWORD' ) && str_contains( $html, 'noindex' ), 'protected post stays private' );
+
+$locked_faq = $post( array( 'post_type' => 'page', 'post_title' => 'Locked FAQ', 'post_name' => 'locked-faq', 'post_password' => 'x', 'post_content' => get_post( $faq )->post_content ) );
+SeoMetaStore::save( 'post', $locked_faq, array( 'schema_type' => 'FAQPage' ) );
+$check( ! str_contains( $get( '/locked-faq/' )['body'], 'Is it hot?' ), 'protected FAQ stays private' );
+
+/* Sitemaps. */
+$hidden = $post( array( 'post_title' => 'Hidden', 'post_name' => 'hidden' ) );
+SeoMetaStore::save( 'post', $hidden, array( 'robots_index' => false ) );
+$map = $get( '/wp-sitemap-posts-post-1.xml' );
+$check( 200 === $map['code'] && str_contains( $map['body'], '/brew/' ) && ! str_contains( $map['body'], '/hidden/' ) && ! str_contains( $map['body'], '/locked/' ), 'sitemap lists only indexable posts', $map['body'] );
+SeoMetaStore::save( 'term', $child, array( 'robots_index' => false ) );
+$check( ! str_contains( $get( '/wp-sitemap-taxonomies-category-1.xml' )['body'], '/oolong/' ), 'sitemap skips hidden terms' );
+$check( ! str_contains( $get( '/wp-sitemap.xml' )['body'], 'users' ), 'no author sitemap by default' );
+
+/* Generated files. */
+Settings::update( array( 'ai_training' => false, 'robots_extra' => "User-agent: BadBot\nDisallow: /", 'llms_enabled' => true, 'news_enabled' => true, 'indexnow_enabled' => true ) );
+$robots = $get( '/robots.txt' )['body'];
+$check( str_contains( $robots, "User-agent: GPTBot\n" ) && str_contains( $robots, 'BadBot' ) && str_contains( $robots, 'wp-sitemap.xml' ) && str_contains( $robots, 'news-sitemap.xml' ), 'robots.txt', $robots );
+$llms = $get( '/llms.txt' );
+$check( 200 === $llms['code'] && str_contains( $llms['body'], '](http://localhost:8899/brew/)' ) && ! str_contains( $llms['body'], 'Hidden' ), 'llms.txt', $llms['body'] );
+$news = $get( '/news-sitemap.xml' );
+$check( 200 === $news['code'] && false !== simplexml_load_string( $news['body'] ) && str_contains( $news['body'], '<news:language>en</news:language>' ), 'news sitemap', $news['body'] );
+$check( 64 === strlen( $get( '/indexnow-key.txt' )['body'] ), 'IndexNow key' );
+Settings::update( array( 'llms_enabled' => false ) );
+$check( 404 === $get( '/llms.txt' )['code'], 'disabled file is missing' );
+$check( false === Settings::enabled( 'ai_training' ) && Settings::enabled( 'news_enabled' ), 'partial updates keep other settings' );
+
+/* IndexNow. */
+$sent   = array();
+$status = 429;
+add_filter( 'pre_http_request', static function ( $pre, $args, $url ) use ( &$sent, &$status ) {
+	if ( ! str_contains( $url, 'indexnow.org' ) ) {
+		return $pre;
+	}
+	$sent[] = json_decode( $args['body'], true );
+	return array( 'response' => array( 'code' => $status, 'message' => '' ), 'body' => '', 'headers' => array(), 'cookies' => array() );
+}, 10, 3 );
+wp_update_post( array( 'ID' => $id, 'post_content' => 'changed' ) );
+IndexNowSubmitter::schedule();
+$jobs = array();
+foreach ( _get_cron_array() as $events ) {
+	foreach ( $events[ IndexNowSubmitter::EVENT ] ?? array() as $event ) {
+		$jobs[] = $event['args'];
+	}
+}
+$check( in_array( home_url( '/brew/' ), $jobs[0][0] ?? array(), true ), 'saving queues the URL', $jobs );
+wp_unschedule_hook( IndexNowSubmitter::EVENT );
+IndexNowSubmitter::submit( array( home_url( '/brew/' ) ) );
+$check( false !== wp_next_scheduled( IndexNowSubmitter::EVENT, array( array( home_url( '/brew/' ) ), 2 ) ), 'busy service is retried later' );
+IndexNowSubmitter::submit( array( home_url( '/brew/' ) ), 3 );
+$check( false === wp_next_scheduled( IndexNowSubmitter::EVENT, array( array( home_url( '/brew/' ) ), 4 ) ), 'retries end' );
+$check( 'localhost:8899' === $sent[0]['host'] && 429 === get_option( IndexNowSubmitter::LOG )[0]['status'], 'submission is logged' );
+
+/* Redirects. */
+$go = static fn( string $path ): array => array_values( array_intersect_key( $get( $path ), array( 'code' => 1, 'location' => 1 ) ) );
+RedirectStore::save( new RedirectRule( '/舊頁/', '/brew/' ) );
+$check( array( 301, home_url( '/brew/?utm_source=x' ) ) === $go( '/' . rawurlencode( '舊頁' ) . '/?utm_source=x' ), 'exact redirect keeps the query', $go( '/' . rawurlencode( '舊頁' ) . '/?utm_source=x' ) );
+RedirectStore::save( new RedirectRule( '/gone', '', 410 ) );
+$check( 410 === $get( '/gone/' )['code'], '410 page' );
+RedirectStore::save( new RedirectRule( '/BREW', '/brew/' ) );
+$check( 200 === $get( '/brew/' )['code'], 'a rule never redirects a page to itself' );
+wp_update_post( array( 'ID' => $id, 'post_name' => 'brew-two' ) );
+$check( array( 301, home_url( '/brew-two/' ) ) === $go( '/brew/' ), 'moved post redirects', $go( '/brew/' ) );
+wp_update_post( array( 'ID' => $id, 'post_name' => 'brew-three' ) );
+$check( array( 301, home_url( '/brew-three/' ) ) === $go( '/brew/' ), 'chains are flattened', $go( '/brew/' ) );
+wp_update_post( array( 'ID' => $id, 'post_name' => 'brew' ) );
+$check( 200 === $get( '/brew/' )['code'] && array( 301, home_url( '/brew/' ) ) === $go( '/brew-two/' ), 'moving back does not loop' );
+$check( 200 === $get( '/brew/' )['code'], 'moved back' );
+wp_update_post( array( 'ID' => $id, 'post_name' => 'brew-old' ) );
+$post( array( 'post_title' => 'New brew', 'post_name' => 'brew' ) );
+$check( 200 === $get( '/brew/' )['code'], 'a new page takes over an old address' );
+$post( array( 'post_title' => 'Sale 2026', 'post_name' => 'sale-2026' ) );
+RedirectStore::save( new RedirectRule( '/sale', '', 410 ) );
+$check( 410 === $get( '/sale/' )['code'], '410 wins over a similar address' );
+RedirectStore::save( new RedirectRule( home_url( '/full/' ), 'brew/' ) );
+$check( array( 301, home_url( '/brew/' ) ) === $go( '/full/' ), 'full source addresses and bare targets work', $go( '/full/' ) );
+$check( 'loop' === RedirectStore::save( new RedirectRule( '/shop', home_url( '/shop/all/' ), 301, 'prefix' ) ), 'prefix loop is refused' );
+$top = $post( array( 'post_type' => 'page', 'post_title' => 'Top', 'post_name' => 'top' ) );
+$post( array( 'post_type' => 'page', 'post_title' => 'Sub', 'post_name' => 'sub', 'post_parent' => $top ) );
+wp_update_post( array( 'ID' => $top, 'post_name' => 'summit' ) );
+$check( array( 301, home_url( '/summit/sub/' ) ) === $go( '/top/sub/' ), 'children of a moved page redirect', $go( '/top/sub/' ) );
+$get( '/nothing-here/', array( 'headers' => array( 'Referer' => 'https://example.org/' ) ) );
+$get( '/nothing-here/' );
+$log = NowOpenSeo\Data\NotFoundStore::page( 'nothing-here', 10, 0 );
+$check( 1 === $log['total'] && 2 === (int) $log['rows'][0]->hits && 'https://example.org/' === $log['rows'][0]->referrer, '404 log counts', $log );
+
+/* Archives and pagination. */
+update_option( 'posts_per_page', 1 );
+$paged = $get( '/category/tea/page/2/' )['body'];
+$check( str_contains( $get( '/category/tea/' )['body'], 'href="http://localhost:8899/category/tea/" />' ), 'term canonical' );
+$home = $get( '/page/2/' )['body'];
+$check( str_contains( $home, '<link rel="canonical" href="http://localhost:8899/page/2/" />' ) && str_contains( $home, 'Page 2' ), 'paginated home page', strstr( $home, '<title>' ) );
+update_option( 'posts_per_page', 10 );
+$post( array( 'post_title' => 'Old', 'post_name' => 'old-post', 'post_date' => '2024-01-15 10:00:00' ) );
+update_option( 'permalink_structure', '' );
+$month = $get( '/?m=202401' )['body'];
+update_option( 'permalink_structure', '/%postname%/' );
+$check( str_contains( $month, 'rel="canonical" href="http://localhost:8899/?m=202401"' ) && str_contains( $month, 'noindex' ), 'date archive with plain permalinks', strstr( $month, 'rel="canonical"' ) );
+$check( str_contains( $get( '/?s=tea' )['body'], 'noindex' ) && str_contains( $get( '/author/admin/' )['body'], '"ProfilePage"' ), 'search is hidden, author page has a profile' );
+
+/* WooCommerce. */
+wp_insert_term( 'NOW Tea', 'product_brand' );
+$image_file = wp_upload_bits( 'tea.png', null, base64_decode( 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' ) );
+$image      = wp_insert_attachment( array( 'post_mime_type' => 'image/png', 'post_title' => 'tea', 'post_status' => 'inherit' ), $image_file['file'] );
+$simple     = new WC_Product_Simple();
+$simple->set_props( array( 'name' => 'Tea & Cup', 'slug' => 'tea-cup', 'regular_price' => '300', 'sale_price' => '250', 'image_id' => $image, 'sku' => 'TEA', 'global_unique_id' => '4006381333931', 'status' => 'publish' ) );
+$simple->save();
+wp_set_object_terms( $simple->get_id(), 'NOW Tea', 'product_brand' );
+wp_set_object_terms( $simple->get_id(), 'Tea', 'product_cat' );
+$bare = new WC_Product_Simple();
+$bare->set_props( array( 'name' => 'Bare product', 'regular_price' => '10', 'status' => 'publish' ) );
+$bare->save();
+$color = new WC_Product_Attribute();
+$color->set_name( '顏色' );
+$color->set_options( array( '紅', '藍' ) );
+$color->set_visible( true );
+$color->set_variation( true );
+$variable = new WC_Product_Variable();
+$variable->set_props( array( 'name' => 'Pot', 'slug' => 'pot', 'attributes' => array( $color ), 'image_id' => $image, 'status' => 'publish' ) );
+$variable->save();
+foreach ( array( '紅', '藍' ) as $value ) {
+	$variation = new WC_Product_Variation();
+	$variation->set_props( array( 'parent_id' => $variable->get_id(), 'attributes' => array( sanitize_title( '顏色' ) => $value ), 'regular_price' => '900', 'status' => 'publish' ) );
+	$variation->save();
+}
+WC_Product_Variable::sync( $variable->get_id() );
+wp_set_object_terms( $variable->get_id(), 'NOW Tea', 'product_brand' );
+
+$html    = $get( get_permalink( $simple->get_id() ) )['body'];
+$data    = $graph( $html );
+$product = $data['nodes']['Product'] ?? array();
+$check( 1 === $data['count'] && 'NOW Tea' === ( $product['brand']['name'] ?? '' ) && '250.00' === ( $product['offers']['price'] ?? '' ) && array( 'Home', 'Shop', 'Tea', 'Tea & Cup' ) === array_column( $data['nodes']['BreadcrumbList']['itemListElement'] ?? array(), 'name' ) && '4006381333931' === ( $product['gtin'] ?? '' ), 'one Product graph without the WooCommerce duplicate', $data );
+$check( str_contains( $html, 'property="product:price:amount" content="250' ), 'product price tag' );
+$group = $graph( $get( get_permalink( $variable->get_id() ) )['body'] )['nodes']['ProductGroup'] ?? array();
+$check( 2 === count( $group['hasVariant'] ?? array() ) && array( '紅', '藍' ) === array_column( $group['hasVariant'], 'color' ), 'ProductGroup with variants', $group );
+$shop = $get( '/shop/' )['body'];
+$check( str_contains( $shop, '<link rel="canonical" href="http://localhost:8899/shop/" />' ) && isset( $graph( $shop )['nodes']['CollectionPage'] ), 'shop page', $graph( $shop ) );
+
+Settings::update( array( 'feed_google' => true, 'feed_meta' => true, 'feed_reviews' => true, 'feed_condition' => 'new' ) );
+$review = wp_insert_comment( array( 'comment_post_ID' => $simple->get_id(), 'comment_author' => 'Ann', 'comment_content' => 'Good <tea>', 'comment_type' => 'review', 'comment_approved' => 1 ) );
+update_comment_meta( $review, 'rating', 5 );
+$feed = $get( '/feeds/google-merchant.xml' )['body'];
+$xml  = simplexml_load_string( $feed );
+$check( false !== $xml && 1 === count( $xml->channel->item ) && str_contains( $feed, '<g:title>Tea &amp; Cup</g:title>' ) && str_contains( $feed, '<g:sale_price>250' ), 'Google feed holds only complete products', $feed );
+$feed = $get( '/feeds/meta-catalog.xml' )['body'];
+$xml  = simplexml_load_string( $feed );
+$check( false !== $xml && 3 === count( $xml->channel->item ), 'Meta feed includes variants', $feed );
+$feed = $get( '/feeds/google-product-reviews.xml' )['body'];
+$xml  = simplexml_load_string( $feed );
+$check( false !== $xml && 1 === count( $xml->reviews->review ), 'reviews feed', $feed );
+$diagnostics = NowOpenSeo\Integration\WooCommerce\Feeds::diagnostics();
+$check( 1 === $diagnostics['google']['eligible'] && ( $diagnostics['google']['reasons']['brand_missing'] ?? 0 ) >= 1, 'feed diagnostics explain what is missing', $diagnostics );
+
+/* Imports. */
+$legacy = $post( array( 'post_title' => 'Legacy', 'post_name' => 'legacy' ) );
+foreach ( array( '_seopress_titles_title' => '%%post_title%% %%sep%% %%sitetitle%%', '_seopress_titles_desc' => 'Old text', '_seopress_robots_index' => 'yes', '_yoast_wpseo_title' => '%%title%% %%page%% %%sep%% %%sitename%%', '_yoast_wpseo_opengraph-title' => 'Yoast share', 'rank_math_title' => '%title% %sep% %sitename%', 'rank_math_robots' => array( 'noindex', 'nofollow' ) ) as $key => $value ) {
+	update_post_meta( $legacy, $key, $value );
+}
+register_post_type( 'seopress_404' );
+$old = $post( array( 'post_type' => 'seopress_404', 'post_title' => 'from-seopress' ) );
+foreach ( array( 'value' => home_url( '/legacy/' ), 'type' => '301', 'enabled' => 'yes' ) as $key => $value ) {
+	update_post_meta( $old, '_seopress_redirections_' . $key, $value );
+}
+$run = static function ( string $source ): array {
+	$cursor = 0;
+	$posts  = 0;
+	do {
+		$result = ImportRunner::run( $source, $cursor, 1 );
+		$cursor = $result['cursor'];
+		$posts += $result['posts'];
+	} while ( ! $result['done'] );
+	return array( $posts );
+};
+$run( 'seopress' );
+$first = SeoMetaStore::get( 'post', $legacy )->to_array();
+$check( '%%title%% %%sep%% %%sitename%%' === ( $first['title'] ?? '' ) && 'Old text' === ( $first['description'] ?? '' ) && false === ( $first['robots_index'] ?? null ), 'import SEOPress', $first );
+$check( 301 === $get( '/from-seopress/' )['code'], 'import SEOPress redirects' );
+$run( 'yoast' );
+$second = SeoMetaStore::get( 'post', $legacy )->to_array();
+$check( $first['title'] === $second['title'] && 'Yoast share' === ( $second['og_title'] ?? '' ), 'a second import only fills gaps', $second );
+$run( 'rankmath' );
+$check( false === ( SeoMetaStore::get( 'post', $legacy )->to_array()['robots_follow'] ?? null ), 'import Rank Math robots' );
+
+/* Export and restore. */
+$export = json_decode( wp_json_encode( Transfer::export() ), true );
+$rules  = count( RedirectStore::all() );
+RedirectStore::delete( array_map( static fn( RedirectRule $rule ): int => $rule->id, RedirectStore::all() ) );
+Settings::update( array( 'separator' => '*' ) );
+$check( ! is_wp_error( Transfer::import( $export ) ) && $rules === count( RedirectStore::all() ) && '–' === Settings::text( 'separator' ) && Settings::enabled( 'news_enabled' ), 'restore redirects and settings' );
+$check( is_wp_error( Transfer::import( array( 'format' => 'other' ) ) ), 'reject foreign files' );
+
+/* Another SEO plugin takes over output. */
+@mkdir( WPMU_PLUGIN_DIR );
+file_put_contents( WPMU_PLUGIN_DIR . '/fake.php', "<?php define( 'WPSEO_VERSION', '1' );" );
+$html = $get( '/legacy/' )['body'];
+unlink( WPMU_PLUGIN_DIR . '/fake.php' );
+$check( ! str_contains( $html, 'og:title' ), 'no duplicate tags next to another SEO plugin' );
+
+WP_CLI::log( 0 === $failures ? "OK, {$count} checks" : "{$failures} of {$count} checks failed" );
+if ( $failures ) {
+	WP_CLI::halt( 1 );
+}

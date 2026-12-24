@@ -1,0 +1,69 @@
+<?php
+/**
+ * @package NowOpenSeo
+ */
+
+namespace NowOpenSeo\Admin;
+
+use NowOpenSeo\Integration\OtherSeoPlugin;
+
+defined( 'ABSPATH' ) || exit;
+
+final class Menu {
+
+	public const SLUG = 'now-open-seo';
+
+	public static function register(): void {
+		add_action( 'admin_menu', array( self::class, 'add_pages' ) );
+		add_action( 'admin_enqueue_scripts', array( self::class, 'assets' ) );
+		add_action( 'admin_notices', array( self::class, 'conflict_notice' ) );
+		add_filter( 'plugin_action_links_' . plugin_basename( NOW_OPEN_SEO_FILE ), array( self::class, 'action_links' ) );
+	}
+
+	public static function url( string $page = '', array $args = array() ): string {
+		return add_query_arg( array( 'page' => self::SLUG . ( '' === $page ? '' : '-' . $page ) ) + $args, admin_url( 'admin.php' ) );
+	}
+
+	public static function add_pages(): void {
+		add_menu_page( 'NOW Open SEO', 'Open SEO', 'manage_options', self::SLUG, array( OverviewPage::class, 'render' ), 'dashicons-search', 81 );
+		add_submenu_page( self::SLUG, __( 'Overview', 'now-open-seo' ), __( 'Overview', 'now-open-seo' ), 'manage_options', self::SLUG, array( OverviewPage::class, 'render' ) );
+		add_submenu_page( self::SLUG, __( 'SEO settings', 'now-open-seo' ), __( 'Settings', 'now-open-seo' ), 'manage_options', self::SLUG . '-settings', array( SettingsPage::class, 'render' ) );
+		add_submenu_page( self::SLUG, __( 'Redirects', 'now-open-seo' ), __( 'Redirects', 'now-open-seo' ), 'manage_options', self::SLUG . '-redirects', array( RedirectsPage::class, 'render' ) );
+		add_submenu_page( self::SLUG, __( 'SEO tools', 'now-open-seo' ), __( 'Tools', 'now-open-seo' ), 'manage_options', self::SLUG . '-tools', array( ToolsPage::class, 'render' ) );
+	}
+
+	public static function assets( string $hook ): void {
+		if ( ! str_contains( $hook, self::SLUG ) ) {
+			return;
+		}
+		wp_enqueue_media();
+		wp_enqueue_style( 'now-open-seo-admin', plugins_url( 'assets/admin.css', NOW_OPEN_SEO_FILE ), array(), NOW_OPEN_SEO_VERSION );
+		wp_enqueue_script( 'now-open-seo-admin', plugins_url( 'assets/pages.js', NOW_OPEN_SEO_FILE ), array( 'wp-api-fetch', 'wp-i18n' ), NOW_OPEN_SEO_VERSION, true );
+		wp_set_script_translations( 'now-open-seo-admin', 'now-open-seo', dirname( NOW_OPEN_SEO_FILE ) . '/languages' );
+	}
+
+	public static function conflict_notice(): void {
+		$other  = OtherSeoPlugin::active();
+		$screen = get_current_screen();
+		if ( null === $other || ! $screen || ! ( 'plugins' === $screen->id || str_contains( $screen->id, self::SLUG ) ) ) {
+			return;
+		}
+		printf(
+			'<div class="notice notice-warning"><p>%s <a href="%s">%s</a></p></div>',
+			/* translators: %s: name of another SEO plugin. */
+			esc_html( sprintf( __( '%s is active, so NOW Open SEO prints no tags or sitemaps to avoid duplicates. Import your data, then deactivate the other plugin.', 'now-open-seo' ), $other ) ),
+			esc_url( self::url( 'tools' ) ),
+			esc_html__( 'Open the importer', 'now-open-seo' )
+		);
+	}
+
+	/**
+	 * @param string[] $links Plugin row links.
+	 * @return string[]
+	 */
+	public static function action_links( array $links ): array {
+		array_unshift( $links, sprintf( '<a href="%s">%s</a>', esc_url( self::url( 'settings' ) ), esc_html__( 'Settings', 'now-open-seo' ) ) );
+
+		return $links;
+	}
+}

@@ -1,0 +1,1495 @@
+# Copyright (C) 2026 WENSZU
+# This file is distributed under the GPLv2 or later.
+msgid ""
+msgstr ""
+"Project-Id-Version: NOW Open SEO 0.1.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/p\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-24T18:09:35+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: now-open-seo\n"
+
+#. Plugin Name of the plugin
+#: now-open-seo.php
+msgid "NOW Open SEO"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: now-open-seo.php
+msgid "https://github.com/bboyfan/now-open-seo"
+msgstr ""
+
+#. Description of the plugin
+#: now-open-seo.php
+msgid "Titles, social cards, structured data, sitemaps, redirects, IndexNow and product feeds. No upsells, no tracking."
+msgstr ""
+
+#. Author of the plugin
+#: now-open-seo.php
+msgid "WENSZU"
+msgstr ""
+
+#: src/Admin/Actions.php:42
+msgid "You are not allowed to do this."
+msgstr ""
+
+#: src/Admin/Actions.php:53
+msgid "Unknown action."
+msgstr ""
+
+#: src/Admin/Actions.php:65
+msgid "Enter a source path. A pattern must not match the whole site."
+msgstr ""
+
+#: src/Admin/Actions.php:66
+msgid "The regular expression is not valid."
+msgstr ""
+
+#: src/Admin/Actions.php:67
+msgid "Enter a target address."
+msgstr ""
+
+#: src/Admin/Actions.php:68
+msgid "The target leads back to the source."
+msgstr ""
+
+#: src/Admin/Actions.php:69
+msgid "The redirect could not be saved."
+msgstr ""
+
+#: src/Admin/Actions.php:85
+#: src/Cli/Commands.php:234
+msgid "Redirect saved."
+msgstr ""
+
+#: src/Admin/Actions.php:101
+msgid "Choose an action."
+msgstr ""
+
+#: src/Admin/Actions.php:104
+msgid "Redirects updated."
+msgstr ""
+
+#: src/Admin/Actions.php:119
+msgid "Choose a JSON file exported by NOW Open SEO."
+msgstr ""
+
+#. translators: 1: number of settings, 2: number of redirects, 3: number of skipped redirects.
+#: src/Admin/Actions.php:125
+#, php-format
+msgid "Imported %1$d settings and %2$d redirects; skipped %3$d."
+msgstr ""
+
+#: src/Admin/Actions.php:135
+msgid "Search Console is connected."
+msgstr ""
+
+#: src/Admin/Actions.php:141
+msgid "Search Console is disconnected and the key is deleted."
+msgstr ""
+
+#: src/Admin/Actions.php:147
+msgid "The sitemap was submitted to Google."
+msgstr ""
+
+#: src/Admin/EditorPanel.php:47
+#: src/Admin/EditorPanel.php:62
+#: assets/block-editor.js:7
+msgid "Search and sharing (SEO)"
+msgstr ""
+
+#: src/Admin/ListColumns.php:24
+#: src/Integration/Abilities.php:32
+msgid "SEO"
+msgstr ""
+
+#: src/Admin/ListColumns.php:35
+msgid "Hidden from search"
+msgstr ""
+
+#: src/Admin/ListColumns.php:39
+msgid "Custom"
+msgstr ""
+
+#: src/Admin/ListColumns.php:39
+#: assets/seo-panel.js:123
+msgid "Automatic"
+msgstr ""
+
+#: src/Admin/Menu.php:29
+msgid "Overview"
+msgstr ""
+
+#: src/Admin/Menu.php:30
+#: src/Admin/SettingsPage.php:27
+msgid "SEO settings"
+msgstr ""
+
+#: src/Admin/Menu.php:30
+#: src/Admin/Menu.php:65
+msgid "Settings"
+msgstr ""
+
+#: src/Admin/Menu.php:31
+#: src/Admin/RedirectsPage.php:26
+#: src/Admin/SettingsPage.php:178
+msgid "Redirects"
+msgstr ""
+
+#: src/Admin/Menu.php:32
+#: src/Admin/ToolsPage.php:16
+msgid "SEO tools"
+msgstr ""
+
+#: src/Admin/Menu.php:32
+msgid "Tools"
+msgstr ""
+
+#. translators: %s: name of another SEO plugin.
+#: src/Admin/Menu.php:54
+#, php-format
+msgid "%s is active, so NOW Open SEO prints no tags or sitemaps to avoid duplicates. Import your data, then deactivate the other plugin."
+msgstr ""
+
+#: src/Admin/Menu.php:56
+msgid "Open the importer"
+msgstr ""
+
+#: src/Admin/OverviewPage.php:38
+msgid "Search engines may index this site."
+msgstr ""
+
+#: src/Admin/OverviewPage.php:39
+msgid "WordPress asks search engines not to index this site. Change this under Settings → Reading."
+msgstr ""
+
+#: src/Admin/OverviewPage.php:43
+msgid "No other SEO plugin prints the same tags."
+msgstr ""
+
+#. translators: %s: name of another SEO plugin.
+#: src/Admin/OverviewPage.php:45
+#, php-format
+msgid "%s is active. NOW Open SEO prints nothing until it is deactivated."
+msgstr ""
+
+#: src/Admin/OverviewPage.php:49
+msgid "Permalinks are readable."
+msgstr ""
+
+#: src/Admin/OverviewPage.php:50
+msgid "Plain permalinks are active. Choose another structure under Settings → Permalinks."
+msgstr ""
+
+#: src/Admin/OverviewPage.php:54
+msgid "WordPress generates robots.txt."
+msgstr ""
+
+#: src/Admin/OverviewPage.php:55
+msgid "A robots.txt file exists on the server, so the crawler settings here have no effect."
+msgstr ""
+
+#: src/Admin/OverviewPage.php:59
+msgid "Status"
+msgstr ""
+
+#. translators: %s: number of posts.
+#: src/Admin/OverviewPage.php:65
+#, php-format
+msgid "%s published item is hidden from search."
+msgid_plural "%s published items are hidden from search."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/OverviewPage.php:88
+msgid "Public files"
+msgstr ""
+
+#: src/Admin/OverviewPage.php:99
+msgid "Google search, last 28 days"
+msgstr ""
+
+#: src/Admin/OverviewPage.php:114
+msgid "Search term"
+msgstr ""
+
+#: src/Admin/OverviewPage.php:115
+msgid "Page"
+msgstr ""
+
+#: src/Admin/OverviewPage.php:119
+msgid "Clicks"
+msgstr ""
+
+#: src/Admin/OverviewPage.php:119
+msgid "Impressions"
+msgstr ""
+
+#: src/Admin/OverviewPage.php:119
+msgid "CTR"
+msgstr ""
+
+#: src/Admin/OverviewPage.php:119
+msgid "Position"
+msgstr ""
+
+#: src/Admin/OverviewPage.php:120
+msgid "Total"
+msgstr ""
+
+#: src/Admin/OverviewPage.php:130
+msgid "Product feeds"
+msgstr ""
+
+#: src/Admin/OverviewPage.php:133
+msgid "Check products"
+msgstr ""
+
+#: src/Admin/OverviewPage.php:137
+msgid "No price"
+msgstr ""
+
+#: src/Admin/OverviewPage.php:138
+msgid "No image"
+msgstr ""
+
+#: src/Admin/OverviewPage.php:139
+msgid "No brand"
+msgstr ""
+
+#: src/Admin/OverviewPage.php:140
+msgid "Invalid GTIN"
+msgstr ""
+
+#: src/Admin/OverviewPage.php:141
+msgid "No GTIN or MPN, and not confirmed that none exists"
+msgstr ""
+
+#: src/Admin/OverviewPage.php:142
+msgid "No condition"
+msgstr ""
+
+#: src/Admin/OverviewPage.php:143
+msgid "On backorder without an availability date"
+msgstr ""
+
+#: src/Admin/OverviewPage.php:144
+msgid "Product ID is too long"
+msgstr ""
+
+#: src/Admin/OverviewPage.php:148
+#: src/Admin/SettingsPage.php:222
+msgid "Meta catalog"
+msgstr ""
+
+#. translators: 1: feed name, 2: number of products.
+#: src/Admin/OverviewPage.php:152
+#, php-format
+msgid "%1$s: %2$s included"
+msgstr ""
+
+#: src/Admin/OverviewPage.php:165
+msgid "Time"
+msgstr ""
+
+#: src/Admin/OverviewPage.php:165
+msgid "Pages"
+msgstr ""
+
+#: src/Admin/OverviewPage.php:165
+msgid "Result"
+msgstr ""
+
+#. translators: %d: HTTP status code.
+#: src/Admin/OverviewPage.php:174
+msgid "Accepted"
+msgstr ""
+
+#. translators: %d: HTTP status code.
+#: src/Admin/OverviewPage.php:174
+#, php-format
+msgid "Failed (%d)"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:32
+msgid "Rules"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:35
+msgid "Missing pages (404)"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:59
+msgid "Exact path"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:60
+msgid "Path and everything below"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:61
+msgid "Regular expression"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:64
+msgid "301 Moved permanently"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:65
+msgid "302 Found (temporary)"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:66
+msgid "307 Temporary redirect"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:67
+msgid "308 Permanent redirect"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:68
+msgid "410 Gone"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:69
+msgid "451 Unavailable for legal reasons"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:73
+#: src/Admin/RedirectsPage.php:117
+msgid "From"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:74
+#: src/Admin/RedirectsPage.php:117
+msgid "To"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:75
+msgid "Match"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:76
+#: src/Admin/RedirectsPage.php:117
+#: src/Admin/SettingsPage.php:320
+msgid "Type"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:77
+#: src/Admin/RedirectsPage.php:149
+msgid "Add redirect"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:78
+msgid "Regular expressions can reuse captured groups as $1 to $9 in the target. Saving an existing source replaces it."
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:97
+msgid "Search paths"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:99
+#: assets/seo-panel.js:140
+msgid "Search"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:110
+#: src/Admin/RedirectsPage.php:111
+msgid "Bulk actions"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:112
+msgid "Enable"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:113
+msgid "Disable"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:114
+msgid "Delete"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:115
+msgid "Apply"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:117
+msgid "Hits"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:117
+msgid "Last used"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:125
+msgid "and below"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:125
+msgid "regex"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:132
+msgid "No redirects yet."
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:140
+msgid "Path"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:140
+msgid "Requests"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:140
+msgid "Last request"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:140
+msgid "Linked from"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:152
+msgid "No missing pages recorded."
+msgstr ""
+
+#. translators: %s: time span, for example "2 hours".
+#: src/Admin/RedirectsPage.php:178
+#, php-format
+msgid "%s ago"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:80
+#: assets/seo-panel.js:33
+msgid "Choose image"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:99
+msgid "General"
+msgstr ""
+
+#. translators: %s: list of template variables.
+#: src/Admin/SettingsPage.php:103
+#, php-format
+msgid "Titles and descriptions can use: %s"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:105
+msgid "Separator"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:106
+msgid "Home page title"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:107
+msgid "Home page description"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:113
+msgid "Content types"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:117
+#: assets/seo-panel.js:141
+msgid "Social"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:121
+msgid "Social cards"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:121
+msgid "Print Open Graph and X card tags"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:122
+msgid "Default share image"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:122
+msgid "Used when a page has no image of its own. 1200 × 630 pixels works everywhere."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:124
+msgid "X card"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:128
+msgid "Large image"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:129
+msgid "Small image"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:132
+msgid "X account"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:132
+msgid "For example @example"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:133
+msgid "Facebook app ID"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:139
+#: src/Admin/SettingsPage.php:313
+msgid "Structured data"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:143
+msgid "Sitemaps and crawlers"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:146
+msgid "Sitemaps"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:148
+msgid "XML sitemap"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:148
+msgid "List indexable content in /wp-sitemap.xml"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:149
+msgid "Authors"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:149
+msgid "Include author archives"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:150
+msgid "News sitemap"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:150
+msgid "Serve posts of the last two days at /news-sitemap.xml for Google News"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:151
+msgid "Publication name"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:151
+#: src/Admin/SettingsPage.php:332
+msgid "Leave empty to use the site title."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:155
+msgid "AI crawlers"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:157
+msgid "AI search"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:157
+msgid "Let AI assistants read and cite this site"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:158
+msgid "AI training"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:158
+msgid "Let AI companies use this site to train models"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:159
+msgid "llms.txt"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:159
+msgid "Serve a content index for AI assistants at /llms.txt"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:160
+msgid "llms.txt introduction"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:166
+msgid "Extra rules"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:166
+msgid "Added to the end of robots.txt."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:172
+msgid "Send the address of changed pages to api.indexnow.org, which notifies Bing, Yandex, Naver and others"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:182
+msgid "Changed addresses"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:182
+msgid "Create a redirect when the address of published content changes"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:183
+msgid "404 log"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:183
+msgid "Count requests for missing pages. No visitor data is stored."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:184
+msgid "Keep log entries for (days)"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:190
+#: src/Admin/SettingsPage.php:249
+msgid "Search engines"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:193
+msgid "Site verification"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:194
+msgid "Paste the code or the whole meta tag."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:207
+msgid "Property"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:207
+msgid "For example https://example.com/ or sc-domain:example.com. Connect the account under Tools."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:216
+msgid "Shop"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:219
+msgid "Products without a price, image or brand are left out of the feeds. The overview shows why."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:223
+msgid "Google product reviews"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:225
+msgid "Default condition"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:229
+msgid "Not set"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:230
+#: src/Integration/WooCommerce/ProductFields.php:52
+msgid "New"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:231
+#: src/Integration/WooCommerce/ProductFields.php:53
+msgid "Refurbished"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:232
+#: src/Integration/WooCommerce/ProductFields.php:54
+msgid "Used"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:235
+msgid "Return policy page"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:249
+msgid "Allow indexing and list in the sitemap"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:250
+#: assets/seo-panel.js:94
+msgid "Title"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:251
+#: assets/seo-panel.js:95
+msgid "Description"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:260
+#: assets/seo-panel.js:131
+msgid "Structured data type"
+msgstr ""
+
+#. translators: %s: post type name.
+#: src/Admin/SettingsPage.php:266
+#, php-format
+msgid "%s archive"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:286
+msgid "Author archives"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:290
+#: src/Admin/SettingsPage.php:297
+msgid "Allow indexing"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:294
+msgid "Date archives, search and 404"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:296
+msgid "Date archive title"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:297
+msgid "Date archives"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:298
+msgid "Search results title"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:299
+msgid "404 title"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:313
+msgid "Print a schema.org graph on every page"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:317
+msgid "Who publishes this site"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:324
+msgid "Organization"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:325
+msgid "Online store"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:326
+msgid "Local business"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:327
+msgid "Physical store"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:328
+msgid "Restaurant"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:329
+msgid "Person"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:332
+msgid "Name"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:333
+msgid "Legal name"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:334
+msgid "Logo"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:334
+msgid "Leave empty to use the site logo or icon."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:335
+msgid "E-mail"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:336
+msgid "Phone"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:337
+msgid "Tax ID"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:338
+msgid "Social profiles"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:338
+msgid "One full address per line."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:342
+msgid "Address"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:344
+msgid "Street"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:345
+msgid "City"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:346
+msgid "Region"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:347
+msgid "Postal code"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:348
+msgid "Country code"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:348
+msgid "Two letters, for example TW"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:352
+msgid "Local business details"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:354
+msgid "Opening hours"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:354
+msgid "One line per rule, for example Mo-Fr 09:00-18:00"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:355
+msgid "Price range"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:356
+msgid "Latitude"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:357
+msgid "Longitude"
+msgstr ""
+
+#: src/Admin/ToolsPage.php:19
+msgid "Import from another SEO plugin"
+msgstr ""
+
+#: src/Admin/ToolsPage.php:22
+msgid "No data from SEOPress, Yoast SEO or Rank Math was found."
+msgstr ""
+
+#: src/Admin/ToolsPage.php:24
+msgid "Copies titles, descriptions, social and robots values and redirects. Values already set here stay, and the other plugin’s data is not changed."
+msgstr ""
+
+#. translators: %s: name of another SEO plugin.
+#: src/Admin/ToolsPage.php:27
+#, php-format
+msgid "Import from %s"
+msgstr ""
+
+#: src/Admin/ToolsPage.php:31
+msgid "Settings and redirects"
+msgstr ""
+
+#: src/Admin/ToolsPage.php:33
+msgid "Download JSON"
+msgstr ""
+
+#: src/Admin/ToolsPage.php:36
+msgid "JSON file"
+msgstr ""
+
+#: src/Admin/ToolsPage.php:37
+msgid "Restore from file"
+msgstr ""
+
+#: src/Admin/ToolsPage.php:48
+msgid "In Google Cloud, enable the Search Console API and create a service account with a JSON key."
+msgstr ""
+
+#: src/Admin/ToolsPage.php:48
+msgid "In Search Console, add the service account’s e-mail address as a full user of your property."
+msgstr ""
+
+#: src/Admin/ToolsPage.php:48
+msgid "Paste the JSON key here. It is stored in your database and only sent to Google."
+msgstr ""
+
+#: src/Admin/ToolsPage.php:50
+msgid "Service account key"
+msgstr ""
+
+#: src/Admin/ToolsPage.php:51
+msgid "Connect"
+msgstr ""
+
+#. translators: %s: e-mail address of the service account.
+#: src/Admin/ToolsPage.php:57
+#, php-format
+msgid "Connected as %s."
+msgstr ""
+
+#: src/Admin/ToolsPage.php:63
+msgid "The sitemap has not been submitted yet."
+msgstr ""
+
+#. translators: 1: submission date, 2: number of errors, 3: number of warnings.
+#: src/Admin/ToolsPage.php:65
+#, php-format
+msgid "Sitemap submitted %1$s; %2$d errors, %3$d warnings."
+msgstr ""
+
+#: src/Admin/ToolsPage.php:69
+msgid "Submit sitemap"
+msgstr ""
+
+#: src/Admin/ToolsPage.php:72
+msgid "Disconnect"
+msgstr ""
+
+#. translators: %s: comma separated field names.
+#: src/Cli/Commands.php:91
+#, php-format
+msgid "Unknown fields: %s"
+msgstr ""
+
+#: src/Cli/Commands.php:95
+msgid "SEO values saved."
+msgstr ""
+
+#: src/Cli/Commands.php:109
+#: src/Rest/ToolsController.php:46
+msgid "There is no data to import from this plugin."
+msgstr ""
+
+#. translators: 1: number of posts, 2: last post ID.
+#: src/Cli/Commands.php:126
+#, php-format
+msgid "Posts imported: %1$d (up to ID %2$d)"
+msgstr ""
+
+#. translators: 1: posts, 2: terms, 3: redirects, 4: skipped redirects.
+#: src/Cli/Commands.php:130
+#, php-format
+msgid "Imported posts: %1$d, terms: %2$d, redirects: %3$d. Skipped: %4$d."
+msgstr ""
+
+#. translators: %s: file path.
+#: src/Cli/Commands.php:150
+#, php-format
+msgid "Cannot write %s."
+msgstr ""
+
+#. translators: %s: file path.
+#: src/Cli/Commands.php:154
+#, php-format
+msgid "Exported to %s."
+msgstr ""
+
+#. translators: %s: file path.
+#: src/Cli/Commands.php:168
+#, php-format
+msgid "Cannot read %s."
+msgstr ""
+
+#: src/Cli/Commands.php:172
+msgid "The file does not contain valid JSON."
+msgstr ""
+
+#. translators: 1: settings, 2: redirects, 3: skipped redirects.
+#: src/Cli/Commands.php:180
+#, php-format
+msgid "Restored settings: %1$d, redirects: %2$d. Skipped: %3$d."
+msgstr ""
+
+#. translators: %s: error code.
+#: src/Cli/Commands.php:231
+#, php-format
+msgid "The redirect was not saved: %s"
+msgstr ""
+
+#: src/Cli/Commands.php:247
+msgid "IndexNow is disabled, or search engines are discouraged from indexing this site."
+msgstr ""
+
+#. translators: %d: HTTP status code.
+#: src/Cli/Commands.php:252
+#, php-format
+msgid "IndexNow accepted nothing (HTTP status %d). Only URLs of this site are submitted."
+msgstr ""
+
+#: src/Cli/Commands.php:255
+msgid "URLs submitted."
+msgstr ""
+
+#: src/Cli/Commands.php:327
+#: src/Integration/Abilities.php:110
+#: src/Rest/EditorController.php:85
+msgid "This item no longer exists."
+msgstr ""
+
+#: src/Data/BreadcrumbTrail.php:20
+msgid "Home"
+msgstr ""
+
+#. translators: %d: page number of a paginated list.
+#: src/Data/TemplateVariables.php:51
+#, php-format
+msgid "Page %d"
+msgstr ""
+
+#: src/Data/TemplateVariables.php:88
+msgid "Page not found"
+msgstr ""
+
+#: src/Feature/Breadcrumbs.php:46
+msgid "Breadcrumbs"
+msgstr ""
+
+#: src/Integration/Abilities.php:33
+msgid "Read and edit search and sharing values."
+msgstr ""
+
+#: src/Integration/Abilities.php:41
+msgid "Post ID."
+msgstr ""
+
+#: src/Integration/Abilities.php:48
+msgid "Get post SEO"
+msgstr ""
+
+#: src/Integration/Abilities.php:49
+msgid "Returns the manual SEO values of a post and the final values search engines see."
+msgstr ""
+
+#: src/Integration/Abilities.php:68
+msgid "Update post SEO"
+msgstr ""
+
+#: src/Integration/Abilities.php:69
+msgid "Changes manual SEO values of a post. Fields that are left out stay as they are; an empty string removes a value."
+msgstr ""
+
+#: src/Integration/AiSuggester.php:30
+msgid "AI suggestions need WordPress 7.0 or later."
+msgstr ""
+
+#: src/Integration/AiSuggester.php:34
+msgid "Write some content first."
+msgstr ""
+
+#: src/Integration/AiSuggester.php:51
+msgid "Connect an AI provider in the WordPress settings first."
+msgstr ""
+
+#: src/Integration/AiSuggester.php:59
+msgid "The AI provider returned an unusable answer. Try again."
+msgstr ""
+
+#: src/Integration/SearchConsole/GoogleClient.php:137
+msgid "Search Console is not connected. Add a service account key to connect."
+msgstr ""
+
+#: src/Integration/SearchConsole/GoogleClient.php:138
+msgid "Google rejected the service account key. Create a new key in Google Cloud, check the server clock and connect again."
+msgstr ""
+
+#: src/Integration/SearchConsole/GoogleClient.php:139
+msgid "Google denied access. Add the service account e-mail as a user of the property in Search Console and enable the Google Search Console API in its Google Cloud project."
+msgstr ""
+
+#: src/Integration/SearchConsole/GoogleClient.php:140
+msgid "Search Console could not find this property or resource. Check that the property setting matches Search Console exactly."
+msgstr ""
+
+#: src/Integration/SearchConsole/GoogleClient.php:141
+msgid "The Google API quota is used up. Try again later."
+msgstr ""
+
+#: src/Integration/SearchConsole/GoogleClient.php:142
+msgid "Google rejected the request. Check the property setting and that the URL belongs to that property."
+msgstr ""
+
+#: src/Integration/SearchConsole/GoogleClient.php:143
+msgid "Google is unavailable right now. Try again in a few minutes."
+msgstr ""
+
+#: src/Integration/SearchConsole/SearchConsole.php:54
+msgid "This is not a usable service account key. Paste the whole JSON key file downloaded from Google Cloud."
+msgstr ""
+
+#: src/Integration/SearchConsole/SearchConsole.php:151
+msgid "Google returned no index status for this URL. Try again later."
+msgstr ""
+
+#: src/Integration/Transfer.php:52
+msgid "This file is not a supported NOW Open SEO export."
+msgstr ""
+
+#: src/Integration/WooCommerce/Feeds.php:61
+msgid "Google Merchant Center product feed"
+msgstr ""
+
+#: src/Integration/WooCommerce/Feeds.php:65
+msgid "Meta catalog product feed"
+msgstr ""
+
+#: src/Integration/WooCommerce/ProductFields.php:39
+#: src/Integration/WooCommerce/ProductFields.php:99
+msgid "MPN"
+msgstr ""
+
+#: src/Integration/WooCommerce/ProductFields.php:40
+msgid "Manufacturer part number."
+msgstr ""
+
+#: src/Integration/WooCommerce/ProductFields.php:49
+msgid "Condition"
+msgstr ""
+
+#: src/Integration/WooCommerce/ProductFields.php:51
+msgid "Shop default"
+msgstr ""
+
+#: src/Integration/WooCommerce/ProductFields.php:61
+msgid "Google product category"
+msgstr ""
+
+#: src/Integration/WooCommerce/ProductFields.php:62
+msgid "Numeric category ID or the full category path."
+msgstr ""
+
+#: src/Integration/WooCommerce/ProductFields.php:69
+msgid "This product has no GTIN or MPN"
+msgstr ""
+
+#. translators: 1: current width, 2: minimum width, 3: maximum width.
+#: src/Rest/AnalysisMessages.php:23
+#, php-format
+msgid "The title has a good length (%1$s columns)."
+msgstr ""
+
+#. translators: 1: current width, 2: minimum width, 3: maximum width.
+#: src/Rest/AnalysisMessages.php:23
+#, php-format
+msgid "The title is %1$s columns wide; aim for %2$s to %3$s. A Chinese character counts as two."
+msgstr ""
+
+#. translators: 1: current width, 2: minimum width, 3: maximum width.
+#: src/Rest/AnalysisMessages.php:25
+#, php-format
+msgid "The description has a good length (%1$s columns)."
+msgstr ""
+
+#. translators: 1: current width, 2: minimum width, 3: maximum width.
+#: src/Rest/AnalysisMessages.php:25
+#, php-format
+msgid "The description is %1$s columns wide; aim for %2$s to %3$s. A Chinese character counts as two."
+msgstr ""
+
+#. translators: %1$s: number of words.
+#: src/Rest/AnalysisMessages.php:27
+#, php-format
+msgid "The content has %1$s words."
+msgstr ""
+
+#. translators: %1$s: number of words.
+#: src/Rest/AnalysisMessages.php:27
+#, php-format
+msgid "The content has only %1$s words. 300 or more usually answers a question better."
+msgstr ""
+
+#: src/Rest/AnalysisMessages.php:28
+msgid "Search engines may index this page."
+msgstr ""
+
+#: src/Rest/AnalysisMessages.php:28
+#: src/Rest/AnalysisMessages.php:72
+msgid "Search engines are asked not to index this page."
+msgstr ""
+
+#: src/Rest/AnalysisMessages.php:29
+msgid "A share image is set."
+msgstr ""
+
+#: src/Rest/AnalysisMessages.php:29
+msgid "There is no share image. Set a featured image or a default image."
+msgstr ""
+
+#: src/Rest/AnalysisMessages.php:30
+msgid "The content contains an H1. The page title is usually the only H1."
+msgstr ""
+
+#. translators: 1: heading level before the gap, 2: heading level after the gap.
+#: src/Rest/AnalysisMessages.php:32
+#, php-format
+msgid "Headings jump from H%1$s to H%2$s."
+msgstr ""
+
+#: src/Rest/AnalysisMessages.php:33
+msgid "Headings are in order."
+msgstr ""
+
+#: src/Rest/AnalysisMessages.php:33
+msgid "Long content without subheadings is hard to scan."
+msgstr ""
+
+#. translators: 1: images without alternative text, 2: total images.
+#: src/Rest/AnalysisMessages.php:35
+msgid "All images have alternative text."
+msgstr ""
+
+#. translators: 1: images without alternative text, 2: total images.
+#: src/Rest/AnalysisMessages.php:35
+#, php-format
+msgid "%1$s of %2$s images have no alternative text."
+msgstr ""
+
+#. translators: %1$s: number of links.
+#: src/Rest/AnalysisMessages.php:37
+#, php-format
+msgid "Links to this site: %1$s."
+msgstr ""
+
+#. translators: %1$s: number of links.
+#: src/Rest/AnalysisMessages.php:37
+msgid "There are no links to other pages of this site."
+msgstr ""
+
+#. translators: %1$s: number of links.
+#: src/Rest/AnalysisMessages.php:39
+#, php-format
+msgid "Links to other sites: %1$s."
+msgstr ""
+
+#. translators: 1: focus keyword, 2: number of uses, 3: percentage of the text.
+#: src/Rest/AnalysisMessages.php:41
+#, php-format
+msgid "“%1$s” appears %2$s times (%3$s%%)."
+msgstr ""
+
+#. translators: 1: focus keyword, 2: number of uses, 3: percentage of the text.
+#: src/Rest/AnalysisMessages.php:41
+#, php-format
+msgid "“%1$s” does not appear in the content."
+msgstr ""
+
+#. translators: 1: focus keyword, 2: number of uses, 3: percentage of the text.
+#: src/Rest/AnalysisMessages.php:41
+#, php-format
+msgid "“%1$s” appears %2$s times (%3$s%%), which reads as repetitive."
+msgstr ""
+
+#. translators: %1$s: focus keyword.
+#: src/Rest/AnalysisMessages.php:43
+#, php-format
+msgid "“%1$s” is in the title."
+msgstr ""
+
+#. translators: %1$s: focus keyword.
+#: src/Rest/AnalysisMessages.php:43
+#, php-format
+msgid "“%1$s” is not in the title."
+msgstr ""
+
+#. translators: %1$s: focus keyword.
+#: src/Rest/AnalysisMessages.php:45
+#, php-format
+msgid "“%1$s” is in the description."
+msgstr ""
+
+#. translators: %1$s: focus keyword.
+#: src/Rest/AnalysisMessages.php:45
+#, php-format
+msgid "“%1$s” is not in the description."
+msgstr ""
+
+#. translators: %1$s: focus keyword.
+#: src/Rest/AnalysisMessages.php:47
+#, php-format
+msgid "“%1$s” is in the URL."
+msgstr ""
+
+#. translators: %1$s: focus keyword.
+#: src/Rest/AnalysisMessages.php:47
+#, php-format
+msgid "“%1$s” is not in the URL."
+msgstr ""
+
+#. translators: %1$s: focus keyword.
+#: src/Rest/AnalysisMessages.php:49
+#, php-format
+msgid "“%1$s” appears in the introduction."
+msgstr ""
+
+#. translators: %1$s: focus keyword.
+#: src/Rest/AnalysisMessages.php:49
+#, php-format
+msgid "“%1$s” does not appear in the introduction."
+msgstr ""
+
+#: src/Rest/AnalysisMessages.php:50
+msgid "Add a focus keyword to check how well the page covers it."
+msgstr ""
+
+#: src/Rest/AnalysisMessages.php:68
+msgid "This page has no title."
+msgstr ""
+
+#: src/Rest/AnalysisMessages.php:69
+msgid "This page has no description."
+msgstr ""
+
+#: src/Rest/AnalysisMessages.php:70
+msgid "This page has no share image."
+msgstr ""
+
+#: src/Rest/AnalysisMessages.php:71
+msgid "The canonical URL is not a full web address. The page address is used instead."
+msgstr ""
+
+#: src/Rest/EditorController.php:98
+msgid "The custom structured data is not valid JSON-LD and will not be saved."
+msgstr ""
+
+#: src/Rest/SeoField.php:47
+msgid "Manual SEO values. Empty values are removed."
+msgstr ""
+
+#: assets/pages.js:20
+msgid "Reachable"
+msgstr ""
+
+#. translators: %s: HTTP status code.
+#: assets/pages.js:21
+#, js-format
+msgid "Not reachable (%s)"
+msgstr ""
+
+#. translators: 1: posts, 2: terms, 3: redirects, 4: skipped items.
+#: assets/pages.js:39
+#, js-format
+msgid "%1$d posts, %2$d terms and %3$d redirects imported; %4$d skipped."
+msgstr ""
+
+#: assets/seo-panel.js:17
+msgid "No title"
+msgstr ""
+
+#: assets/seo-panel.js:18
+msgid "No description"
+msgstr ""
+
+#: assets/seo-panel.js:96
+msgid "Suggest with AI"
+msgstr ""
+
+#: assets/seo-panel.js:100
+msgid "Share title"
+msgstr ""
+
+#: assets/seo-panel.js:101
+msgid "Share description"
+msgstr ""
+
+#: assets/seo-panel.js:102
+msgid "Share image"
+msgstr ""
+
+#: assets/seo-panel.js:103
+msgid "X title"
+msgstr ""
+
+#: assets/seo-panel.js:104
+msgid "X description"
+msgstr ""
+
+#: assets/seo-panel.js:105
+msgid "X image"
+msgstr ""
+
+#: assets/seo-panel.js:108
+msgid "Focus keywords"
+msgstr ""
+
+#: assets/seo-panel.js:108
+msgid "Separate several with commas."
+msgstr ""
+
+#. translators: %d: score from 0 to 100.
+#: assets/seo-panel.js:114
+#, js-format
+msgid "Score: %d of 100"
+msgstr ""
+
+#: assets/seo-panel.js:119
+msgid "Canonical URL"
+msgstr ""
+
+#: assets/seo-panel.js:119
+msgid "Only when another address is the original. This page then leaves the sitemap."
+msgstr ""
+
+#: assets/seo-panel.js:120
+msgid "Breadcrumb title"
+msgstr ""
+
+#: assets/seo-panel.js:122
+msgid "Primary category"
+msgstr ""
+
+#: assets/seo-panel.js:125
+msgid "Hide from search engines (noindex)"
+msgstr ""
+
+#: assets/seo-panel.js:126
+msgid "Do not follow links (nofollow)"
+msgstr ""
+
+#: assets/seo-panel.js:127
+msgid "No cached copy (noarchive)"
+msgstr ""
+
+#: assets/seo-panel.js:128
+msgid "No text preview (nosnippet)"
+msgstr ""
+
+#: assets/seo-panel.js:129
+msgid "Do not index images (noimageindex)"
+msgstr ""
+
+#: assets/seo-panel.js:132
+msgid "Default for this content type"
+msgstr ""
+
+#: assets/seo-panel.js:133
+msgid "FAQPage reads the Details and Accordion blocks of the page."
+msgstr ""
+
+#: assets/seo-panel.js:135
+msgid "Custom structured data (JSON-LD)"
+msgstr ""
+
+#: assets/seo-panel.js:142
+msgid "Analysis"
+msgstr ""
+
+#: assets/seo-panel.js:143
+msgid "Advanced"
+msgstr ""

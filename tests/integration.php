@@ -285,6 +285,72 @@ Settings::update( array( 'separator' => '*' ) );
 $check( ! is_wp_error( Transfer::import( $export ) ) && $rules === count( RedirectStore::all() ) && '–' === Settings::text( 'separator' ) && Settings::enabled( 'news_enabled' ), 'restore redirects and settings' );
 $check( is_wp_error( Transfer::import( array( 'format' => 'other' ) ) ), 'reject foreign files' );
 
+/* AI agents through the official MCP Adapter, over HTTP like a real client. */
+$client  = static function ( int $user ): Closure {
+	list( $password ) = WP_Application_Passwords::create_new_application_password( $user, array( 'name' => 'mcp' . wp_rand() ) );
+	$headers          = array(
+		'Authorization' => 'Basic ' . base64_encode( get_userdata( $user )->user_login . ':' . $password ),
+		'Content-Type'  => 'application/json',
+		'Accept'        => 'application/json, text/event-stream',
+	);
+	return static function ( string $method, array $params = array() ) use ( &$headers ): array {
+		$response = wp_remote_post( home_url( '/wp-json/now-open-seo/mcp' ), array( 'timeout' => 30, 'headers' => $headers, 'body' => wp_json_encode( array( 'jsonrpc' => '2.0', 'id' => 1, 'method' => $method, 'params' => (object) $params ) ) ) );
+		$session  = wp_remote_retrieve_header( $response, 'mcp-session-id' );
+		if ( $session ) {
+			$headers['Mcp-Session-Id'] = $session;
+		}
+		return array( 'code' => (int) wp_remote_retrieve_response_code( $response ) ) + (array) json_decode( wp_remote_retrieve_body( $response ), true );
+	};
+};
+$hello   = array( 'protocolVersion' => '2025-11-25', 'capabilities' => (object) array(), 'clientInfo' => array( 'name' => 'test', 'version' => '1' ) );
+$tools   = static function ( Closure $mcp ): array {
+	$names = array_column( $mcp( 'tools/list' )['result']['tools'] ?? array(), 'name' );
+	sort( $names );
+	return $names;
+};
+$call    = static fn( Closure $mcp, string $name, array $arguments = array() ): array => $mcp( 'tools/call', array( 'name' => 'now-open-seo-' . $name, 'arguments' => (object) $arguments ) )['result'] ?? array( 'isError' => true );
+$mcp     = $client( 1 );
+$started = $mcp( 'initialize', $hello );
+$check( 'NOW Open SEO' === ( $started['result']['serverInfo']['name'] ?? '' ), 'MCP handshake', $started );
+$read = array( 'now-open-seo-get-search-performance', 'now-open-seo-get-seo', 'now-open-seo-inspect-url', 'now-open-seo-list-content', 'now-open-seo-list-not-found', 'now-open-seo-list-redirects' );
+$check( $read === $tools( $mcp ), 'read access lists only reading tools', $tools( $mcp ) );
+$check( true === ( $call( $mcp, 'update-seo', array( 'type' => 'post', 'id' => $id, 'values' => array( 'title' => 'x' ) ) )['isError'] ?? true ) && 'x' !== SeoMetaStore::get( 'post', $id )->text( 'title' ), 'read access cannot write' );
+
+Settings::update( array( 'mcp_access' => 'write' ) );
+$all = $mcp( 'tools/list' )['result']['tools'] ?? array();
+$check( 9 === count( array_filter( $all, static fn( array $tool ): bool => isset( $tool['annotations']['readOnlyHint'] ) && 'object' === $tool['inputSchema']['type'] ) ), 'write access lists every tool', $all );
+$result = $call( $mcp, 'update-seo', array( 'type' => 'post', 'id' => $id, 'values' => array( 'title' => 'By agent %%sitename%%' ) ) );
+$check( 'By agent Open SEO Test' === ( $result['structuredContent']['resolved']['title'] ?? '' ) && isset( $result['structuredContent']['analysis']['score'] ), 'agent updates a post', $result );
+$result = $call( $mcp, 'update-seo', array( 'type' => 'term', 'id' => $child, 'values' => array( 'description' => 'Agent term' ) ) );
+$check( 'Agent term' === ( $result['structuredContent']['manual']['description'] ?? '' ), 'agent updates a term', $result );
+$check( true === ( $call( $mcp, 'update-seo', array( 'type' => 'post', 'id' => $id, 'values' => array( 'unknown' => 'x' ) ) )['isError'] ?? false ), 'unknown fields are rejected' );
+$check( true === ( $call( $mcp, 'get-seo', array( 'type' => 'post', 'id' => 999999 ) )['isError'] ?? false ), 'missing post is an error' );
+$result = $call( $mcp, 'list-content', array( 'per_page' => 2, 'page' => 2 ) );
+$check( 2 === count( $result['structuredContent']['items'] ?? array() ) && $result['structuredContent']['total'] > 4, 'content list is paged', $result );
+$result = $call( $mcp, 'list-content', array( 'post_type' => 'attachment-x' ) );
+$check( array() === ( $result['structuredContent']['items'] ?? null ), 'unknown content type lists nothing', $result );
+$check( false === ( $call( $mcp, 'save-redirect', array( 'source' => '/agent-old', 'target' => '/brew/' ) )['isError'] ?? false ) && 301 === $get( '/agent-old/' )['code'], 'agent adds a redirect' );
+$check( true === ( $call( $mcp, 'save-redirect', array( 'source' => '/loop', 'target' => '/loop' ) )['isError'] ?? false ), 'agent cannot save a loop' );
+$rule = $call( $mcp, 'list-redirects', array( 'search' => 'agent-old' ) )['structuredContent']['items'][0] ?? array();
+$check( is_int( $rule['id'] ?? null ) && ! isset( $rule['source_hash'] ), 'agent lists redirects', $rule );
+$call( $mcp, 'delete-redirect', array( 'id' => $rule['id'] ?? 0 ) );
+$check( 404 === $get( '/agent-old/' )['code'], 'agent deletes a redirect' );
+$result = $call( $mcp, 'list-not-found' );
+$check( isset( $result['structuredContent']['total'] ), 'agent lists missing pages without arguments', $result );
+$check( true === ( $call( $mcp, 'get-search-performance' )['isError'] ?? false ), 'unconnected Search Console is an error' );
+
+$author = $client( wp_insert_user( array( 'user_login' => 'writer', 'user_pass' => wp_generate_password(), 'role' => 'author' ) ) );
+$author( 'initialize', $hello );
+$check( true === ( $call( $author, 'update-seo', array( 'type' => 'post', 'id' => $id, 'values' => array( 'title' => 'stolen' ) ) )['isError'] ?? true ) && 'stolen' !== SeoMetaStore::get( 'post', $id )->text( 'title' ), 'an author cannot change posts of others' );
+$check( true === ( $call( $author, 'list-redirects' )['isError'] ?? true ), 'an author cannot read redirects' );
+$reader = $client( wp_insert_user( array( 'user_login' => 'reader', 'user_pass' => wp_generate_password(), 'role' => 'subscriber' ) ) );
+$check( 403 === $reader( 'initialize', $hello )['code'], 'a subscriber cannot connect' );
+$check( 401 === $get( '/wp-json/now-open-seo/mcp' )['code'], 'visitors cannot connect' );
+$response = $rest( 'GET', '/wp-abilities/v1/abilities/now-open-seo/list-content/run' );
+$check( 200 === $response->get_status() && isset( $response->get_data()['items'] ), 'abilities run over REST without input', $response->get_data() );
+Settings::update( array( 'mcp_access' => 'off' ) );
+$check( 404 === $mcp( 'tools/list' )['code'], 'MCP can be turned off' );
+
 /* Another SEO plugin takes over output. */
 @mkdir( WPMU_PLUGIN_DIR );
 file_put_contents( WPMU_PLUGIN_DIR . '/fake.php', "<?php define( 'WPSEO_VERSION', '1' );" );

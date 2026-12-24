@@ -18,13 +18,29 @@ Requires WordPress 6.7+ and PHP 8.1+. GPL-2.0-or-later.
 | WooCommerce | `Product`/`ProductGroup` data, Google Merchant Center, Meta catalog and Google product review feeds with a report of what is missing |
 | Search Console | Clicks, terms and pages, sitemap submission; connects with your own service account |
 | Migration | Imports SEOPress, Yoast SEO and Rank Math, including redirects; JSON export and restore |
-| Automation | REST field, WP-CLI, WordPress Abilities for AI agents, optional AI suggestions through the provider configured in WordPress |
+| AI agents | Nine tools for reading and changing SEO values, redirects and Search Console data through the official [MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) |
+| Automation | REST field, WP-CLI, optional AI suggestions through the provider configured in WordPress |
 
 If another SEO plugin is active, NOW Open SEO prints nothing, so you can import first and switch later.
 
 ## Install
 
 Copy this directory to `wp-content/plugins/now-open-seo` and activate it.
+
+## Connect an AI agent
+
+1. Install the official [MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) plugin (WordPress 6.9 or newer).
+2. Choose the access under **Open SEO → Settings → AI agents**: off, read only (default) or read and change.
+3. Create an application password in your WordPress profile and connect the client to `https://example.com/wp-json/now-open-seo/mcp` with HTTP Basic authentication.
+
+| Tool | Access | Needs |
+|---|---|---|
+| `get-seo`, `list-content` | read | editing the item / `edit_posts` |
+| `list-redirects`, `list-not-found`, `get-search-performance`, `inspect-url` | read | `manage_options` |
+| `update-seo` | change | editing the item |
+| `save-redirect`, `delete-redirect` | change | `manage_options` |
+
+The same abilities are available through the adapter's default server and the WordPress Abilities REST API. The access setting applies to MCP; the REST API follows WordPress permissions alone.
 
 ## For themes and plugins
 

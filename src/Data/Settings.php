@@ -74,6 +74,7 @@ final class Settings {
 		'feed_reviews'       => false,
 		'feed_condition'     => '',
 		'gsc_property'       => '',
+		'mcp_access'         => 'read',
 	);
 
 	private const URLS = array( 'default_image', 'org_logo', 'return_policy_url' );
@@ -84,6 +85,7 @@ final class Settings {
 		'twitter_card'   => array( 'summary_large_image', 'summary' ),
 		'org_type'       => array( 'Organization', 'OnlineStore', 'LocalBusiness', 'Store', 'Restaurant', 'Person' ),
 		'feed_condition' => array( '', 'new', 'refurbished', 'used' ),
+		'mcp_access'     => array( 'off', 'read', 'write' ),
 	);
 
 	/**

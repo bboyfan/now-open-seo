@@ -9,6 +9,7 @@ use NowOpenSeo\Data\ContentTypes;
 use NowOpenSeo\Data\SeoMetaStore;
 use NowOpenSeo\Data\Settings;
 use NowOpenSeo\Data\TemplateVariables;
+use NowOpenSeo\Integration\McpServer;
 use NowOpenSeo\Integration\WooCommerce\Feeds;
 
 defined( 'ABSPATH' ) || exit;
@@ -38,7 +39,7 @@ final class SettingsPage {
 				echo '<h2>' . esc_html( $group['title'] ) . '</h2>';
 			}
 			if ( isset( $group['help'] ) ) {
-				echo '<p class="now-open-seo-help">' . wp_kses( $group['help'], array( 'code' => array() ) ) . '</p>';
+				echo '<p class="now-open-seo-help">' . wp_kses( $group['help'], array( 'code' => array(), 'a' => array( 'href' => array() ) ) ) . '</p>';
 			}
 			echo '<table class="form-table" role="presentation">';
 			foreach ( $group['fields'] as $id => $field ) {
@@ -209,6 +210,27 @@ final class SettingsPage {
 					),
 				),
 			),
+			'agents'       => array(
+				'title'  => __( 'AI agents', 'now-open-seo' ),
+				'groups' => array(
+					array(
+						'title'  => 'MCP',
+						'help'   => self::mcp_help(),
+						'fields' => array(
+							'mcp_access' => array(
+								__( 'Access', 'now-open-seo' ),
+								'select',
+								__( 'Each call also needs the WordPress permissions of the connected user.', 'now-open-seo' ),
+								array(
+									'off'   => __( 'Off', 'now-open-seo' ),
+									'read'  => __( 'Read only', 'now-open-seo' ),
+									'write' => __( 'Read and change', 'now-open-seo' ),
+								),
+							),
+						),
+					),
+				),
+			),
 		);
 
 		if ( class_exists( 'WooCommerce' ) ) {
@@ -240,6 +262,16 @@ final class SettingsPage {
 		}
 
 		return $tabs;
+	}
+
+	private static function mcp_help(): string {
+		if ( ! McpServer::adapter_active() ) {
+			/* translators: %s: link to the MCP Adapter plugin. */
+			return sprintf( esc_html__( 'AI assistants such as Claude can work with your SEO data after you install the official plugin %s.', 'now-open-seo' ), '<a href="' . esc_url( admin_url( 'plugin-install.php?s=mcp-adapter&tab=search&type=term' ) ) . '">MCP Adapter</a>' );
+		}
+
+		/* translators: 1: server address, 2: link to the application password form. */
+		return sprintf( esc_html__( 'Connect your AI assistant to %1$s and sign in with your user name and an %2$s.', 'now-open-seo' ), '<code>' . esc_html( McpServer::url() ) . '</code>', '<a href="' . esc_url( admin_url( 'profile.php#application-passwords-section' ) ) . '">' . esc_html__( 'application password', 'now-open-seo' ) . '</a>' );
 	}
 
 	/**

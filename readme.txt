@@ -20,6 +20,7 @@ NOW Open SEO covers the SEO work of a WordPress site or WooCommerce shop in one 
 * **Redirects.** Exact, prefix and regular expression rules, 410 pages, automatic redirects when an address changes, and a 404 log without visitor data.
 * **Writing analysis.** Checks length, headings, links, image text and focus keywords. Chinese, Japanese and Korean text is measured correctly.
 * **WooCommerce.** Product and variant data plus feeds for Google Merchant Center, Meta catalog and Google product reviews.
+* **AI agents.** Let assistants such as Claude read and, if you allow it, change SEO values and redirects through the official MCP Adapter plugin.
 * **Migration.** Import from SEOPress, Yoast SEO and Rank Math, including redirects.
 
 While another SEO plugin is active, NOW Open SEO prints no tags, so nothing appears twice.

@@ -1,18 +1,16 @@
-# Traditional Chinese (Taiwan) translation of NOW Open SEO.
-# This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
 "Project-Id-Version: NOW Open SEO 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/p\n"
 "Last-Translator: WENSZU\n"
 "Language-Team: Chinese (Taiwan)\n"
-"Language: zh_TW\n"
-"Plural-Forms: nplurals=1; plural=0;\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "POT-Creation-Date: 2026-12-24T18:09:35+00:00\n"
 "PO-Revision-Date: 2026-12-25 00:00+0800\n"
+"Language: zh_TW\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: now-open-seo\n"
 
@@ -106,7 +104,7 @@ msgid "Search and sharing (SEO)"
 msgstr "搜尋與分享（SEO）"
 
 #: src/Admin/ListColumns.php:24
-#: src/Integration/Abilities.php:32
+#: src/Integration/Abilities.php:63
 msgid "SEO"
 msgstr "SEO"
 
@@ -128,7 +126,7 @@ msgid "Overview"
 msgstr "總覽"
 
 #: src/Admin/Menu.php:30
-#: src/Admin/SettingsPage.php:27
+#: src/Admin/SettingsPage.php:28
 msgid "SEO settings"
 msgstr "SEO 設定"
 
@@ -139,7 +137,7 @@ msgstr "設定"
 
 #: src/Admin/Menu.php:31
 #: src/Admin/RedirectsPage.php:26
-#: src/Admin/SettingsPage.php:178
+#: src/Admin/SettingsPage.php:179
 msgid "Redirects"
 msgstr "轉址"
 
@@ -284,7 +282,7 @@ msgid "Product ID is too long"
 msgstr "商品 ID 過長"
 
 #: src/Admin/OverviewPage.php:148
-#: src/Admin/SettingsPage.php:222
+#: src/Admin/SettingsPage.php:244
 msgid "Meta catalog"
 msgstr "Meta 商品目錄"
 
@@ -377,7 +375,7 @@ msgstr "比對方式"
 
 #: src/Admin/RedirectsPage.php:76
 #: src/Admin/RedirectsPage.php:117
-#: src/Admin/SettingsPage.php:320
+#: src/Admin/SettingsPage.php:352
 msgid "Type"
 msgstr "類型"
 
@@ -466,423 +464,423 @@ msgstr "目前沒有找不到頁面的記錄。"
 msgid "%s ago"
 msgstr "%s前"
 
-#: src/Admin/SettingsPage.php:80
+#: src/Admin/SettingsPage.php:81
 #: assets/seo-panel.js:33
 msgid "Choose image"
 msgstr "選擇圖片"
 
-#: src/Admin/SettingsPage.php:99
+#: src/Admin/SettingsPage.php:100
 msgid "General"
 msgstr "一般"
 
 #. translators: %s: list of template variables.
-#: src/Admin/SettingsPage.php:103
+#: src/Admin/SettingsPage.php:104
 #, php-format
 msgid "Titles and descriptions can use: %s"
 msgstr "標題與描述可使用：%s"
 
-#: src/Admin/SettingsPage.php:105
+#: src/Admin/SettingsPage.php:106
 msgid "Separator"
 msgstr "分隔符號"
 
-#: src/Admin/SettingsPage.php:106
+#: src/Admin/SettingsPage.php:107
 msgid "Home page title"
 msgstr "首頁標題"
 
-#: src/Admin/SettingsPage.php:107
+#: src/Admin/SettingsPage.php:108
 msgid "Home page description"
 msgstr "首頁描述"
 
-#: src/Admin/SettingsPage.php:113
+#: src/Admin/SettingsPage.php:114
 msgid "Content types"
 msgstr "內容類型"
 
-#: src/Admin/SettingsPage.php:117
+#: src/Admin/SettingsPage.php:118
 #: assets/seo-panel.js:141
 msgid "Social"
 msgstr "社群"
 
-#: src/Admin/SettingsPage.php:121
+#: src/Admin/SettingsPage.php:122
 msgid "Social cards"
 msgstr "社群分享卡片"
 
-#: src/Admin/SettingsPage.php:121
+#: src/Admin/SettingsPage.php:122
 msgid "Print Open Graph and X card tags"
 msgstr "輸出 Open Graph 與 X 卡片標籤"
 
-#: src/Admin/SettingsPage.php:122
+#: src/Admin/SettingsPage.php:123
 msgid "Default share image"
 msgstr "預設分享圖片"
 
-#: src/Admin/SettingsPage.php:122
+#: src/Admin/SettingsPage.php:123
 msgid "Used when a page has no image of its own. 1200 × 630 pixels works everywhere."
 msgstr "頁面沒有自己的圖片時使用。1200 × 630 像素適用於各平台。"
 
-#: src/Admin/SettingsPage.php:124
+#: src/Admin/SettingsPage.php:125
 msgid "X card"
 msgstr "X 卡片"
 
-#: src/Admin/SettingsPage.php:128
+#: src/Admin/SettingsPage.php:129
 msgid "Large image"
 msgstr "大圖"
 
-#: src/Admin/SettingsPage.php:129
+#: src/Admin/SettingsPage.php:130
 msgid "Small image"
 msgstr "小圖"
 
-#: src/Admin/SettingsPage.php:132
+#: src/Admin/SettingsPage.php:133
 msgid "X account"
 msgstr "X 帳號"
 
-#: src/Admin/SettingsPage.php:132
+#: src/Admin/SettingsPage.php:133
 msgid "For example @example"
 msgstr "例如 @example"
 
-#: src/Admin/SettingsPage.php:133
+#: src/Admin/SettingsPage.php:134
 msgid "Facebook app ID"
 msgstr "Facebook 應用程式編號"
 
-#: src/Admin/SettingsPage.php:139
-#: src/Admin/SettingsPage.php:313
+#: src/Admin/SettingsPage.php:140
+#: src/Admin/SettingsPage.php:345
 msgid "Structured data"
 msgstr "結構化資料"
 
-#: src/Admin/SettingsPage.php:143
+#: src/Admin/SettingsPage.php:144
 msgid "Sitemaps and crawlers"
 msgstr "網站地圖與爬蟲"
 
-#: src/Admin/SettingsPage.php:146
+#: src/Admin/SettingsPage.php:147
 msgid "Sitemaps"
 msgstr "網站地圖"
 
-#: src/Admin/SettingsPage.php:148
+#: src/Admin/SettingsPage.php:149
 msgid "XML sitemap"
 msgstr "XML 網站地圖"
 
-#: src/Admin/SettingsPage.php:148
+#: src/Admin/SettingsPage.php:149
 msgid "List indexable content in /wp-sitemap.xml"
 msgstr "在 /wp-sitemap.xml 列出可收錄的內容"
 
-#: src/Admin/SettingsPage.php:149
+#: src/Admin/SettingsPage.php:150
 msgid "Authors"
 msgstr "作者"
 
-#: src/Admin/SettingsPage.php:149
+#: src/Admin/SettingsPage.php:150
 msgid "Include author archives"
 msgstr "納入作者彙整頁"
 
-#: src/Admin/SettingsPage.php:150
+#: src/Admin/SettingsPage.php:151
 msgid "News sitemap"
 msgstr "新聞網站地圖"
 
-#: src/Admin/SettingsPage.php:150
+#: src/Admin/SettingsPage.php:151
 msgid "Serve posts of the last two days at /news-sitemap.xml for Google News"
 msgstr "在 /news-sitemap.xml 提供最近兩天的文章給 Google 新聞"
 
-#: src/Admin/SettingsPage.php:151
+#: src/Admin/SettingsPage.php:152
 msgid "Publication name"
 msgstr "刊物名稱"
 
-#: src/Admin/SettingsPage.php:151
-#: src/Admin/SettingsPage.php:332
+#: src/Admin/SettingsPage.php:152
+#: src/Admin/SettingsPage.php:364
 msgid "Leave empty to use the site title."
 msgstr "留空則使用網站標題。"
 
-#: src/Admin/SettingsPage.php:155
+#: src/Admin/SettingsPage.php:156
 msgid "AI crawlers"
 msgstr "AI 爬蟲"
 
-#: src/Admin/SettingsPage.php:157
+#: src/Admin/SettingsPage.php:158
 msgid "AI search"
 msgstr "AI 搜尋"
 
-#: src/Admin/SettingsPage.php:157
+#: src/Admin/SettingsPage.php:158
 msgid "Let AI assistants read and cite this site"
 msgstr "允許 AI 助理讀取並引用本網站"
 
-#: src/Admin/SettingsPage.php:158
+#: src/Admin/SettingsPage.php:159
 msgid "AI training"
 msgstr "AI 訓練"
 
-#: src/Admin/SettingsPage.php:158
+#: src/Admin/SettingsPage.php:159
 msgid "Let AI companies use this site to train models"
 msgstr "允許 AI 公司使用本網站訓練模型"
 
-#: src/Admin/SettingsPage.php:159
+#: src/Admin/SettingsPage.php:160
 msgid "llms.txt"
 msgstr "llms.txt"
 
-#: src/Admin/SettingsPage.php:159
+#: src/Admin/SettingsPage.php:160
 msgid "Serve a content index for AI assistants at /llms.txt"
 msgstr "在 /llms.txt 提供給 AI 助理的內容索引"
 
-#: src/Admin/SettingsPage.php:160
+#: src/Admin/SettingsPage.php:161
 msgid "llms.txt introduction"
 msgstr "llms.txt 簡介"
 
-#: src/Admin/SettingsPage.php:166
+#: src/Admin/SettingsPage.php:167
 msgid "Extra rules"
 msgstr "額外規則"
 
-#: src/Admin/SettingsPage.php:166
+#: src/Admin/SettingsPage.php:167
 msgid "Added to the end of robots.txt."
 msgstr "會加在 robots.txt 的結尾。"
 
-#: src/Admin/SettingsPage.php:172
+#: src/Admin/SettingsPage.php:173
 msgid "Send the address of changed pages to api.indexnow.org, which notifies Bing, Yandex, Naver and others"
 msgstr "將有變更的頁面網址傳送到 api.indexnow.org，由它通知 Bing、Yandex、Naver 等搜尋引擎"
 
-#: src/Admin/SettingsPage.php:182
+#: src/Admin/SettingsPage.php:183
 msgid "Changed addresses"
 msgstr "網址變更"
 
-#: src/Admin/SettingsPage.php:182
+#: src/Admin/SettingsPage.php:183
 msgid "Create a redirect when the address of published content changes"
 msgstr "已發布內容的網址變更時，自動建立轉址"
 
-#: src/Admin/SettingsPage.php:183
+#: src/Admin/SettingsPage.php:184
 msgid "404 log"
 msgstr "404 記錄"
 
-#: src/Admin/SettingsPage.php:183
+#: src/Admin/SettingsPage.php:184
 msgid "Count requests for missing pages. No visitor data is stored."
 msgstr "統計找不到頁面的請求次數，不儲存任何訪客資料。"
 
-#: src/Admin/SettingsPage.php:184
+#: src/Admin/SettingsPage.php:185
 msgid "Keep log entries for (days)"
 msgstr "記錄保留天數"
 
-#: src/Admin/SettingsPage.php:190
-#: src/Admin/SettingsPage.php:249
+#: src/Admin/SettingsPage.php:191
+#: src/Admin/SettingsPage.php:281
 msgid "Search engines"
 msgstr "搜尋引擎"
 
-#: src/Admin/SettingsPage.php:193
+#: src/Admin/SettingsPage.php:194
 msgid "Site verification"
 msgstr "網站驗證"
 
-#: src/Admin/SettingsPage.php:194
+#: src/Admin/SettingsPage.php:195
 msgid "Paste the code or the whole meta tag."
 msgstr "貼上驗證碼或整段 meta 標籤。"
 
-#: src/Admin/SettingsPage.php:207
+#: src/Admin/SettingsPage.php:208
 msgid "Property"
 msgstr "資源"
 
-#: src/Admin/SettingsPage.php:207
+#: src/Admin/SettingsPage.php:208
 msgid "For example https://example.com/ or sc-domain:example.com. Connect the account under Tools."
 msgstr "例如 https://example.com/ 或 sc-domain:example.com。帳戶請到「工具」連結。"
 
-#: src/Admin/SettingsPage.php:216
+#: src/Admin/SettingsPage.php:238
 msgid "Shop"
 msgstr "商店"
 
-#: src/Admin/SettingsPage.php:219
+#: src/Admin/SettingsPage.php:241
 msgid "Products without a price, image or brand are left out of the feeds. The overview shows why."
 msgstr "缺少價格、圖片或品牌的商品不會列入饋給，原因可在總覽查看。"
 
-#: src/Admin/SettingsPage.php:223
+#: src/Admin/SettingsPage.php:245
 msgid "Google product reviews"
 msgstr "Google 商品評論"
 
-#: src/Admin/SettingsPage.php:225
+#: src/Admin/SettingsPage.php:247
 msgid "Default condition"
 msgstr "預設商品狀態"
 
-#: src/Admin/SettingsPage.php:229
+#: src/Admin/SettingsPage.php:251
 msgid "Not set"
 msgstr "未設定"
 
-#: src/Admin/SettingsPage.php:230
+#: src/Admin/SettingsPage.php:252
 #: src/Integration/WooCommerce/ProductFields.php:52
 msgid "New"
 msgstr "全新品"
 
-#: src/Admin/SettingsPage.php:231
+#: src/Admin/SettingsPage.php:253
 #: src/Integration/WooCommerce/ProductFields.php:53
 msgid "Refurbished"
 msgstr "整新品"
 
-#: src/Admin/SettingsPage.php:232
+#: src/Admin/SettingsPage.php:254
 #: src/Integration/WooCommerce/ProductFields.php:54
 msgid "Used"
 msgstr "二手品"
 
-#: src/Admin/SettingsPage.php:235
+#: src/Admin/SettingsPage.php:257
 msgid "Return policy page"
 msgstr "退貨政策頁面"
 
-#: src/Admin/SettingsPage.php:249
+#: src/Admin/SettingsPage.php:281
 msgid "Allow indexing and list in the sitemap"
 msgstr "允許收錄並列入網站地圖"
 
-#: src/Admin/SettingsPage.php:250
+#: src/Admin/SettingsPage.php:282
 #: assets/seo-panel.js:94
 msgid "Title"
 msgstr "標題"
 
-#: src/Admin/SettingsPage.php:251
+#: src/Admin/SettingsPage.php:283
 #: assets/seo-panel.js:95
 msgid "Description"
 msgstr "描述"
 
-#: src/Admin/SettingsPage.php:260
+#: src/Admin/SettingsPage.php:292
 #: assets/seo-panel.js:131
 msgid "Structured data type"
 msgstr "結構化資料類型"
 
 #. translators: %s: post type name.
-#: src/Admin/SettingsPage.php:266
+#: src/Admin/SettingsPage.php:298
 #, php-format
 msgid "%s archive"
 msgstr "「%s」彙整頁"
 
-#: src/Admin/SettingsPage.php:286
+#: src/Admin/SettingsPage.php:318
 msgid "Author archives"
 msgstr "作者彙整頁"
 
-#: src/Admin/SettingsPage.php:290
-#: src/Admin/SettingsPage.php:297
+#: src/Admin/SettingsPage.php:322
+#: src/Admin/SettingsPage.php:329
 msgid "Allow indexing"
 msgstr "允許收錄"
 
-#: src/Admin/SettingsPage.php:294
+#: src/Admin/SettingsPage.php:326
 msgid "Date archives, search and 404"
 msgstr "日期彙整頁、搜尋與 404"
 
-#: src/Admin/SettingsPage.php:296
+#: src/Admin/SettingsPage.php:328
 msgid "Date archive title"
 msgstr "日期彙整頁標題"
 
-#: src/Admin/SettingsPage.php:297
+#: src/Admin/SettingsPage.php:329
 msgid "Date archives"
 msgstr "日期彙整頁"
 
-#: src/Admin/SettingsPage.php:298
+#: src/Admin/SettingsPage.php:330
 msgid "Search results title"
 msgstr "搜尋結果頁標題"
 
-#: src/Admin/SettingsPage.php:299
+#: src/Admin/SettingsPage.php:331
 msgid "404 title"
 msgstr "404 頁面標題"
 
-#: src/Admin/SettingsPage.php:313
+#: src/Admin/SettingsPage.php:345
 msgid "Print a schema.org graph on every page"
 msgstr "在每個頁面輸出 schema.org 結構化資料"
 
-#: src/Admin/SettingsPage.php:317
+#: src/Admin/SettingsPage.php:349
 msgid "Who publishes this site"
 msgstr "網站發布者"
 
-#: src/Admin/SettingsPage.php:324
+#: src/Admin/SettingsPage.php:356
 msgid "Organization"
 msgstr "組織"
 
-#: src/Admin/SettingsPage.php:325
+#: src/Admin/SettingsPage.php:357
 msgid "Online store"
 msgstr "網路商店"
 
-#: src/Admin/SettingsPage.php:326
+#: src/Admin/SettingsPage.php:358
 msgid "Local business"
 msgstr "在地商家"
 
-#: src/Admin/SettingsPage.php:327
+#: src/Admin/SettingsPage.php:359
 msgid "Physical store"
 msgstr "實體店面"
 
-#: src/Admin/SettingsPage.php:328
+#: src/Admin/SettingsPage.php:360
 msgid "Restaurant"
 msgstr "餐廳"
 
-#: src/Admin/SettingsPage.php:329
+#: src/Admin/SettingsPage.php:361
 msgid "Person"
 msgstr "個人"
 
-#: src/Admin/SettingsPage.php:332
+#: src/Admin/SettingsPage.php:364
 msgid "Name"
 msgstr "名稱"
 
-#: src/Admin/SettingsPage.php:333
+#: src/Admin/SettingsPage.php:365
 msgid "Legal name"
 msgstr "法定名稱"
 
-#: src/Admin/SettingsPage.php:334
+#: src/Admin/SettingsPage.php:366
 msgid "Logo"
 msgstr "標誌"
 
-#: src/Admin/SettingsPage.php:334
+#: src/Admin/SettingsPage.php:366
 msgid "Leave empty to use the site logo or icon."
 msgstr "留空則使用網站標誌或網站圖示。"
 
-#: src/Admin/SettingsPage.php:335
+#: src/Admin/SettingsPage.php:367
 msgid "E-mail"
 msgstr "電子郵件"
 
-#: src/Admin/SettingsPage.php:336
+#: src/Admin/SettingsPage.php:368
 msgid "Phone"
 msgstr "電話"
 
-#: src/Admin/SettingsPage.php:337
+#: src/Admin/SettingsPage.php:369
 msgid "Tax ID"
 msgstr "統一編號"
 
-#: src/Admin/SettingsPage.php:338
+#: src/Admin/SettingsPage.php:370
 msgid "Social profiles"
 msgstr "社群專頁"
 
-#: src/Admin/SettingsPage.php:338
+#: src/Admin/SettingsPage.php:370
 msgid "One full address per line."
 msgstr "每行輸入一個完整網址。"
 
-#: src/Admin/SettingsPage.php:342
+#: src/Admin/SettingsPage.php:374
 msgid "Address"
 msgstr "地址"
 
-#: src/Admin/SettingsPage.php:344
+#: src/Admin/SettingsPage.php:376
 msgid "Street"
 msgstr "街道地址"
 
-#: src/Admin/SettingsPage.php:345
+#: src/Admin/SettingsPage.php:377
 msgid "City"
 msgstr "鄉鎮市區"
 
-#: src/Admin/SettingsPage.php:346
+#: src/Admin/SettingsPage.php:378
 msgid "Region"
 msgstr "縣市"
 
-#: src/Admin/SettingsPage.php:347
+#: src/Admin/SettingsPage.php:379
 msgid "Postal code"
 msgstr "郵遞區號"
 
-#: src/Admin/SettingsPage.php:348
+#: src/Admin/SettingsPage.php:380
 msgid "Country code"
 msgstr "國家代碼"
 
-#: src/Admin/SettingsPage.php:348
+#: src/Admin/SettingsPage.php:380
 msgid "Two letters, for example TW"
 msgstr "兩個英文字母，例如 TW"
 
-#: src/Admin/SettingsPage.php:352
+#: src/Admin/SettingsPage.php:384
 msgid "Local business details"
 msgstr "在地商家資訊"
 
-#: src/Admin/SettingsPage.php:354
+#: src/Admin/SettingsPage.php:386
 msgid "Opening hours"
 msgstr "營業時間"
 
-#: src/Admin/SettingsPage.php:354
+#: src/Admin/SettingsPage.php:386
 msgid "One line per rule, for example Mo-Fr 09:00-18:00"
 msgstr "每行一條規則，例如 Mo-Fr 09:00-18:00"
 
-#: src/Admin/SettingsPage.php:355
+#: src/Admin/SettingsPage.php:387
 msgid "Price range"
 msgstr "價格範圍"
 
-#: src/Admin/SettingsPage.php:356
+#: src/Admin/SettingsPage.php:388
 msgid "Latitude"
 msgstr "緯度"
 
-#: src/Admin/SettingsPage.php:357
+#: src/Admin/SettingsPage.php:389
 msgid "Longitude"
 msgstr "經度"
 
@@ -1021,6 +1019,7 @@ msgstr "已還原設定 %1$d 項、轉址 %2$d 筆；略過 %3$d 筆。"
 
 #. translators: %s: error code.
 #: src/Cli/Commands.php:231
+#: src/Integration/Abilities.php:183
 #, php-format
 msgid "The redirect was not saved: %s"
 msgstr "轉址未儲存：%s"
@@ -1039,8 +1038,8 @@ msgstr "IndexNow 未受理任何網址（HTTP 狀態 %d）。只會提交本網�
 msgid "URLs submitted."
 msgstr "網址已提交。"
 
-#: src/Cli/Commands.php:327
-#: src/Integration/Abilities.php:110
+#: src/Cli/Commands.php:312
+#: src/Integration/Abilities.php:288
 #: src/Rest/EditorController.php:85
 msgid "This item no longer exists."
 msgstr "這個項目已不存在。"
@@ -1063,29 +1062,9 @@ msgstr "找不到頁面"
 msgid "Breadcrumbs"
 msgstr "導覽路徑"
 
-#: src/Integration/Abilities.php:33
+#: src/Integration/Abilities.php:64
 msgid "Read and edit search and sharing values."
 msgstr "讀取與編輯搜尋及分享設定值。"
-
-#: src/Integration/Abilities.php:41
-msgid "Post ID."
-msgstr "文章 ID。"
-
-#: src/Integration/Abilities.php:48
-msgid "Get post SEO"
-msgstr "取得文章 SEO"
-
-#: src/Integration/Abilities.php:49
-msgid "Returns the manual SEO values of a post and the final values search engines see."
-msgstr "傳回文章手動設定的 SEO 值，以及搜尋引擎實際看到的最終值。"
-
-#: src/Integration/Abilities.php:68
-msgid "Update post SEO"
-msgstr "更新文章 SEO"
-
-#: src/Integration/Abilities.php:69
-msgid "Changes manual SEO values of a post. Fields that are left out stay as they are; an empty string removes a value."
-msgstr "變更文章手動設定的 SEO 值。未提供的欄位維持不變；空字串會移除該值。"
 
 #: src/Integration/AiSuggester.php:30
 msgid "AI suggestions need WordPress 7.0 or later."
@@ -1494,3 +1473,132 @@ msgstr "分析"
 #: assets/seo-panel.js:143
 msgid "Advanced"
 msgstr "進階"
+
+#: src/Admin/SettingsPage.php:214
+msgid "AI agents"
+msgstr "AI 代理"
+
+#: src/Admin/SettingsPage.php:221
+msgid "Access"
+msgstr "存取權限"
+
+#: src/Admin/SettingsPage.php:223
+msgid "Each call also needs the WordPress permissions of the connected user."
+msgstr "每次呼叫也需要連線使用者具備相應的 WordPress 權限。"
+
+#: src/Admin/SettingsPage.php:225
+msgid "Off"
+msgstr "關閉"
+
+#: src/Admin/SettingsPage.php:226
+msgid "Read only"
+msgstr "唯讀"
+
+#: src/Admin/SettingsPage.php:227
+msgid "Read and change"
+msgstr "可讀取與修改"
+
+#. translators: %s: link to the MCP Adapter plugin.
+#: src/Admin/SettingsPage.php:270
+#, php-format
+msgid "AI assistants such as Claude can work with your SEO data after you install the official plugin %s."
+msgstr "安裝官方外掛 %s 後，Claude 等 AI 助理就能處理你的 SEO 資料。"
+
+#. translators: 1: server address, 2: link to the application password form.
+#: src/Admin/SettingsPage.php:274
+#, php-format
+msgid "Connect your AI assistant to %1$s and sign in with your user name and an %2$s."
+msgstr "將 AI 助理連線到 %1$s，並用你的使用者名稱和%2$s登入。"
+
+#. translators: 1: server address, 2: link to the application password form.
+#: src/Admin/SettingsPage.php:274
+msgid "application password"
+msgstr "應用程式密碼"
+
+#: src/Integration/Abilities.php:74
+msgid "What the ID refers to. Pages and products are posts; categories and tags are terms."
+msgstr "ID 指向的對象。頁面與商品屬於文章（post）；分類與標籤屬於分類項目（term）。"
+
+#: src/Integration/Abilities.php:78
+msgid "Post or term ID."
+msgstr "文章或分類項目 ID。"
+
+#: src/Integration/Abilities.php:101
+msgid "Get SEO values"
+msgstr "取得 SEO 設定值"
+
+#: src/Integration/Abilities.php:102
+msgid "Returns the manual SEO values of a post or term, the final values search engines see, and for posts the content analysis."
+msgstr "傳回文章或分類項目手動設定的 SEO 值與搜尋引擎實際看到的最終值；文章另附內容分析。"
+
+#: src/Integration/Abilities.php:111
+msgid "Update SEO values"
+msgstr "更新 SEO 設定值"
+
+#: src/Integration/Abilities.php:112
+msgid "Changes manual SEO values of a post or term. Published content changes at once. Fields that are left out stay as they are; an empty string removes a value. A robots field set to false restricts; true inherits the site rule."
+msgstr "變更文章或分類項目手動設定的 SEO 值，已發布的內容會立即生效。未提供的欄位維持不變；空字串會移除該值。robots 欄位設為 false 表示限制；設為 true 表示沿用網站規則。"
+
+#: src/Integration/Abilities.php:134
+msgid "List content with SEO warnings"
+msgstr "列出有 SEO 警告的內容"
+
+#: src/Integration/Abilities.php:135
+msgid "Lists published content with its final title, description and warnings."
+msgstr "列出已發布的內容，以及最終的標題、描述與警告。"
+
+#: src/Integration/Abilities.php:144
+msgid "List redirects"
+msgstr "列出轉址"
+
+#: src/Integration/Abilities.php:145
+msgid "Lists redirect rules, newest first."
+msgstr "列出轉址規則，最新的排在前面。"
+
+#: src/Integration/Abilities.php:154
+msgid "Save a redirect"
+msgstr "儲存轉址"
+
+#: src/Integration/Abilities.php:155
+msgid "Adds a redirect. A rule with the same source and match type is replaced. Statuses 410 and 451 need no target."
+msgstr "新增轉址。來源與比對方式相同的規則會被取代。狀態碼 410 和 451 不需要目標。"
+
+#: src/Integration/Abilities.php:159
+msgid "Path on this site, for example /old-page/, or a regular expression."
+msgstr "本網站的路徑（例如 /old-page/），或正規表示式。"
+
+#: src/Integration/Abilities.php:163
+msgid "Path on this site or a full URL."
+msgstr "本網站的路徑或完整網址。"
+
+#: src/Integration/Abilities.php:188
+msgid "Delete a redirect"
+msgstr "刪除轉址"
+
+#: src/Integration/Abilities.php:189
+msgid "Deletes a redirect rule by its ID."
+msgstr "依 ID 刪除轉址規則。"
+
+#: src/Integration/Abilities.php:202
+msgid "List missing pages"
+msgstr "列出找不到的頁面"
+
+#: src/Integration/Abilities.php:203
+msgid "Lists addresses visitors requested that do not exist, most requested first."
+msgstr "列出訪客請求過但不存在的網址，依請求次數由多到少排列。"
+
+#: src/Integration/Abilities.php:212
+msgid "Get search performance"
+msgstr "取得搜尋成效"
+
+#: src/Integration/Abilities.php:213
+msgid "Returns clicks, impressions, top search terms and top pages from Google Search Console."
+msgstr "從 Google Search Console 傳回點擊、曝光、熱門搜尋字詞與熱門頁面。"
+
+#: src/Integration/Abilities.php:229
+msgid "Inspect a URL in Google"
+msgstr "在 Google 檢查網址"
+
+#: src/Integration/Abilities.php:230
+msgid "Returns the index status of an address of this site from Google Search Console."
+msgstr "從 Google Search Console 傳回本網站某個網址的收錄狀態。"

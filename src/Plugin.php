@@ -39,6 +39,7 @@ final class Plugin {
 		Rest\EditorController::class,
 		Rest\ToolsController::class,
 		Integration\Abilities::class,
+		Integration\McpServer::class,
 	);
 
 	private const ADMIN = array(

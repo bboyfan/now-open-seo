@@ -5,13 +5,13 @@
 
 namespace NowOpenSeo\Cli;
 
-use NowOpenSeo\Data\ContentTypes;
 use NowOpenSeo\Data\PageContext;
 use NowOpenSeo\Data\RedirectStore;
 use NowOpenSeo\Data\SeoMetaStore;
 use NowOpenSeo\Data\SeoReader;
 use NowOpenSeo\Domain\Meta\SeoOverrides;
 use NowOpenSeo\Domain\Redirect\RedirectRule;
+use NowOpenSeo\Feature\ContentAudit;
 use NowOpenSeo\Feature\IndexNowSubmitter;
 use NowOpenSeo\Integration\Import\ImportRunner;
 use NowOpenSeo\Integration\SearchConsole\SearchConsole;
@@ -291,26 +291,11 @@ final class Commands {
 		$rows = array();
 		$page = 1;
 		do {
-			$posts = get_posts(
-				array(
-					'post_type'      => array_keys( ContentTypes::post_types() ),
-					'post_status'    => 'publish',
-					'posts_per_page' => 200,
-					'paged'          => $page++,
-					'orderby'        => 'ID',
-					'order'          => 'ASC',
-				)
-			);
-			foreach ( $posts as $post ) {
-				$resolved = SeoReader::read( PageContext::for_post( $post ) );
-				$rows[]   = array(
-					'id'       => $post->ID,
-					'type'     => $post->post_type,
-					'title'    => $resolved->title,
-					'warnings' => implode( ', ', $resolved->warnings ),
-				);
+			$items = ContentAudit::page( $page++, 200 )['items'];
+			foreach ( $items as $item ) {
+				$rows[] = array_merge( $item, array( 'warnings' => implode( ', ', $item['warnings'] ) ) );
 			}
-		} while ( 200 === count( $posts ) );
+		} while ( 200 === count( $items ) );
 
 		\WP_CLI\Utils\format_items( $assoc_args['format'], $rows, array( 'id', 'type', 'title', 'warnings' ) );
 	}

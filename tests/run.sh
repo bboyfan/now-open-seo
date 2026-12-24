@@ -20,10 +20,11 @@ done
 wp core install --url=http://localhost:8899 --title='Open SEO Test' --admin_user=admin --admin_password=admin --admin_email=admin@example.com --skip-email
 wp rewrite structure '/%postname%/'
 wp plugin activate woocommerce now-open-seo
+wp plugin install mcp-adapter --version=0.7.4 --activate
 wp eval-file wp-content/plugins/now-open-seo/tests/integration.php
 
 # Notices raised while pages were served fail the run.
-if compose exec -T web sh -c 'grep -i "now-open-seo\|now_open_seo" wp-content/debug.log' ; then
+if compose exec -T web sh -c 'grep -i "PHP .*now[-_]open[-_]seo" wp-content/debug.log' ; then
 	echo 'FAIL PHP notices in debug.log'
 	exit 1
 fi

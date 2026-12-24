@@ -43,7 +43,7 @@ Head tags, structured data, sitemaps rules, the editor preview, REST, WP-CLI and
 | Settings | Settings API, one option |
 | Saving in the block editor | A REST field on the post; dirty state, permission and errors come from core |
 | AI suggestions | The core AI client; no key is stored here |
-| AI agents | The Abilities API |
+| AI agents | The Abilities API; `Integration\McpServer` hands the abilities to the official MCP Adapter plugin, which is not bundled |
 
 `VirtualFiles` serves `/llms.txt`, `/indexnow-key.txt`, `/news-sitemap.xml` and the feeds by comparing the request path. It needs no rewrite rules.
 
@@ -69,7 +69,7 @@ Deleting the plugin removes all of it.
 
 ## Translations
 
-Source strings are English. After changing them, run in the plugin directory with WP-CLI:
+Source strings are English. After changing them, run in the plugin directory with WP-CLI. Do not mount it at `/p` in a container: WP-CLI removes that string from `assets/pages.js`.
 
 ```
 wp i18n make-pot . languages/now-open-seo.pot --domain=now-open-seo --exclude=tests,docs

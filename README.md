@@ -8,7 +8,7 @@ Requires WordPress 6.7+ and PHP 8.1+. GPL-2.0-or-later.
 
 ## Install
 
-Download the ZIP of a release, or build it from this repository with `bin/build-zip.sh`, then upload it in **Plugins → Add New → Upload Plugin**.
+Build the ZIP from this repository with `bin/build-zip.sh`, then upload it in **Plugins → Add New → Upload Plugin**.
 
 ## Features
 

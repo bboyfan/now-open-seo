@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: NOW Open SEO 0.2.0\n"
+"Project-Id-Version: NOW Open SEO 0.3.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/work\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-24T18:48:35+00:00\n"
+"POT-Creation-Date: 2026-12-25T04:06:26+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: now-open-seo\n"
@@ -38,79 +38,99 @@ msgstr ""
 msgid "You are not allowed to do this."
 msgstr ""
 
-#: src/Admin/Actions.php:56
+#: src/Admin/Actions.php:57
 msgid "Unknown action."
 msgstr ""
 
-#: src/Admin/Actions.php:68
+#: src/Admin/Actions.php:74
 msgid "Enter a source path. A pattern must not match the whole site."
 msgstr ""
 
-#: src/Admin/Actions.php:69
+#: src/Admin/Actions.php:75
 msgid "The regular expression is not valid."
 msgstr ""
 
-#: src/Admin/Actions.php:70
+#: src/Admin/Actions.php:76
 msgid "Enter a target address."
 msgstr ""
 
-#: src/Admin/Actions.php:71
+#: src/Admin/Actions.php:77
 msgid "The target leads back to the source."
 msgstr ""
 
-#: src/Admin/Actions.php:72
+#: src/Admin/Actions.php:78
 msgid "The redirect could not be saved."
 msgstr ""
 
-#: src/Admin/Actions.php:88
-#: src/Cli/Commands.php:235
+#: src/Admin/Actions.php:95
+#: src/Cli/Commands.php:236
 msgid "Redirect saved."
 msgstr ""
 
-#: src/Admin/Actions.php:104
+#: src/Admin/Actions.php:117
 msgid "Choose an action."
 msgstr ""
 
-#: src/Admin/Actions.php:107
+#: src/Admin/Actions.php:120
 msgid "Redirects updated."
 msgstr ""
 
-#: src/Admin/Actions.php:121
+#: src/Admin/Actions.php:126
+msgid "The log is empty."
+msgstr ""
+
+#: src/Admin/Actions.php:140
 msgid "Choose a CSV file."
 msgstr ""
 
 #. translators: %d: number of redirects.
-#: src/Admin/Actions.php:126
+#: src/Admin/Actions.php:145
 #, php-format
 msgid "Imported %d redirects."
 msgstr ""
 
 #. translators: 1: number of redirects, 2: row numbers of the file.
-#: src/Admin/Actions.php:131
+#: src/Admin/Actions.php:150
 #, php-format
 msgid "Imported %1$d redirects. These rows were skipped: %2$s"
 msgstr ""
 
-#: src/Admin/Actions.php:149
+#: src/Admin/Actions.php:168
 msgid "Choose a JSON file exported by NOW Open SEO."
 msgstr ""
 
 #. translators: 1: number of settings, 2: number of redirects, 3: number of skipped redirects.
-#: src/Admin/Actions.php:155
+#: src/Admin/Actions.php:174
 #, php-format
 msgid "Imported %1$d settings and %2$d redirects; skipped %3$d."
 msgstr ""
 
-#: src/Admin/Actions.php:165
+#: src/Admin/Actions.php:184
 msgid "Search Console is connected."
 msgstr ""
 
-#: src/Admin/Actions.php:171
+#: src/Admin/Actions.php:190
 msgid "Search Console is disconnected and the key is deleted."
 msgstr ""
 
-#: src/Admin/Actions.php:177
+#: src/Admin/Actions.php:196
 msgid "The sitemap was submitted to Google."
+msgstr ""
+
+#: src/Admin/ContentPage.php:19
+#: src/Admin/Menu.php:33
+#: src/Admin/OverviewPage.php:25
+msgid "Content"
+msgstr ""
+
+#: src/Admin/ContentPage.php:19
+msgid "How each page appears in search results and what to improve. Changes are saved at once and do not touch the content itself."
+msgstr ""
+
+#: src/Admin/ContentPage.php:20
+#: assets/content.js:211
+#: assets/content.js:213
+msgid "Loading…"
 msgstr ""
 
 #: src/Admin/EditorPanel.php:47
@@ -124,973 +144,1209 @@ msgstr ""
 msgid "SEO"
 msgstr ""
 
+#: src/Admin/ListColumns.php:67
+#: assets/content.js:11
+msgid "No description"
+msgstr ""
+
 #. translators: %d: score from 0 to 100.
 #: src/Admin/ListColumns.php:70
-#: assets/seo-panel.js:114
+#: assets/seo-panel.js:272
 #, php-format,js-format
 msgid "Score: %d of 100"
 msgstr ""
 
 #: src/Admin/ListColumns.php:71
+#: src/Admin/SettingsPage.php:61
+#: assets/content.js:20
+#: assets/seo-panel.js:273
 msgid "Hidden from search"
 msgstr ""
 
-#: src/Admin/Menu.php:29
+#: src/Admin/Menu.php:32
+#: src/Admin/OverviewPage.php:23
 msgid "Overview"
 msgstr ""
 
-#: src/Admin/Menu.php:30
-#: src/Admin/SettingsPage.php:29
-msgid "SEO settings"
-msgstr ""
-
-#: src/Admin/Menu.php:30
-#: src/Admin/Menu.php:65
-msgid "Settings"
-msgstr ""
-
-#: src/Admin/Menu.php:31
+#: src/Admin/Menu.php:34
 #: src/Admin/RedirectsPage.php:26
-#: src/Admin/SettingsPage.php:181
+#: src/Admin/SettingsPage.php:235
 msgid "Redirects"
 msgstr ""
 
-#: src/Admin/Menu.php:32
-#: src/Admin/ToolsPage.php:16
-msgid "SEO tools"
+#: src/Admin/Menu.php:35
+#: src/Admin/Menu.php:84
+#: src/Admin/SettingsPage.php:29
+msgid "Settings"
 msgstr ""
 
-#: src/Admin/Menu.php:32
+#: src/Admin/Menu.php:36
+#: src/Admin/ToolsPage.php:17
 msgid "Tools"
 msgstr ""
 
 #. translators: %s: name of another SEO plugin.
-#: src/Admin/Menu.php:54
+#: src/Admin/Menu.php:73
 #, php-format
 msgid "%s is active, so NOW Open SEO prints no tags or sitemaps to avoid duplicates. Import your data, then deactivate the other plugin."
 msgstr ""
 
-#: src/Admin/Menu.php:56
+#: src/Admin/Menu.php:75
 msgid "Open the importer"
 msgstr ""
 
-#: src/Admin/OverviewPage.php:38
+#: src/Admin/OverviewPage.php:26
+#: assets/content.js:255
+msgid "Checking your content…"
+msgstr ""
+
+#: src/Admin/OverviewPage.php:50
 msgid "Search engines may index this site."
 msgstr ""
 
-#: src/Admin/OverviewPage.php:39
-msgid "WordPress asks search engines not to index this site. Change this under Settings → Reading."
+#: src/Admin/OverviewPage.php:51
+msgid "WordPress asks search engines not to index this site. Nothing here can appear in search results."
 msgstr ""
 
-#: src/Admin/OverviewPage.php:43
+#: src/Admin/OverviewPage.php:52
+msgid "Open reading settings"
+msgstr ""
+
+#: src/Admin/OverviewPage.php:58
 msgid "No other SEO plugin prints the same tags."
 msgstr ""
 
 #. translators: %s: name of another SEO plugin.
-#: src/Admin/OverviewPage.php:45
+#: src/Admin/OverviewPage.php:60
 #, php-format
-msgid "%s is active. NOW Open SEO prints nothing until it is deactivated."
+msgid "%s is active, so NOW Open SEO prints nothing yet. Import its data, then deactivate it."
 msgstr ""
 
-#: src/Admin/OverviewPage.php:49
+#: src/Admin/OverviewPage.php:61
+msgid "Import data"
+msgstr ""
+
+#: src/Admin/OverviewPage.php:67
 msgid "Permalinks are readable."
 msgstr ""
 
-#: src/Admin/OverviewPage.php:50
-msgid "Plain permalinks are active. Choose another structure under Settings → Permalinks."
+#: src/Admin/OverviewPage.php:68
+msgid "Addresses look like ?p=123. Choose a readable structure."
 msgstr ""
 
-#: src/Admin/OverviewPage.php:54
+#: src/Admin/OverviewPage.php:69
+msgid "Open permalink settings"
+msgstr ""
+
+#: src/Admin/OverviewPage.php:75
 msgid "WordPress generates robots.txt."
 msgstr ""
 
-#: src/Admin/OverviewPage.php:55
+#: src/Admin/OverviewPage.php:76
 msgid "A robots.txt file exists on the server, so the crawler settings here have no effect."
 msgstr ""
 
-#: src/Admin/OverviewPage.php:59
-msgid "Status"
+#: src/Admin/OverviewPage.php:83
+msgid "A default share image is set."
 msgstr ""
 
-#. translators: %s: number of posts.
-#: src/Admin/OverviewPage.php:65
-#, php-format
-msgid "%s published item is hidden from search."
-msgid_plural "%s published items are hidden from search."
-msgstr[0] ""
-msgstr[1] ""
+#: src/Admin/OverviewPage.php:84
+msgid "Pages without an image are shared without a picture."
+msgstr ""
 
-#: src/Admin/OverviewPage.php:88
-msgid "Public files"
+#: src/Admin/OverviewPage.php:85
+msgid "Choose an image"
+msgstr ""
+
+#: src/Admin/OverviewPage.php:91
+msgid "Search engines know your logo."
+msgstr ""
+
+#: src/Admin/OverviewPage.php:92
+msgid "Search engines do not know your logo."
+msgstr ""
+
+#: src/Admin/OverviewPage.php:93
+msgid "Add your logo"
 msgstr ""
 
 #: src/Admin/OverviewPage.php:99
+msgid "The business details are complete."
+msgstr ""
+
+#: src/Admin/OverviewPage.php:100
+msgid "A local business needs an address to appear as one."
+msgstr ""
+
+#: src/Admin/OverviewPage.php:101
+msgid "Add the address"
+msgstr ""
+
+#: src/Admin/OverviewPage.php:107
+msgid "Google Search Console is connected."
+msgstr ""
+
+#: src/Admin/OverviewPage.php:108
+msgid "Connect Google Search Console to see clicks and search terms here."
+msgstr ""
+
+#: src/Admin/OverviewPage.php:109
+#: src/Admin/ToolsPage.php:65
+msgid "Connect"
+msgstr ""
+
+#. translators: %d: number of things to do.
+#: src/Admin/OverviewPage.php:117
+#, php-format
+msgid "%d thing to do"
+msgid_plural "%d things to do"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of things to do.
+#: src/Admin/OverviewPage.php:117
+msgid "Your site is set up well"
+msgstr ""
+
+#: src/Admin/OverviewPage.php:124
+msgid "Optional"
+msgstr ""
+
+#. translators: %d: number of passed checks.
+#: src/Admin/OverviewPage.php:133
+#, php-format
+msgid "%d check passed"
+msgid_plural "%d checks passed"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/OverviewPage.php:148
+msgid "Sitemap"
+msgstr ""
+
+#: src/Admin/OverviewPage.php:151
+#: src/Admin/SettingsPage.php:207
+msgid "News sitemap"
+msgstr ""
+
+#: src/Admin/OverviewPage.php:160
+msgid "Files for search engines"
+msgstr ""
+
+#: src/Admin/OverviewPage.php:173
 msgid "Google search, last 28 days"
 msgstr ""
 
-#: src/Admin/OverviewPage.php:114
+#: src/Admin/OverviewPage.php:189
+#: src/Admin/TemplateField.php:37
 msgid "Search term"
 msgstr ""
 
-#: src/Admin/OverviewPage.php:115
+#: src/Admin/OverviewPage.php:190
 msgid "Page"
 msgstr ""
 
-#: src/Admin/OverviewPage.php:119
+#: src/Admin/OverviewPage.php:194
 msgid "Clicks"
 msgstr ""
 
-#: src/Admin/OverviewPage.php:119
+#: src/Admin/OverviewPage.php:194
 msgid "Impressions"
 msgstr ""
 
-#: src/Admin/OverviewPage.php:119
+#: src/Admin/OverviewPage.php:194
 msgid "CTR"
 msgstr ""
 
-#: src/Admin/OverviewPage.php:119
+#: src/Admin/OverviewPage.php:194
 msgid "Position"
 msgstr ""
 
-#: src/Admin/OverviewPage.php:120
+#: src/Admin/OverviewPage.php:195
 msgid "Total"
 msgstr ""
 
-#: src/Admin/OverviewPage.php:130
+#: src/Admin/OverviewPage.php:206
 msgid "Product feeds"
 msgstr ""
 
-#: src/Admin/OverviewPage.php:133
+#: src/Admin/OverviewPage.php:209
 msgid "Check products"
 msgstr ""
 
-#: src/Admin/OverviewPage.php:137
+#: src/Admin/OverviewPage.php:214
 msgid "No price"
 msgstr ""
 
-#: src/Admin/OverviewPage.php:138
+#: src/Admin/OverviewPage.php:215
 msgid "No image"
 msgstr ""
 
-#: src/Admin/OverviewPage.php:139
+#: src/Admin/OverviewPage.php:216
 msgid "No brand"
 msgstr ""
 
-#: src/Admin/OverviewPage.php:140
+#: src/Admin/OverviewPage.php:217
 msgid "Invalid GTIN"
 msgstr ""
 
-#: src/Admin/OverviewPage.php:141
+#: src/Admin/OverviewPage.php:218
 msgid "No GTIN or MPN, and not confirmed that none exists"
 msgstr ""
 
-#: src/Admin/OverviewPage.php:142
+#: src/Admin/OverviewPage.php:219
 msgid "No condition"
 msgstr ""
 
-#: src/Admin/OverviewPage.php:143
+#: src/Admin/OverviewPage.php:220
 msgid "On backorder without an availability date"
 msgstr ""
 
-#: src/Admin/OverviewPage.php:144
+#: src/Admin/OverviewPage.php:221
 msgid "Product ID is too long"
 msgstr ""
 
-#: src/Admin/OverviewPage.php:145
+#: src/Admin/OverviewPage.php:222
 msgid "Image smaller than 500 × 500 pixels, which Google requires from 31 January 2027"
 msgstr ""
 
-#: src/Admin/OverviewPage.php:149
-#: src/Admin/SettingsPage.php:255
+#: src/Admin/OverviewPage.php:226
+#: src/Admin/SettingsPage.php:314
 msgid "Meta catalog"
 msgstr ""
 
 #. translators: 1: feed name, 2: number of products.
-#: src/Admin/OverviewPage.php:153
+#: src/Admin/OverviewPage.php:230
 #, php-format
 msgid "%1$s: %2$s included"
 msgstr ""
 
-#: src/Admin/OverviewPage.php:166
+#: src/Admin/OverviewPage.php:245
 msgid "Time"
 msgstr ""
 
-#: src/Admin/OverviewPage.php:166
+#: src/Admin/OverviewPage.php:245
 msgid "Pages"
 msgstr ""
 
-#: src/Admin/OverviewPage.php:166
+#: src/Admin/OverviewPage.php:245
 msgid "Result"
 msgstr ""
 
 #. translators: %d: HTTP status code.
-#: src/Admin/OverviewPage.php:175
+#: src/Admin/OverviewPage.php:254
 msgid "Accepted"
 msgstr ""
 
 #. translators: %d: HTTP status code.
-#: src/Admin/OverviewPage.php:175
+#: src/Admin/OverviewPage.php:254
 #, php-format
 msgid "Failed (%d)"
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:32
+#: src/Admin/RedirectsPage.php:26
+msgid "Send visitors and search engines from old addresses to new ones. Changed addresses of posts and pages are handled for you."
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:31
 msgid "Rules"
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:35
-#: src/Admin/SettingsPage.php:193
+#: src/Admin/RedirectsPage.php:34
+#: src/Admin/SettingsPage.php:248
 msgid "Missing pages (404)"
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:62
-msgid "Exact path"
-msgstr ""
-
-#: src/Admin/RedirectsPage.php:63
-msgid "Path and everything below"
-msgstr ""
-
 #: src/Admin/RedirectsPage.php:64
+msgid "This address only"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:65
+msgid "This address and everything below"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:66
 msgid "Regular expression"
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:67
-msgid "301 Moved permanently"
-msgstr ""
-
-#: src/Admin/RedirectsPage.php:68
-msgid "302 Found (temporary)"
-msgstr ""
-
 #: src/Admin/RedirectsPage.php:69
-msgid "307 Temporary redirect"
+msgid "Permanent (301)"
 msgstr ""
 
 #: src/Admin/RedirectsPage.php:70
-msgid "308 Permanent redirect"
+msgid "Temporary (302)"
 msgstr ""
 
 #: src/Admin/RedirectsPage.php:71
-msgid "410 Gone"
+msgid "Temporary, keeps the request method (307)"
 msgstr ""
 
 #: src/Admin/RedirectsPage.php:72
-msgid "451 Unavailable for legal reasons"
+msgid "Permanent, keeps the request method (308)"
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:76
-#: src/Admin/RedirectsPage.php:131
-msgid "From"
+#: src/Admin/RedirectsPage.php:73
+msgid "Gone for good (410)"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:74
+msgid "Unavailable for legal reasons (451)"
 msgstr ""
 
 #: src/Admin/RedirectsPage.php:77
-#: src/Admin/RedirectsPage.php:131
-msgid "To"
+msgid "Edit redirect"
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:78
-msgid "Match"
-msgstr ""
-
-#: src/Admin/RedirectsPage.php:79
-#: src/Admin/RedirectsPage.php:131
-#: src/Admin/SettingsPage.php:374
-msgid "Type"
+#: src/Admin/RedirectsPage.php:77
+msgid "Add a redirect"
 msgstr ""
 
 #: src/Admin/RedirectsPage.php:80
-#: src/Admin/RedirectsPage.php:163
-msgid "Add redirect"
+#: src/Admin/RedirectsPage.php:154
+msgid "Old address"
 msgstr ""
 
 #: src/Admin/RedirectsPage.php:81
-msgid "Regular expressions can reuse captured groups as $1 to $9 in the target. Saving an existing source replaces it."
+#: src/Admin/RedirectsPage.php:154
+msgid "New address"
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:85
+#: src/Admin/RedirectsPage.php:82
+msgid "Applies to"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:83
+#: src/Admin/RedirectsPage.php:154
+#: src/Admin/SettingsPage.php:441
+msgid "Type"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:84
+#: assets/content.js:138
+msgid "Save"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:84
+#: src/Admin/RedirectsPage.php:203
+msgid "Add redirect"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:86
+msgid "Cancel"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:88
+msgid "The new address can reuse captured groups as $1 to $9."
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:95
+msgid "Empty the log"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:101
 msgid "Import and export"
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:87
-msgid "Download CSV"
-msgstr ""
-
-#: src/Admin/RedirectsPage.php:90
-msgid "CSV file"
-msgstr ""
-
-#: src/Admin/RedirectsPage.php:91
-msgid "Import CSV"
-msgstr ""
-
-#: src/Admin/RedirectsPage.php:92
+#: src/Admin/RedirectsPage.php:101
 msgid "Columns: source, target, status, match (exact, prefix or regex), enabled (1 or 0). Only source and target are needed. A row with an existing source replaces that redirect."
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:111
-msgid "Search paths"
+#: src/Admin/RedirectsPage.php:102
+#: src/Admin/ToolsPage.php:47
+msgid "Import"
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:113
-#: assets/seo-panel.js:150
-msgid "Search"
+#: src/Admin/RedirectsPage.php:104
+msgid "CSV file"
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:124
-#: src/Admin/RedirectsPage.php:125
-msgid "Bulk actions"
+#: src/Admin/RedirectsPage.php:105
+msgid "Import CSV"
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:126
-msgid "Enable"
+#: src/Admin/RedirectsPage.php:106
+msgid "Export"
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:127
-msgid "Disable"
-msgstr ""
-
-#: src/Admin/RedirectsPage.php:128
-msgid "Delete"
+#: src/Admin/RedirectsPage.php:108
+msgid "Download CSV"
 msgstr ""
 
 #: src/Admin/RedirectsPage.php:129
-msgid "Apply"
+msgid "Search paths"
 msgstr ""
 
 #: src/Admin/RedirectsPage.php:131
-msgid "Hits"
+#: assets/seo-panel.js:257
+msgid "Search"
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:131
-msgid "Last used"
-msgstr ""
-
-#: src/Admin/RedirectsPage.php:139
-msgid "and below"
-msgstr ""
-
-#: src/Admin/RedirectsPage.php:139
-msgid "regex"
+#: src/Admin/RedirectsPage.php:140
+msgid "No redirects. When you change the address of a post, one appears here by itself."
 msgstr ""
 
 #: src/Admin/RedirectsPage.php:146
-msgid "No redirects yet."
+#: src/Admin/RedirectsPage.php:147
+msgid "Bulk actions"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:148
+#: src/Admin/RedirectsPage.php:180
+msgid "Enable"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:149
+#: src/Admin/RedirectsPage.php:180
+msgid "Disable"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:150
+#: src/Admin/RedirectsPage.php:181
+msgid "Delete"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:151
+msgid "Apply"
 msgstr ""
 
 #: src/Admin/RedirectsPage.php:154
+msgid "Visits"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:154
+msgid "Last used"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:162
+msgid "and below"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:162
+msgid "regex"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:175
+msgid "Edit"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:177
+msgid "Test"
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:191
+msgid "Nobody asked for a missing page yet."
+msgstr ""
+
+#: src/Admin/RedirectsPage.php:194
 msgid "Path"
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:154
+#: src/Admin/RedirectsPage.php:194
 msgid "Requests"
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:154
+#: src/Admin/RedirectsPage.php:194
 msgid "Last request"
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:154
+#: src/Admin/RedirectsPage.php:194
 msgid "Linked from"
 msgstr ""
 
-#: src/Admin/RedirectsPage.php:166
-msgid "No missing pages recorded."
+#: src/Admin/RedirectsPage.php:213
+msgid "Select all"
 msgstr ""
 
 #. translators: %s: time span, for example "2 hours".
-#: src/Admin/RedirectsPage.php:192
+#: src/Admin/RedirectsPage.php:237
 #, php-format
 msgid "%s ago"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:82
-#: assets/seo-panel.js:33
+#: src/Admin/Screen.php:19
+msgid "SEO pages"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:30
+msgid "Settings sections"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:42
+msgid "You have unsaved changes."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:59
+msgid "No content yet"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:61
+msgid "In search"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:123
+#: assets/seo-panel.js:82
 msgid "Choose image"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:101
+#: src/Admin/SettingsPage.php:124
+msgid "Remove"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:142
 msgid "General"
 msgstr ""
 
-#. translators: %s: list of template variables.
-#: src/Admin/SettingsPage.php:105
-#, php-format
-msgid "Titles and descriptions can use: %s"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:107
-msgid "Separator"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:108
-msgid "Home page title"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:109
-msgid "Home page description"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:115
-msgid "Content types"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:119
-#: assets/seo-panel.js:151
-msgid "Social"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:123
-msgid "Social cards"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:123
-msgid "Print Open Graph and X card tags"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:124
-#: src/Admin/SettingsPage.php:302
-msgid "Default share image"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:124
-msgid "Used when a page has no image of its own. 1200 × 630 pixels works everywhere."
-msgstr ""
-
-#: src/Admin/SettingsPage.php:126
-msgid "X card"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:130
-msgid "Large image"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:131
-msgid "Small image"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:134
-msgid "X account"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:134
-msgid "For example @example"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:135
-msgid "Facebook app ID"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:141
-#: src/Admin/SettingsPage.php:367
-msgid "Structured data"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:145
-msgid "Sitemaps and crawlers"
+#: src/Admin/SettingsPage.php:146
+msgid "Home page"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:148
-msgid "Sitemaps"
+#: src/Admin/SettingsPage.php:359
+#: src/Admin/TemplateField.php:26
+#: assets/seo-panel.js:165
+msgid "Title"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:150
-msgid "XML sitemap"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:150
-msgid "List indexable content in /wp-sitemap.xml"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:151
-msgid "Authors"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:151
-msgid "Include author archives"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:152
-msgid "Images and videos"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:152
-msgid "List the images and videos of each page. YouTube, Vimeo and uploaded videos are recognized."
+#: src/Admin/SettingsPage.php:149
+#: src/Admin/SettingsPage.php:360
+#: assets/seo-panel.js:168
+msgid "Description"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:153
-msgid "News sitemap"
+msgid "All titles"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:153
-msgid "Serve posts of the last two days at /news-sitemap.xml for Google News"
+#: src/Admin/SettingsPage.php:155
+#: src/Admin/TemplateField.php:29
+msgid "Separator"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:154
-msgid "Publication name"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:154
-#: src/Admin/SettingsPage.php:386
-msgid "Leave empty to use the site title."
-msgstr ""
-
-#: src/Admin/SettingsPage.php:158
-msgid "AI crawlers"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:160
-msgid "AI search"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:160
-msgid "Let AI assistants read and cite this site"
+#: src/Admin/SettingsPage.php:155
+msgid "Stands between the page title and the site title."
 msgstr ""
 
 #: src/Admin/SettingsPage.php:161
-msgid "AI training"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:161
-msgid "Let AI companies use this site to train models"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:162
-msgid "llms.txt"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:162
-msgid "Serve a content index for AI assistants at /llms.txt. Google Search does not use this file."
+msgid "Content types"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:163
-msgid "llms.txt introduction"
+msgid "How titles and descriptions are built when a page has none of its own. The examples use your newest content."
+msgstr ""
+
+#. translators: 1 and 2: template variables.
+#: src/Admin/SettingsPage.php:165
+#, php-format
+msgid "Custom fields and taxonomies work too: %1$s and %2$s."
 msgstr ""
 
 #: src/Admin/SettingsPage.php:169
-msgid "Extra rules"
+#: assets/seo-panel.js:258
+msgid "Social"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:169
-msgid "Added to the end of robots.txt."
+#: src/Admin/SettingsPage.php:174
+msgid "Social cards"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:174
+msgid "Print Open Graph and X card tags"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:175
-msgid "Send the address of changed pages to api.indexnow.org, which notifies Bing, Yandex, Naver and others"
+#: src/Admin/SettingsPage.php:361
+msgid "Default share image"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:184
-msgid "Addresses"
+#: src/Admin/SettingsPage.php:175
+msgid "Used when a page has no image of its own. 1200 × 630 pixels works everywhere."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:177
+msgid "X card"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:181
+msgid "Large image"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:182
+msgid "Small image"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:186
-msgid "Changed addresses"
+msgid "X account"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:186
-msgid "Create a redirect when the address of published content changes"
+msgid "For example @example"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:187
-msgid "Attachment pages"
+msgid "Facebook app ID"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:187
-msgid "Redirect pages that only show an uploaded file to the content that uses it, or to the file"
+#: src/Admin/SettingsPage.php:193
+msgid "Your business"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:188
-msgid "Category addresses"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:188
-msgid "Remove /category/ from category addresses. The old addresses redirect. A category with the same address as a page or post keeps /category/."
-msgstr ""
-
-#: src/Admin/SettingsPage.php:189
-msgid "Ignored parameters"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:189
-msgid "Redirects match although an address carries these parameters. One name per line; * matches any ending."
-msgstr ""
-
-#: src/Admin/SettingsPage.php:195
-msgid "404 log"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:195
-msgid "Count requests for missing pages. No visitor data is stored."
-msgstr ""
-
-#: src/Admin/SettingsPage.php:196
-msgid "Keep log entries for (days)"
+#: src/Admin/SettingsPage.php:198
+msgid "Sitemaps and crawlers"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:202
-#: src/Admin/SettingsPage.php:299
-msgid "Search engines"
+msgid "Sitemaps"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:204
+msgid "XML sitemap"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:204
+msgid "List indexable content in /wp-sitemap.xml"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:205
-msgid "Site verification"
+msgid "Authors"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:205
+msgid "Include author archives"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:206
-msgid "Paste the code or the whole meta tag."
+msgid "Images and videos"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:219
-msgid "Property"
+#: src/Admin/SettingsPage.php:206
+msgid "List the images and videos of each page. YouTube, Vimeo and uploaded videos are recognized."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:219
-msgid "For example https://example.com/ or sc-domain:example.com. Connect the account under Tools."
+#: src/Admin/SettingsPage.php:207
+msgid "Serve posts of the last two days at /news-sitemap.xml for Google News"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:225
-msgid "AI agents"
+#: src/Admin/SettingsPage.php:208
+msgid "Publication name"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:232
-msgid "Access"
+#: src/Admin/SettingsPage.php:208
+#: src/Admin/SettingsPage.php:453
+msgid "Leave empty to use the site title."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:234
-msgid "Each call also needs the WordPress permissions of the connected user."
+#: src/Admin/SettingsPage.php:212
+msgid "AI crawlers"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:236
-msgid "Off"
+#: src/Admin/SettingsPage.php:214
+msgid "AI search"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:237
-msgid "Read only"
+#: src/Admin/SettingsPage.php:214
+msgid "Let AI assistants read and cite this site"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:238
-msgid "Read and change"
+#: src/Admin/SettingsPage.php:215
+msgid "AI training"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:249
-msgid "Shop"
+#: src/Admin/SettingsPage.php:215
+msgid "Let AI companies use this site to train models"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:252
-msgid "Products without a price, image or brand are left out of the feeds. The overview shows why."
+#: src/Admin/SettingsPage.php:216
+msgid "llms.txt"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:256
-msgid "Google product reviews"
+#: src/Admin/SettingsPage.php:216
+msgid "Serve a content index for AI assistants at /llms.txt. Google Search does not use this file."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:258
-msgid "Default condition"
+#: src/Admin/SettingsPage.php:217
+msgid "llms.txt introduction"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:223
+msgid "Extra rules"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:223
+msgid "Added to the end of robots.txt."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:229
+msgid "Send the address of changed pages to api.indexnow.org, which notifies Bing, Yandex, Naver and others"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:239
+msgid "Addresses"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:241
+msgid "Changed addresses"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:241
+msgid "Create a redirect when the address of published content changes"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:242
+msgid "Attachment pages"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:242
+msgid "Redirect pages that only show an uploaded file to the content that uses it, or to the file"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:243
+msgid "Category addresses"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:243
+msgid "Remove /category/ from category addresses. The old addresses redirect. A category with the same address as a page or post keeps /category/."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:244
+msgid "Ignored parameters"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:244
+msgid "Redirects match although an address carries these parameters. One name per line; * matches any ending."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:250
+msgid "404 log"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:250
+msgid "Count requests for missing pages. No visitor data is stored."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:251
+msgid "Keep log entries for (days)"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:257
+#: src/Admin/SettingsPage.php:358
+msgid "Search engines"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:261
+msgid "Site verification"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:262
+msgid "Paste the code or the whole meta tag."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:276
+msgid "Property"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:276
+msgid "For example https://example.com/ or sc-domain:example.com. Connect the account under Tools."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:282
+msgid "AI agents"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:290
+msgid "Access"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:292
+msgid "Each call also needs the WordPress permissions of the connected user."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:294
+msgid "Off"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:295
+msgid "Read only"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:296
+msgid "Read and change"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:307
+msgid "Shop"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:311
+msgid "Products without a price, image or brand are left out of the feeds. The overview shows why."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:315
+msgid "Google product reviews"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:317
+msgid "Default condition"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:321
 msgid "Not set"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:263
+#: src/Admin/SettingsPage.php:322
 #: src/Integration/WooCommerce/ProductFields.php:52
 msgid "New"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:264
+#: src/Admin/SettingsPage.php:323
 #: src/Integration/WooCommerce/ProductFields.php:53
 msgid "Refurbished"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:265
+#: src/Admin/SettingsPage.php:324
 #: src/Integration/WooCommerce/ProductFields.php:54
 msgid "Used"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:268
+#: src/Admin/SettingsPage.php:327
 msgid "Return policy page"
 msgstr ""
 
 #. translators: %s: list of lines the merchant typed.
-#: src/Admin/SettingsPage.php:282
+#: src/Admin/SettingsPage.php:341
 #, php-format
 msgid "These opening hours are not understood and are left out: %s"
 msgstr ""
 
 #. translators: %s: link to the MCP Adapter plugin.
-#: src/Admin/SettingsPage.php:288
+#: src/Admin/SettingsPage.php:347
 #, php-format
 msgid "AI assistants such as Claude can work with your SEO data after you install the official plugin %s."
 msgstr ""
 
 #. translators: 1: server address, 2: link to the application password form.
-#: src/Admin/SettingsPage.php:292
+#: src/Admin/SettingsPage.php:351
 #, php-format
 msgid "Connect your AI assistant to %1$s and sign in with your user name and an %2$s."
 msgstr ""
 
 #. translators: 1: server address, 2: link to the application password form.
-#: src/Admin/SettingsPage.php:292
+#: src/Admin/SettingsPage.php:351
 msgid "application password"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:299
+#: src/Admin/SettingsPage.php:358
 msgid "Allow indexing and list in the sitemap"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:300
-#: assets/seo-panel.js:94
-msgid "Title"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:301
-#: assets/seo-panel.js:95
-msgid "Description"
-msgstr ""
-
-#: src/Admin/SettingsPage.php:302
+#: src/Admin/SettingsPage.php:361
 msgid "Used when an item has no image of its own. Leave empty for the default of the whole site."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:312
-#: assets/seo-panel.js:141
+#: src/Admin/SettingsPage.php:373
+#: assets/seo-panel.js:247
 msgid "Structured data type"
 msgstr ""
 
 #. translators: %s: post type name.
-#: src/Admin/SettingsPage.php:318
+#: src/Admin/SettingsPage.php:379
 #, php-format
 msgid "%s archive"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:340
+#: src/Admin/SettingsPage.php:405
 msgid "Author archives"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:344
-#: src/Admin/SettingsPage.php:351
+#: src/Admin/SettingsPage.php:411
+#: src/Admin/SettingsPage.php:418
 msgid "Allow indexing"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:348
+#: src/Admin/SettingsPage.php:415
 msgid "Date archives, search and 404"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:350
+#: src/Admin/SettingsPage.php:417
 msgid "Date archive title"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:351
+#: src/Admin/SettingsPage.php:418
 msgid "Date archives"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:352
+#: src/Admin/SettingsPage.php:419
 msgid "Search results title"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:353
+#: src/Admin/SettingsPage.php:420
 msgid "404 title"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:367
+#: src/Admin/SettingsPage.php:434
+#: assets/seo-panel.js:245
+msgid "Structured data"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:434
 msgid "Print a schema.org graph on every page"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:371
+#: src/Admin/SettingsPage.php:438
 msgid "Who publishes this site"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:378
+#: src/Admin/SettingsPage.php:445
 msgid "Organization"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:379
+#: src/Admin/SettingsPage.php:446
 msgid "Online store"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:380
+#: src/Admin/SettingsPage.php:447
 msgid "Local business"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:381
+#: src/Admin/SettingsPage.php:448
 msgid "Physical store"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:382
+#: src/Admin/SettingsPage.php:449
 msgid "Restaurant"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:383
+#: src/Admin/SettingsPage.php:450
 msgid "Person"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:386
+#: src/Admin/SettingsPage.php:453
 msgid "Name"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:387
+#: src/Admin/SettingsPage.php:454
 msgid "Legal name"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:388
+#: src/Admin/SettingsPage.php:455
 msgid "Logo"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:388
+#: src/Admin/SettingsPage.php:455
 msgid "Leave empty to use the site logo or icon."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:389
+#: src/Admin/SettingsPage.php:456
 msgid "E-mail"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:390
+#: src/Admin/SettingsPage.php:457
 msgid "Phone"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:391
+#: src/Admin/SettingsPage.php:458
 msgid "Tax ID"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:392
+#: src/Admin/SettingsPage.php:459
 msgid "Social profiles"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:392
+#: src/Admin/SettingsPage.php:459
 msgid "One full address per line."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:396
+#: src/Admin/SettingsPage.php:463
 msgid "Address"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:397
+#: src/Admin/SettingsPage.php:464
 msgid "Local businesses, physical stores and restaurants need an address. Without one, the site is described as an organization."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:399
+#: src/Admin/SettingsPage.php:466
 msgid "Street"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:400
+#: src/Admin/SettingsPage.php:467
 msgid "City"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:401
+#: src/Admin/SettingsPage.php:468
 msgid "Region"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:402
+#: src/Admin/SettingsPage.php:469
 msgid "Postal code"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:403
+#: src/Admin/SettingsPage.php:470
 msgid "Country code"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:403
+#: src/Admin/SettingsPage.php:470
 msgid "Two letters, for example TW"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:407
+#: src/Admin/SettingsPage.php:474
 msgid "Local business details"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:410
+#: src/Admin/SettingsPage.php:478
 msgid "Opening hours"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:410
+#: src/Admin/SettingsPage.php:478
 msgid "One line per rule, for example Mo-Fr 09:00-12:00, 13:00-18:00"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:411
+#: src/Admin/SettingsPage.php:479
 msgid "Price range"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:412
+#: src/Admin/SettingsPage.php:480
 msgid "Latitude"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:413
+#: src/Admin/SettingsPage.php:481
 msgid "Longitude"
 msgstr ""
 
-#: src/Admin/ToolsPage.php:19
-msgid "Import from another SEO plugin"
+#: src/Admin/TemplateField.php:27
+msgid "Site title"
+msgstr ""
+
+#: src/Admin/TemplateField.php:28
+msgid "Tagline"
+msgstr ""
+
+#: src/Admin/TemplateField.php:30
+msgid "Page number"
+msgstr ""
+
+#: src/Admin/TemplateField.php:31
+msgid "Excerpt"
+msgstr ""
+
+#: src/Admin/TemplateField.php:32
+msgid "Category"
+msgstr ""
+
+#: src/Admin/TemplateField.php:33
+msgid "Author"
+msgstr ""
+
+#: src/Admin/TemplateField.php:34
+msgid "Author biography"
+msgstr ""
+
+#: src/Admin/TemplateField.php:35
+msgid "Current year"
+msgstr ""
+
+#: src/Admin/TemplateField.php:36
+msgid "Term description"
+msgstr ""
+
+#: src/Admin/TemplateField.php:65
+msgid "Insert a variable"
+msgstr ""
+
+#: src/Admin/TemplateField.php:74
+msgid "Example:"
+msgstr ""
+
+#: src/Admin/ToolsPage.php:21
+msgid "Backup and restore"
+msgstr ""
+
+#: src/Admin/ToolsPage.php:21
+msgid "Holds all settings and redirects. SEO values of single pages stay with the pages."
 msgstr ""
 
 #: src/Admin/ToolsPage.php:22
-msgid "No data from SEOPress, Yoast SEO or Rank Math was found."
+msgid "Backup"
 msgstr ""
 
 #: src/Admin/ToolsPage.php:24
-msgid "Copies titles, descriptions, social and robots values and redirects. Values already set here stay, and the other plugin’s data is not changed."
-msgstr ""
-
-#. translators: %s: name of another SEO plugin.
-#: src/Admin/ToolsPage.php:27
-#, php-format
-msgid "Import from %s"
-msgstr ""
-
-#: src/Admin/ToolsPage.php:31
-msgid "Settings and redirects"
-msgstr ""
-
-#: src/Admin/ToolsPage.php:33
 msgid "Download JSON"
 msgstr ""
 
-#: src/Admin/ToolsPage.php:36
+#: src/Admin/ToolsPage.php:25
+msgid "Restore"
+msgstr ""
+
+#: src/Admin/ToolsPage.php:27
 msgid "JSON file"
 msgstr ""
 
-#: src/Admin/ToolsPage.php:37
+#: src/Admin/ToolsPage.php:28
 msgid "Restore from file"
 msgstr ""
 
-#: src/Admin/ToolsPage.php:48
+#: src/Admin/ToolsPage.php:29
+msgid "Replaces all settings of this site and adds the redirects."
+msgstr ""
+
+#: src/Admin/ToolsPage.php:37
+msgid "Move from another SEO plugin"
+msgstr ""
+
+#: src/Admin/ToolsPage.php:39
+msgid "Copies titles, descriptions, social and robots values, redirects, title templates and business details. Values you already set here stay, and the other plugin’s data is not changed."
+msgstr ""
+
+#: src/Admin/ToolsPage.php:40
+msgid "No data from SEOPress, Yoast SEO or Rank Math was found."
+msgstr ""
+
+#. translators: 1: name of another SEO plugin, 2: link to the plugin list.
+#: src/Admin/ToolsPage.php:53
+#, php-format
+msgid "After the import, deactivate %1$s under %2$s. NOW Open SEO then takes over."
+msgstr ""
+
+#. translators: 1: name of another SEO plugin, 2: link to the plugin list.
+#: src/Admin/ToolsPage.php:53
+msgid "Plugins"
+msgstr ""
+
+#: src/Admin/ToolsPage.php:62
 msgid "In Google Cloud, enable the Search Console API and create a service account with a JSON key."
 msgstr ""
 
-#: src/Admin/ToolsPage.php:48
+#: src/Admin/ToolsPage.php:62
 msgid "In Search Console, add the service account’s e-mail address as a full user of your property."
 msgstr ""
 
-#: src/Admin/ToolsPage.php:48
+#: src/Admin/ToolsPage.php:62
 msgid "Paste the JSON key here. It is stored in your database and only sent to Google."
 msgstr ""
 
-#: src/Admin/ToolsPage.php:50
+#: src/Admin/ToolsPage.php:64
 msgid "Service account key"
 msgstr ""
 
-#: src/Admin/ToolsPage.php:51
-msgid "Connect"
-msgstr ""
-
 #. translators: %s: e-mail address of the service account.
-#: src/Admin/ToolsPage.php:57
+#: src/Admin/ToolsPage.php:72
 #, php-format
 msgid "Connected as %s."
 msgstr ""
 
-#: src/Admin/ToolsPage.php:63
+#: src/Admin/ToolsPage.php:78
 msgid "The sitemap has not been submitted yet."
 msgstr ""
 
 #. translators: 1: submission date, 2: number of errors, 3: number of warnings.
-#: src/Admin/ToolsPage.php:65
+#: src/Admin/ToolsPage.php:80
 #, php-format
 msgid "Sitemap submitted %1$s; %2$d errors, %3$d warnings."
 msgstr ""
 
-#: src/Admin/ToolsPage.php:69
+#: src/Admin/ToolsPage.php:84
 msgid "Submit sitemap"
 msgstr ""
 
-#: src/Admin/ToolsPage.php:72
+#: src/Admin/ToolsPage.php:87
 msgid "Disconnect"
 msgstr ""
 
@@ -1110,69 +1366,70 @@ msgid "There is no data to import from this plugin."
 msgstr ""
 
 #. translators: 1: number of posts, 2: last post ID.
-#: src/Cli/Commands.php:127
+#: src/Cli/Commands.php:128
 #, php-format
 msgid "Posts imported: %1$d (up to ID %2$d)"
 msgstr ""
 
-#. translators: 1: posts, 2: terms, 3: redirects, 4: skipped redirects.
-#: src/Cli/Commands.php:131
+#. translators: 1: posts, 2: terms, 3: redirects, 4: settings, 5: skipped redirects.
+#: src/Cli/Commands.php:132
 #, php-format
-msgid "Imported posts: %1$d, terms: %2$d, redirects: %3$d. Skipped: %4$d."
+msgid "Imported posts: %1$d, terms: %2$d, redirects: %3$d, settings: %4$d. Skipped: %5$d."
 msgstr ""
 
 #. translators: %s: file path.
-#: src/Cli/Commands.php:151
+#: src/Cli/Commands.php:152
 #, php-format
 msgid "Cannot write %s."
 msgstr ""
 
 #. translators: %s: file path.
-#: src/Cli/Commands.php:155
+#: src/Cli/Commands.php:156
 #, php-format
 msgid "Exported to %s."
 msgstr ""
 
 #. translators: %s: file path.
-#: src/Cli/Commands.php:169
+#: src/Cli/Commands.php:170
 #, php-format
 msgid "Cannot read %s."
 msgstr ""
 
-#: src/Cli/Commands.php:173
+#: src/Cli/Commands.php:174
 msgid "The file does not contain valid JSON."
 msgstr ""
 
 #. translators: 1: settings, 2: redirects, 3: skipped redirects.
-#: src/Cli/Commands.php:181
+#: src/Cli/Commands.php:182
 #, php-format
 msgid "Restored settings: %1$d, redirects: %2$d. Skipped: %3$d."
 msgstr ""
 
 #. translators: %s: error code.
-#: src/Cli/Commands.php:232
+#: src/Cli/Commands.php:233
 #: src/Integration/Abilities.php:183
 #, php-format
 msgid "The redirect was not saved: %s"
 msgstr ""
 
-#: src/Cli/Commands.php:248
+#: src/Cli/Commands.php:249
 msgid "IndexNow is disabled, or search engines are discouraged from indexing this site."
 msgstr ""
 
 #. translators: %d: HTTP status code.
-#: src/Cli/Commands.php:253
+#: src/Cli/Commands.php:254
 #, php-format
 msgid "IndexNow accepted nothing (HTTP status %d). Only URLs of this site are submitted."
 msgstr ""
 
-#: src/Cli/Commands.php:256
+#: src/Cli/Commands.php:257
 msgid "URLs submitted."
 msgstr ""
 
-#: src/Cli/Commands.php:313
+#: src/Cli/Commands.php:314
 #: src/Integration/Abilities.php:288
-#: src/Rest/EditorController.php:85
+#: src/Rest/AuditController.php:107
+#: src/Rest/EditorController.php:86
 msgid "This item no longer exists."
 msgstr ""
 
@@ -1181,16 +1438,17 @@ msgid "Home"
 msgstr ""
 
 #. translators: %d: page number of a paginated list.
-#: src/Data/TemplateVariables.php:51
+#: src/Data/TemplateVariables.php:42
 #, php-format
 msgid "Page %d"
 msgstr ""
 
-#: src/Data/TemplateVariables.php:88
+#: src/Data/TemplateVariables.php:79
 msgid "Page not found"
 msgstr ""
 
 #: src/Feature/Breadcrumbs.php:46
+#: assets/seo-panel.js:222
 msgid "Breadcrumbs"
 msgstr ""
 
@@ -1588,7 +1846,7 @@ msgstr ""
 msgid "The canonical URL is not a full web address. The page address is used instead."
 msgstr ""
 
-#: src/Rest/EditorController.php:98
+#: src/Rest/EditorController.php:101
 msgid "The custom structured data is not valid JSON-LD and will not be saved."
 msgstr ""
 
@@ -1596,159 +1854,338 @@ msgstr ""
 msgid "Manual SEO values. Empty values are removed."
 msgstr ""
 
-#: assets/pages.js:20
+#: assets/content.js:12
+#: assets/content.js:118
+#: assets/seo-panel.js:31
+#: assets/seo-panel.js:52
+msgid "No title"
+msgstr ""
+
+#: assets/content.js:13
+msgid "Same title twice"
+msgstr ""
+
+#: assets/content.js:14
+msgid "Invalid canonical URL"
+msgstr ""
+
+#: assets/content.js:15
+msgid "Title too long"
+msgstr ""
+
+#: assets/content.js:16
+msgid "Description too long"
+msgstr ""
+
+#: assets/content.js:17
+#: assets/seo-panel.js:47
+msgid "No share image"
+msgstr ""
+
+#: assets/content.js:18
+msgid "Images without text"
+msgstr ""
+
+#: assets/content.js:19
+msgid "Heavy images"
+msgstr ""
+
+#: assets/content.js:79
+msgid "Score from 0 to 100"
+msgstr ""
+
+#: assets/content.js:94
+msgid "Saved."
+msgstr ""
+
+#: assets/content.js:121
+msgid "Not saved"
+msgstr ""
+
+#: assets/content.js:125
+msgid "View"
+msgstr ""
+
+#: assets/content.js:126
+msgid "Open editor"
+msgstr ""
+
+#. translators: %s: page title.
+#: assets/content.js:128
+#, js-format
+msgid "Edit SEO of %s"
+msgstr ""
+
+#: assets/content.js:128
+msgid "Close"
+msgstr ""
+
+#: assets/content.js:128
+msgid "Edit SEO"
+msgstr ""
+
+#: assets/content.js:139
+msgid "Save and open next"
+msgstr ""
+
+#: assets/content.js:140
+msgid "Discard changes"
+msgstr ""
+
+#: assets/content.js:197
+msgid "Filter by problem"
+msgstr ""
+
+#: assets/content.js:198
+msgid "All"
+msgstr ""
+
+#: assets/content.js:204
+msgid "Search titles, descriptions and addresses"
+msgstr ""
+
+#: assets/content.js:204
+msgid "Search content"
+msgstr ""
+
+#: assets/content.js:207
+msgid "Content type"
+msgstr ""
+
+#: assets/content.js:208
+msgid "All content types"
+msgstr ""
+
+#: assets/content.js:214
+msgid "Nothing matches. Choose another filter."
+msgstr ""
+
+#. translators: %d: number of further items.
+#: assets/content.js:240
+#, js-format
+msgid "Show more (%d left)"
+msgstr ""
+
+#. translators: %d: number of pages.
+#: assets/content.js:252
+#, js-format
+msgid "Check %d pages"
+msgstr ""
+
+#. translators: 1: pages without problems, 2: all pages.
+#: assets/content.js:263
+#, js-format
+msgid "%1$d of %2$d pages have no problems."
+msgstr ""
+
+#: assets/content.js:269
+msgid "Show all content"
+msgstr ""
+
+#: assets/pages.js:118
 msgid "Reachable"
 msgstr ""
 
 #. translators: %s: HTTP status code.
-#: assets/pages.js:21
+#: assets/pages.js:119
 #, js-format
 msgid "Not reachable (%s)"
 msgstr ""
 
-#. translators: 1: posts, 2: terms, 3: redirects, 4: skipped items.
-#: assets/pages.js:39
+#. translators: 1: posts, 2: terms, 3: redirects, 4: settings, 5: skipped items.
+#: assets/pages.js:138
 #, js-format
-msgid "%1$d posts, %2$d terms and %3$d redirects imported; %4$d skipped."
+msgid "Imported: %1$d posts, %2$d terms, %3$d redirects and %4$d settings. Skipped: %5$d."
 msgstr ""
 
-#: assets/seo-panel.js:17
-msgid "No title"
+#: assets/seo-panel.js:35
+msgid "No description. Search engines pick a sentence from the page."
 msgstr ""
 
-#: assets/seo-panel.js:18
-msgid "No description"
+#: assets/seo-panel.js:63
+msgid "Empty"
 msgstr ""
 
-#: assets/seo-panel.js:96
+#: assets/seo-panel.js:63
+msgid "Short"
+msgstr ""
+
+#: assets/seo-panel.js:63
+msgid "Will be cut off"
+msgstr ""
+
+#: assets/seo-panel.js:63
+msgid "Good length"
+msgstr ""
+
+#: assets/seo-panel.js:66
+msgid "Chinese, Japanese and Korean characters count as two."
+msgstr ""
+
+#: assets/seo-panel.js:144
+#: assets/seo-panel.js:145
+msgid "Insert variable"
+msgstr ""
+
+#: assets/seo-panel.js:156
+msgid "Created automatically. Type to replace it."
+msgstr ""
+
+#: assets/seo-panel.js:164
 msgid "Suggest with AI"
 msgstr ""
 
-#: assets/seo-panel.js:100
-msgid "Share title"
-msgstr ""
-
-#: assets/seo-panel.js:101
-msgid "Share description"
-msgstr ""
-
-#: assets/seo-panel.js:102
+#: assets/seo-panel.js:178
 msgid "Share image"
 msgstr ""
 
-#: assets/seo-panel.js:103
-msgid "X title"
+#: assets/seo-panel.js:179
+msgid "Share title"
 msgstr ""
 
-#: assets/seo-panel.js:104
-msgid "X description"
+#: assets/seo-panel.js:180
+msgid "Share description"
 msgstr ""
 
-#: assets/seo-panel.js:105
+#: assets/seo-panel.js:184
+msgid "Use something else on X"
+msgstr ""
+
+#: assets/seo-panel.js:185
 msgid "X image"
 msgstr ""
 
-#: assets/seo-panel.js:108
+#: assets/seo-panel.js:186
+msgid "X title"
+msgstr ""
+
+#: assets/seo-panel.js:187
+msgid "X description"
+msgstr ""
+
+#: assets/seo-panel.js:196
 msgid "Focus keywords"
 msgstr ""
 
-#: assets/seo-panel.js:108
-msgid "Separate several with commas."
+#: assets/seo-panel.js:196
+msgid "What people would search for. Separate several with commas."
 msgstr ""
 
-#: assets/seo-panel.js:119
-msgid "Canonical URL"
+#: assets/seo-panel.js:200
+msgid "To improve"
 msgstr ""
 
-#: assets/seo-panel.js:119
-msgid "Only when another address is the original. This page then leaves the sitemap."
+#. translators: %d: number of passed checks.
+#: assets/seo-panel.js:207
+#, js-format
+msgid "Already good: %d"
 msgstr ""
 
-#: assets/seo-panel.js:120
-msgid "Breadcrumb title"
+#: assets/seo-panel.js:217
+msgid "Visibility"
 msgstr ""
 
-#: assets/seo-panel.js:122
-msgid "Primary category"
-msgstr ""
-
-#: assets/seo-panel.js:123
-msgid "Automatic"
-msgstr ""
-
-#: assets/seo-panel.js:125
+#: assets/seo-panel.js:218
 msgid "Hide from search engines (noindex)"
 msgstr ""
 
-#: assets/seo-panel.js:126
+#: assets/seo-panel.js:219
 msgid "Do not follow links (nofollow)"
 msgstr ""
 
-#: assets/seo-panel.js:127
-msgid "No text preview (nosnippet)"
-msgstr ""
-
-#: assets/seo-panel.js:128
-msgid "Do not index images (noimageindex)"
-msgstr ""
-
-#: assets/seo-panel.js:129
-msgid "Longest text preview (characters)"
-msgstr ""
-
-#: assets/seo-panel.js:129
-#: assets/seo-panel.js:138
-msgid "No limit"
-msgstr ""
-
-#: assets/seo-panel.js:129
-msgid "Also limits what Google shows in AI answers."
-msgstr ""
-
-#: assets/seo-panel.js:130
-msgid "Image preview"
-msgstr ""
-
-#: assets/seo-panel.js:132
-msgid "Default"
-msgstr ""
-
-#: assets/seo-panel.js:133
-msgid "Large"
-msgstr ""
-
-#: assets/seo-panel.js:134
-msgid "Small"
-msgstr ""
-
-#: assets/seo-panel.js:135
-msgid "None"
-msgstr ""
-
-#: assets/seo-panel.js:138
-msgid "Longest video preview (seconds)"
-msgstr ""
-
-#: assets/seo-panel.js:139
+#: assets/seo-panel.js:220
 msgid "Remove from search results after"
 msgstr ""
 
-#: assets/seo-panel.js:142
+#: assets/seo-panel.js:221
+msgid "Canonical URL"
+msgstr ""
+
+#: assets/seo-panel.js:221
+msgid "Only when another address is the original. This page then leaves the sitemap."
+msgstr ""
+
+#: assets/seo-panel.js:223
+msgid "Breadcrumb title"
+msgstr ""
+
+#: assets/seo-panel.js:225
+msgid "Primary category"
+msgstr ""
+
+#: assets/seo-panel.js:226
+msgid "Automatic"
+msgstr ""
+
+#: assets/seo-panel.js:232
+msgid "What a search result may show"
+msgstr ""
+
+#: assets/seo-panel.js:233
+msgid "No text preview (nosnippet)"
+msgstr ""
+
+#: assets/seo-panel.js:234
+msgid "Do not index images (noimageindex)"
+msgstr ""
+
+#: assets/seo-panel.js:235
+msgid "Longest text preview (characters)"
+msgstr ""
+
+#: assets/seo-panel.js:235
+#: assets/seo-panel.js:244
+msgid "No limit"
+msgstr ""
+
+#: assets/seo-panel.js:235
+msgid "Also limits what Google shows in AI answers."
+msgstr ""
+
+#: assets/seo-panel.js:236
+msgid "Image preview"
+msgstr ""
+
+#: assets/seo-panel.js:238
+msgid "Default"
+msgstr ""
+
+#: assets/seo-panel.js:239
+msgid "Large"
+msgstr ""
+
+#: assets/seo-panel.js:240
+msgid "Small"
+msgstr ""
+
+#: assets/seo-panel.js:241
+msgid "None"
+msgstr ""
+
+#: assets/seo-panel.js:244
+msgid "Longest video preview (seconds)"
+msgstr ""
+
+#: assets/seo-panel.js:248
 msgid "Default for this content type"
 msgstr ""
 
-#: assets/seo-panel.js:143
+#: assets/seo-panel.js:249
 msgid "FAQPage reads the Details and Accordion blocks of the page. Google stopped showing FAQ results in May 2026; other services may still use it."
 msgstr ""
 
-#: assets/seo-panel.js:145
+#: assets/seo-panel.js:251
 msgid "Custom structured data (JSON-LD)"
 msgstr ""
 
-#: assets/seo-panel.js:152
+#: assets/seo-panel.js:259
 msgid "Analysis"
 msgstr ""
 
-#: assets/seo-panel.js:153
+#: assets/seo-panel.js:260
 msgid "Advanced"
+msgstr ""
+
+#: assets/seo-panel.js:273
+msgid "The whole site is hidden from search"
 msgstr ""

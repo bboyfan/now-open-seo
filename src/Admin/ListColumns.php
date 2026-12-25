@@ -62,13 +62,13 @@ final class ListColumns {
 		$score     = PostAnalysis::of( $post->post_content, $seo, $overrides )['score'];
 
 		printf(
-			'<div class="now-open-seo-cell"><strong>%s</strong><p>%s</p><span class="now-open-seo-score is-%s">%s</span>%s</div>',
+			'<div class="now-open-seo-cell"><strong>%s</strong><p>%s</p><span class="now-open-seo-pill is-%s">%s</span>%s</div>',
 			esc_html( $seo->title ),
 			esc_html( Text::truncate( $seo->description, 100 ) ?: __( 'No description', 'now-open-seo' ) ),
 			esc_attr( $score >= 80 ? 'good' : ( $score >= 50 ? 'warn' : 'bad' ) ),
 			/* translators: %d: score from 0 to 100. */
 			esc_html( sprintf( __( 'Score: %d of 100', 'now-open-seo' ), $score ) ),
-			$seo->robots['index'] ? '' : ' <em>' . esc_html__( 'Hidden from search', 'now-open-seo' ) . '</em>'
+			$seo->robots['index'] || ! get_option( 'blog_public' ) ? '' : ' <span class="now-open-seo-pill">' . esc_html__( 'Hidden from search', 'now-open-seo' ) . '</span>'
 		);
 	}
 }

@@ -55,6 +55,11 @@ final class NotFoundStore {
 		$wpdb->delete( Database::not_found(), array( 'path_hash' => md5( RedirectRule::normalize_path( $path ) ) ) );
 	}
 
+	public static function clear(): void {
+		global $wpdb;
+		$wpdb->query( 'DELETE FROM ' . Database::not_found() ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+	}
+
 	/**
 	 * Drop old entries and keep the table bounded when bots probe random URLs.
 	 */

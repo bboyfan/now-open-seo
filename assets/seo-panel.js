@@ -1,22 +1,71 @@
 /* The SEO panel used by the block editor, the classic editor and term screens. */
 ( function ( element, components, apiFetch, i18n, config ) {
 	const { createElement: h, useState, useEffect, useRef, createRoot, Fragment } = element;
-	const { TabPanel, TextControl, TextareaControl, ToggleControl, SelectControl, Button, Notice, Spinner } = components;
+	const { TabPanel, TextControl, TextareaControl, ToggleControl, SelectControl, Button, Notice, Spinner, DropdownMenu } = components;
 	const { __, sprintf } = i18n;
 	const modern = { __nextHasNoMarginBottom: true, __next40pxDefaultSize: true };
 
-	function Card( { title, url, text, image } ) {
+	/* Address the way search results show it. */
+	function breadcrumb( url ) {
+		try {
+			const { host, pathname } = new URL( url );
+			return [ host, ...decodeURI( pathname ).split( '/' ).filter( Boolean ) ].join( ' › ' );
+		} catch {
+			return url || '';
+		}
+	}
+
+	function SearchCard( { seo } ) {
 		return h(
 			'div',
 			{ className: 'now-open-seo-card' },
-			image && h( 'img', { src: image, alt: '' } ),
 			h(
 				'div',
 				null,
-				url && h( 'div', { className: 'now-open-seo-card__url' }, url ),
-				h( 'div', { className: 'now-open-seo-card__title' }, title || __( 'No title', 'now-open-seo' ) ),
-				h( 'div', { className: 'now-open-seo-card__text' }, text || __( 'No description', 'now-open-seo' ) )
+				h(
+					'div',
+					{ className: 'now-open-seo-card__site' },
+					config.siteIcon ? h( 'img', { src: config.siteIcon, alt: '' } ) : h( 'i' ),
+					h( 'span', null, config.siteName, h( 'span', { className: 'now-open-seo-card__url' }, breadcrumb( seo.canonical ) ) )
+				),
+				h( 'div', { className: 'now-open-seo-card__title' }, seo.title || __( 'No title', 'now-open-seo' ) ),
+				h(
+					'div',
+					{ className: 'now-open-seo-card__text' + ( seo.description ? '' : ' is-empty' ) },
+					seo.description || __( 'No description. Search engines pick a sentence from the page.', 'now-open-seo' )
+				)
 			)
+		);
+	}
+
+	function ShareCard( { title, text, image, url } ) {
+		return h(
+			'div',
+			{ className: 'now-open-seo-card' },
+			image
+				? h( 'img', { className: 'now-open-seo-card__image', src: image, alt: '' } )
+				: h( 'span', { className: 'now-open-seo-card__empty' }, __( 'No share image', 'now-open-seo' ) ),
+			h(
+				'div',
+				null,
+				h( 'span', { className: 'now-open-seo-card__url' }, breadcrumb( url ).split( ' › ' )[ 0 ] ),
+				h( 'strong', null, title || __( 'No title', 'now-open-seo' ) ),
+				h( 'div', { className: 'now-open-seo-card__text' }, text )
+			)
+		);
+	}
+
+	function Meter( { check } ) {
+		if ( ! check ) {
+			return null;
+		}
+		const [ width, min, max ] = check.values;
+		const hint = width === 0 ? __( 'Empty', 'now-open-seo' ) : width < min ? __( 'Short', 'now-open-seo' ) : width > max ? __( 'Will be cut off', 'now-open-seo' ) : __( 'Good length', 'now-open-seo' );
+		return h(
+			'div',
+			{ className: 'now-open-seo-meter is-' + check.status, title: __( 'Chinese, Japanese and Korean characters count as two.', 'now-open-seo' ) },
+			h( 'progress', { max, value: Math.min( width, max ), 'aria-hidden': true } ),
+			`${ hint } · ${ width } / ${ max }`
 		);
 	}
 
@@ -88,61 +137,119 @@
 				.finally( () => setSuggesting( false ) );
 		};
 
+		// Variables keep a manual value up to date, for example with the current year.
+		const variables = ( field ) =>
+			h( DropdownMenu, {
+				icon: 'plus',
+				text: __( 'Insert variable', 'now-open-seo' ),
+				label: __( 'Insert variable', 'now-open-seo' ),
+				className: 'now-open-seo-insert',
+				toggleProps: { variant: 'tertiary', size: 'small' },
+				controls: Object.entries( config.variables ).map( ( [ name, title ] ) => ( {
+					title,
+					onClick: () => set( field )( `${ text( field ) } %%${ name }%%`.trim() ),
+				} ) ),
+			} );
+		const area = { __next40pxDefaultSize: undefined, rows: 3 };
+		const list = ( checks ) => h( 'ul', { className: 'now-open-seo-checks' }, checks.map( ( check, index ) => h( 'li', { key: index, className: 'is-' + check.status }, check.message ) ) );
+		const own = ( ...fields ) => fields.some( ( field ) => text( field ) );
+		const automatic = ( field, result ) => ( ! text( field ) && result ? __( 'Created automatically. Type to replace it.', 'now-open-seo' ) : undefined );
+
 		const tabs = {
 			search: () => [
-				seo && h( Card, { title: seo.title, url: seo.canonical, text: seo.description } ),
-				input( TextControl, 'title', __( 'Title', 'now-open-seo' ), seo?.title ),
-				input( TextareaControl, 'description', __( 'Description', 'now-open-seo' ), seo?.description, { __next40pxDefaultSize: undefined } ),
-				config.ai && type === 'post' && h( Button, { variant: 'secondary', isBusy: suggesting, disabled: suggesting, onClick: suggest }, __( 'Suggest with AI', 'now-open-seo' ) ),
+				h( 'div', { key: 'preview' }, seo && h( SearchCard, { seo } ) ),
+				h(
+					'div',
+					{ key: 'fields' },
+					config.ai && type === 'post' && h( 'div', { className: 'now-open-seo-tools' }, h( Button, { variant: 'secondary', isBusy: suggesting, disabled: suggesting, onClick: suggest }, __( 'Suggest with AI', 'now-open-seo' ) ) ),
+					input( TextareaControl, 'title', __( 'Title', 'now-open-seo' ), seo?.title, { ...area, rows: 2, help: automatic( 'title', seo?.title ), onChange: ( next ) => set( 'title' )( next.replace( /\s*\n\s*/g, ' ' ) ) } ),
+					h( Meter, { check: preview?.lengths.title_length } ),
+					variables( 'title' ),
+					input( TextareaControl, 'description', __( 'Description', 'now-open-seo' ), seo?.description, { ...area, rows: 4, help: automatic( 'description', seo?.description ) } ),
+					h( Meter, { check: preview?.lengths.description_length } ),
+					variables( 'description' )
+				),
 			],
 			social: () => [
-				seo && h( Card, { title: seo.og.title, text: seo.og.description, image: seo.og.image } ),
-				input( TextControl, 'og_title', __( 'Share title', 'now-open-seo' ), seo?.og.title ),
-				input( TextareaControl, 'og_description', __( 'Share description', 'now-open-seo' ), seo?.og.description, { __next40pxDefaultSize: undefined } ),
-				h( ImageField, { label: __( 'Share image', 'now-open-seo' ), value: text( 'og_image' ), placeholder: seo?.og.image, onChange: set( 'og_image' ) } ),
-				input( TextControl, 'twitter_title', __( 'X title', 'now-open-seo' ), seo?.twitter.title ),
-				input( TextareaControl, 'twitter_description', __( 'X description', 'now-open-seo' ), seo?.twitter.description, { __next40pxDefaultSize: undefined } ),
-				h( ImageField, { label: __( 'X image', 'now-open-seo' ), value: text( 'twitter_image' ), placeholder: seo?.twitter.image, onChange: set( 'twitter_image' ) } ),
-			],
-			analysis: () => [
-				input( TextControl, 'focus_keywords', __( 'Focus keywords', 'now-open-seo' ), '', { help: __( 'Separate several with commas.', 'now-open-seo' ) } ),
-				preview?.analysis &&
+				h( 'div', { key: 'preview' }, seo && h( ShareCard, { title: seo.og.title, text: seo.og.description, image: seo.og.image, url: seo.canonical } ) ),
+				h(
+					'div',
+					{ key: 'fields' },
+					h( ImageField, { label: __( 'Share image', 'now-open-seo' ), value: text( 'og_image' ), placeholder: seo?.og.image, onChange: set( 'og_image' ) } ),
+					input( TextControl, 'og_title', __( 'Share title', 'now-open-seo' ), seo?.og.title ),
+					input( TextareaControl, 'og_description', __( 'Share description', 'now-open-seo' ), seo?.og.description, area ),
 					h(
-						Fragment,
-						null,
-						/* translators: %d: score from 0 to 100. */
-						h( 'p', null, h( 'strong', null, sprintf( __( 'Score: %d of 100', 'now-open-seo' ), preview.analysis.score ) ) ),
-						h( 'ul', { className: 'now-open-seo-checks' }, preview.analysis.checks.map( ( check, index ) => h( 'li', { key: index, className: 'is-' + check.status }, check.message ) ) )
-					),
+						'details',
+						{ open: own( 'twitter_title', 'twitter_description', 'twitter_image' ) || undefined },
+						h( 'summary', null, __( 'Use something else on X', 'now-open-seo' ) ),
+						h( ImageField, { label: __( 'X image', 'now-open-seo' ), value: text( 'twitter_image' ), placeholder: seo?.twitter.image, onChange: set( 'twitter_image' ) } ),
+						input( TextControl, 'twitter_title', __( 'X title', 'now-open-seo' ), seo?.twitter.title ),
+						input( TextareaControl, 'twitter_description', __( 'X description', 'now-open-seo' ), seo?.twitter.description, area )
+					)
+				),
 			],
+			analysis: () => {
+				const checks = preview?.analysis?.checks || [];
+				const open = checks.filter( ( check ) => check.status !== 'good' ).sort( ( a, b ) => ( a.status > b.status ? 1 : -1 ) );
+				const passed = checks.filter( ( check ) => check.status === 'good' );
+				return [
+					h( 'div', { key: 'keywords' }, input( TextControl, 'focus_keywords', __( 'Focus keywords', 'now-open-seo' ), '', { help: __( 'What people would search for. Separate several with commas.', 'now-open-seo' ) } ) ),
+					h(
+						'div',
+						{ key: 'checks' },
+						open.length > 0 && h( 'h4', null, __( 'To improve', 'now-open-seo' ) ),
+						open.length > 0 && list( open ),
+						passed.length > 0 &&
+							h(
+								'details',
+								null,
+								/* translators: %d: number of passed checks. */
+								h( 'summary', null, sprintf( __( 'Already good: %d', 'now-open-seo' ), passed.length ) ),
+								list( passed )
+							)
+					),
+				];
+			},
 			advanced: () => [
-				input( TextControl, 'canonical', __( 'Canonical URL', 'now-open-seo' ), seo?.canonical, { type: 'url', help: __( 'Only when another address is the original. This page then leaves the sitemap.', 'now-open-seo' ) } ),
-				input( TextControl, 'breadcrumb_title', __( 'Breadcrumb title', 'now-open-seo' ) ),
-				preview?.primaryTerms.length > 1 &&
-					input( SelectControl, 'primary_term', __( 'Primary category', 'now-open-seo' ), '', {
-						options: [ { value: '', label: __( 'Automatic', 'now-open-seo' ) }, ...preview.primaryTerms.map( ( term ) => ( { value: String( term.id ), label: term.name } ) ) ],
+				h(
+					'div',
+					{ key: 'visibility' },
+					h( 'h4', null, __( 'Visibility', 'now-open-seo' ) ),
+					flag( 'robots_index', __( 'Hide from search engines (noindex)', 'now-open-seo' ) ),
+					flag( 'robots_follow', __( 'Do not follow links (nofollow)', 'now-open-seo' ) ),
+					input( TextControl, 'unavailable_after', __( 'Remove from search results after', 'now-open-seo' ), '', { type: 'date' } ),
+					input( TextControl, 'canonical', __( 'Canonical URL', 'now-open-seo' ), seo?.canonical, { type: 'url', help: __( 'Only when another address is the original. This page then leaves the sitemap.', 'now-open-seo' ) } ),
+					h( 'h4', null, __( 'Breadcrumbs', 'now-open-seo' ) ),
+					input( TextControl, 'breadcrumb_title', __( 'Breadcrumb title', 'now-open-seo' ) ),
+					preview?.primaryTerms.length > 1 &&
+						input( SelectControl, 'primary_term', __( 'Primary category', 'now-open-seo' ), '', {
+							options: [ { value: '', label: __( 'Automatic', 'now-open-seo' ) }, ...preview.primaryTerms.map( ( term ) => ( { value: String( term.id ), label: term.name } ) ) ],
+						} )
+				),
+				h(
+					'div',
+					{ key: 'details' },
+					h( 'h4', null, __( 'What a search result may show', 'now-open-seo' ) ),
+					flag( 'robots_snippet', __( 'No text preview (nosnippet)', 'now-open-seo' ) ),
+					flag( 'robots_imageindex', __( 'Do not index images (noimageindex)', 'now-open-seo' ) ),
+					input( TextControl, 'max_snippet', __( 'Longest text preview (characters)', 'now-open-seo' ), __( 'No limit', 'now-open-seo' ), { type: 'number', min: 0, help: __( 'Also limits what Google shows in AI answers.', 'now-open-seo' ) } ),
+					input( SelectControl, 'max_image_preview', __( 'Image preview', 'now-open-seo' ), '', {
+						options: [
+							{ value: '', label: __( 'Default', 'now-open-seo' ) },
+							{ value: 'large', label: __( 'Large', 'now-open-seo' ) },
+							{ value: 'standard', label: __( 'Small', 'now-open-seo' ) },
+							{ value: 'none', label: __( 'None', 'now-open-seo' ) },
+						],
 					} ),
-				flag( 'robots_index', __( 'Hide from search engines (noindex)', 'now-open-seo' ) ),
-				flag( 'robots_follow', __( 'Do not follow links (nofollow)', 'now-open-seo' ) ),
-				flag( 'robots_snippet', __( 'No text preview (nosnippet)', 'now-open-seo' ) ),
-				flag( 'robots_imageindex', __( 'Do not index images (noimageindex)', 'now-open-seo' ) ),
-				input( TextControl, 'max_snippet', __( 'Longest text preview (characters)', 'now-open-seo' ), __( 'No limit', 'now-open-seo' ), { type: 'number', min: 0, help: __( 'Also limits what Google shows in AI answers.', 'now-open-seo' ) } ),
-				input( SelectControl, 'max_image_preview', __( 'Image preview', 'now-open-seo' ), '', {
-					options: [
-						{ value: '', label: __( 'Default', 'now-open-seo' ) },
-						{ value: 'large', label: __( 'Large', 'now-open-seo' ) },
-						{ value: 'standard', label: __( 'Small', 'now-open-seo' ) },
-						{ value: 'none', label: __( 'None', 'now-open-seo' ) },
-					],
-				} ),
-				input( TextControl, 'max_video_preview', __( 'Longest video preview (seconds)', 'now-open-seo' ), __( 'No limit', 'now-open-seo' ), { type: 'number', min: 0 } ),
-				input( TextControl, 'unavailable_after', __( 'Remove from search results after', 'now-open-seo' ), '', { type: 'date' } ),
-				type === 'post' &&
-					input( SelectControl, 'schema_type', __( 'Structured data type', 'now-open-seo' ), '', {
-						options: [ { value: '', label: __( 'Default for this content type', 'now-open-seo' ) }, ...config.schemaTypes.map( ( name ) => ( { value: name, label: name } ) ) ],
-						help: __( 'FAQPage reads the Details and Accordion blocks of the page. Google stopped showing FAQ results in May 2026; other services may still use it.', 'now-open-seo' ),
-					} ),
-				input( TextareaControl, 'custom_schema', __( 'Custom structured data (JSON-LD)', 'now-open-seo' ), '{ "@type": "Event", "name": "%%title%%" }', { __next40pxDefaultSize: undefined, rows: 6 } ),
+					input( TextControl, 'max_video_preview', __( 'Longest video preview (seconds)', 'now-open-seo' ), __( 'No limit', 'now-open-seo' ), { type: 'number', min: 0 } ),
+					h( 'h4', null, __( 'Structured data', 'now-open-seo' ) ),
+					type === 'post' &&
+						input( SelectControl, 'schema_type', __( 'Structured data type', 'now-open-seo' ), '', {
+							options: [ { value: '', label: __( 'Default for this content type', 'now-open-seo' ) }, ...config.schemaTypes.map( ( name ) => ( { value: name, label: name } ) ) ],
+							help: text( 'schema_type' ) === 'FAQPage' ? __( 'FAQPage reads the Details and Accordion blocks of the page. Google stopped showing FAQ results in May 2026; other services may still use it.', 'now-open-seo' ) : undefined,
+						} ),
+					input( TextareaControl, 'custom_schema', __( 'Custom structured data (JSON-LD)', 'now-open-seo' ), '{ "@type": "Event", "name": "%%title%%" }', { ...area, rows: 5 } )
+				),
 			],
 		};
 
@@ -157,10 +264,17 @@
 			Fragment,
 			null,
 			error && h( Notice, { status: 'error', isDismissible: false }, error ),
+			h(
+				'div',
+				{ className: 'now-open-seo-state' },
+				! preview && ! error && h( Spinner ),
+				/* translators: %d: score from 0 to 100. */
+				preview?.analysis && h( 'span', { className: 'now-open-seo-pill is-' + ( preview.analysis.score >= 80 ? 'good' : preview.analysis.score >= 50 ? 'warn' : 'bad' ) }, sprintf( __( 'Score: %d of 100', 'now-open-seo' ), preview.analysis.score ) ),
+				seo && ! seo.robots.index && h( 'span', { className: 'now-open-seo-pill is-warn' }, config.siteHidden ? __( 'The whole site is hidden from search', 'now-open-seo' ) : __( 'Hidden from search', 'now-open-seo' ) )
+			),
 			preview?.warnings.map( ( message ) => h( Notice, { key: message, status: 'warning', isDismissible: false }, message ) ),
-			! preview && ! error && h( Spinner ),
 			// Spread children keep their position, so inputs keep focus when a preview arrives.
-			h( TabPanel, { tabs: names }, ( tab ) => h( 'div', null, ...tabs[ tab.name ]() ) )
+			h( TabPanel, { tabs: names }, ( tab ) => h( 'div', { className: 'now-open-seo-split' }, ...tabs[ tab.name ]() ) )
 		);
 	}
 

@@ -9,6 +9,7 @@ use NowOpenSeo\Data\PageContext;
 use NowOpenSeo\Data\PrimaryTerm;
 use NowOpenSeo\Data\SeoMetaStore;
 use NowOpenSeo\Data\SeoReader;
+use NowOpenSeo\Domain\Analysis\ContentAnalyzer;
 use NowOpenSeo\Feature\PostAnalysis;
 use NowOpenSeo\Integration\AiSuggester;
 
@@ -89,7 +90,9 @@ final class EditorController {
 		$seo       = SeoReader::read( $is_term ? PageContext::for_term( $object ) : PageContext::for_post( $object ), $overrides, $draft );
 		$response  = array(
 			'seo'          => $seo->to_array(),
-			'warnings'     => AnalysisMessages::warnings( $seo->warnings ),
+			// The panel shows missing values and visibility in place.
+			'warnings'     => AnalysisMessages::warnings( array_values( array_intersect( $seo->warnings, array( 'canonical_invalid' ) ) ) ),
+			'lengths'      => array_column( ContentAnalyzer::lengths( $seo->title, $seo->description ), null, 'id' ),
 			'primaryTerms' => array(),
 			'analysis'     => null,
 		);

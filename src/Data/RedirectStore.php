@@ -37,7 +37,8 @@ final class RedirectStore {
 	}
 
 	/**
-	 * Create a rule, or replace the one with the same source and match type.
+	 * Create a rule, replace the one with the same source and match type, or
+	 * change the one whose ID the rule carries.
 	 * Full addresses of this site are accepted and stored as paths.
 	 *
 	 * @return ?string Error code, or null when saved.
@@ -55,13 +56,34 @@ final class RedirectStore {
 			return $error;
 		}
 		$source = $is_regex ? $source : RedirectRule::normalize_path( $source );
+		$hash   = $is_regex ? md5( $source ) : self::hash( $source );
 		$table  = Database::redirects();
-		$saved  = $wpdb->query(
+
+		if ( $rule->id > 0 && self::find( $rule->id ) ) {
+			// The edited rule replaces another one with the same source and keeps its own count.
+			$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE id <> %d AND source_hash = %s AND match_type = %s", $rule->id, $hash, $rule->match ) );
+			$saved = $wpdb->update(
+				$table,
+				array(
+					'source'      => $source,
+					'source_hash' => $hash,
+					'match_type'  => $rule->match,
+					'target'      => $target,
+					'status'      => $rule->status,
+					'enabled'     => (int) $rule->enabled,
+				),
+				array( 'id' => $rule->id )
+			);
+
+			return false === $saved ? 'database' : null;
+		}
+
+		$saved = $wpdb->query(
 			$wpdb->prepare(
 				"INSERT INTO {$table} ( source, source_hash, match_type, target, status, enabled, created_at ) VALUES ( %s, %s, %s, %s, %d, %d, %s )
 				ON DUPLICATE KEY UPDATE target = VALUES( target ), status = VALUES( status ), enabled = VALUES( enabled )",
 				$source,
-				$is_regex ? md5( $source ) : self::hash( $source ),
+				$hash,
 				$rule->match,
 				$target,
 				$rule->status,
@@ -122,6 +144,13 @@ final class RedirectStore {
 			'rows'  => $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE source LIKE %s OR target LIKE %s ORDER BY id DESC LIMIT %d OFFSET %d", $like, $like, $limit, $offset ) ),
 			'total' => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE source LIKE %s OR target LIKE %s", $like, $like ) ),
 		);
+	}
+
+	public static function find( int $id ): ?RedirectRule {
+		global $wpdb;
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . Database::redirects() . ' WHERE id = %d', $id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+
+		return $row ? self::rule( $row ) : null;
 	}
 
 	/**

@@ -18,6 +18,7 @@ use NowOpenSeo\Domain\Commerce\Variant;
 use NowOpenSeo\Domain\Crawl\AiCrawlerPolicy;
 use NowOpenSeo\Domain\Crawl\IndexNow;
 use NowOpenSeo\Domain\Crawl\PageMedia;
+use NowOpenSeo\Domain\Import\SettingsMap;
 use NowOpenSeo\Domain\Meta\PageFacts;
 use NowOpenSeo\Domain\Meta\SeoOverrides;
 use NowOpenSeo\Domain\Meta\SeoResolver;
@@ -210,6 +211,173 @@ $same( array( 'warn', 'good', null ), array( $checks( '', array( 400000, 10 ) )[
 $videos = static fn( string $html ): int => count( PageMedia::videos( $html, 'https://a.test/' ) );
 $url    = 'https://youtu.be/dQw4w9WgXcQ';
 $same( array( 1, 1, 1, 0, 0, 0 ), array( $videos( "a\n{$url}\nb" ), $videos( "<p class=\"x\">{$url}</p>" ), $videos( "[embed]{$url}[/embed]" ), $videos( "<p>See {$url} now</p>" ), $videos( "<code>{$url}</code>" ), $videos( "<a href=\"{$url}\">{$url}</a>" ) ), 'only standalone addresses are videos' );
+
+// Site-wide settings of other SEO plugins.
+$ours     = array(
+	'home_title'    => '%%sitename%% %%page%% %%sep%% %%tagline%%',
+	'pt_post_title' => '%%title%% %%page%% %%sep%% %%sitename%%',
+);
+$settings = static function ( string $source, array $options ) use ( $ours ): array {
+	$found = SettingsMap::convert( $source, $options, $ours );
+	ksort( $found );
+	return $found;
+};
+$sorted   = static function ( array $expected ): array {
+	ksort( $expected );
+	return $expected;
+};
+
+$same(
+	$sorted(
+		array(
+			'separator'                => '|',
+			'home_description'         => '%%tagline%% here',
+			'pt_page_title'            => '%%title%% only',
+			'pt_page_index'            => false,
+			'tax_category_description' => '%%term_description%%',
+			'archive_product_title'    => 'All %%title%%',
+			'author_index'             => false,
+			'search_title'             => '%%search%%',
+			'org_type'                 => 'Store',
+			'org_name'                 => 'Tea & Co',
+			'org_same_as'              => "https://facebook.com/tea\nhttps://a.test/one\nhttps://a.test/two",
+			'twitter_site'             => '@teaco',
+			'twitter_card'             => 'summary_large_image',
+			'pt_post_image'            => 'https://a.test/post.jpg',
+			'verify_google'            => '<meta name="google-site-verification" content="abcd1234" />',
+			'strip_category_base'      => true,
+		)
+	),
+	$settings(
+		'seopress',
+		array(
+			'seopress_titles_option_name'   => array(
+				'seopress_titles_sep'                     => '|',
+				'seopress_titles_home_site_title'         => '%%sitetitle%% %%sep%% %%tagline%%',
+				'seopress_titles_home_site_desc'          => '%%tagline%% here',
+				'seopress_titles_single_titles'           => array(
+					'post' => array( 'title' => '%%post_title%% %%sep%% %%sitetitle%%', 'description' => '' ),
+					'page' => array( 'title' => '%%post_title%% only', 'noindex' => '1' ),
+				),
+				'seopress_titles_tax_titles'              => array( 'category' => array( 'description' => '%%_category_description%%' ) ),
+				'seopress_titles_archive_titles'          => array( 'product' => array( 'title' => 'All %%archive_title%%' ) ),
+				'seopress_titles_archives_author_noindex' => '1',
+				'seopress_titles_archives_search_title'   => '%%search_keywords%%',
+			),
+			'seopress_social_option_name'   => array(
+				'seopress_social_knowledge_type'        => 'ClothingStore',
+				'seopress_social_knowledge_name'        => 'Tea &amp; Co',
+				'seopress_social_accounts_facebook'     => 'https://facebook.com/tea',
+				'seopress_social_accounts_twitter'      => 'teaco',
+				'seopress_social_accounts_extra'        => "https://a.test/one\r\nhttps://a.test/two",
+				'seopress_social_twitter_card_img_size' => 'large',
+				'seopress_social_facebook_img_cpt'      => array( 'post' => array( 'url' => 'https://a.test/post.jpg' ) ),
+			),
+			'seopress_advanced_option_name' => array(
+				'seopress_advanced_advanced_google'       => '<meta name="google-site-verification" content="abcd1234" />',
+				'seopress_advanced_advanced_category_url' => '1',
+			),
+		)
+	),
+	'SEOPress settings'
+);
+
+$same(
+	$sorted(
+		array(
+			'separator'             => '|',
+			'pt_page_title'         => '%%title%% only',
+			'pt_post_index'         => false,
+			'archive_product_title' => '%%post_type%% list',
+			'tax_post_tag_index'    => false,
+			'date_index'            => false,
+			'org_type'              => 'Organization',
+			'org_name'              => 'Tea',
+			'org_logo'              => 'https://a.test/logo.png',
+			'default_image'         => 'https://a.test/share.jpg',
+			'twitter_site'          => '@teaco',
+			'org_same_as'           => "https://facebook.com/tea\nhttps://a.test/other",
+			'verify_bing'           => 'bing1234',
+			'strip_category_base'   => true,
+		)
+	),
+	$settings(
+		'yoast',
+		array(
+			'wpseo_titles' => array(
+				'separator'               => 'sc-pipe',
+				'title-home-wpseo'        => '%%sitename%% %%sep%% %%sitedesc%%',
+				'title-post'              => '%%title%% %%sep%% %%sitename%%',
+				'title-page'              => '%%title%% only',
+				'noindex-post'            => true,
+				'noindex-page'            => false,
+				'title-ptarchive-product' => '%%pt_plural%% list',
+				'noindex-tax-post_tag'    => true,
+				'noindex-archive-wpseo'   => true,
+				'company_or_person'       => 'company',
+				'company_name'            => 'Tea',
+				'company_logo'            => 'https://a.test/logo.png',
+				'stripcategorybase'       => true,
+			),
+			'wpseo_social' => array(
+				'og_default_image'  => 'https://a.test/share.jpg',
+				'twitter_site'      => 'teaco',
+				'facebook_site'     => 'https://facebook.com/tea',
+				'other_social_urls' => array( 'https://a.test/other' ),
+			),
+			'wpseo'        => array( 'msverify' => 'bing1234', 'googleverify' => '' ),
+		)
+	),
+	'Yoast settings'
+);
+
+$same(
+	$sorted(
+		array(
+			'separator'             => '»',
+			'pt_page_title'         => '%%title%% only',
+			'pt_post_index'         => false,
+			'archive_product_title' => '%%title%% list',
+			'author_index'          => false,
+			'org_type'              => 'Restaurant',
+			'org_street'            => 'Road 1',
+			'org_country'           => 'TW',
+			'org_phone'             => '+886 2 1234',
+			'org_price_range'       => '$$',
+			'org_legal_name'        => 'Tea Ltd',
+			'twitter_card'          => 'summary',
+			'verify_pinterest'      => 'pin12345',
+			'strip_category_base'   => true,
+		)
+	),
+	$settings(
+		'rankmath',
+		array(
+			'rank-math-options-titles'  => array(
+				'title_separator'          => '&raquo;',
+				'pt_post_title'            => '%title% %sep% %sitename%',
+				'pt_post_custom_robots'    => 'on',
+				'pt_post_robots'           => array( 'noindex' ),
+				'pt_page_title'            => '%title% only',
+				'pt_page_custom_robots'    => 'off',
+				'pt_page_robots'           => array( 'noindex' ),
+				'pt_product_archive_title' => '%title% list',
+				'author_custom_robots'     => 'on',
+				'author_robots'            => array( 'noindex' ),
+				'date_archive_robots'      => array( 'index' ),
+				'knowledgegraph_type'      => 'company',
+				'local_business_type'      => 'FastFoodRestaurant',
+				'local_address'            => array( 'streetAddress' => 'Road 1', 'addressCountry' => 'TW' ),
+				'phone_numbers'            => array( array( 'type' => 'sales', 'number' => '+886 2 1234' ) ),
+				'price_range'              => '$$',
+				'additional_info'          => array( array( 'type' => 'legalName', 'value' => 'Tea Ltd' ) ),
+				'twitter_card_type'        => 'summary_card',
+			),
+			'rank-math-options-general' => array( 'pinterest_verify' => 'pin12345', 'strip_category_base' => 'on' ),
+		)
+	),
+	'Rank Math settings'
+);
 
 echo 0 === $failures ? "OK, {$count} checks\n" : "{$failures} of {$count} checks failed\n";
 exit( 0 === $failures ? 0 : 1 );

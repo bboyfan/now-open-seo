@@ -48,6 +48,7 @@ final class Actions {
 			'redirect_bulk'    => self::bulk_redirects(),
 			'redirects_export' => self::export_redirects(),
 			'redirects_import' => self::import_redirects(),
+			'log_clear'        => self::clear_log(),
 			'export'           => self::export(),
 			'import_file'      => self::import_file(),
 			'gsc_connect'      => self::connect_search_console(),
@@ -59,7 +60,12 @@ final class Actions {
 		$failed = is_wp_error( $result );
 		add_settings_error( self::HOOK, 'result', $failed ? $result->get_error_message() : $result, $failed ? 'error' : 'success' );
 		set_transient( 'settings_errors', get_settings_errors(), 30 );
-		wp_safe_redirect( add_query_arg( 'settings-updated', '1', wp_get_referer() ?: Menu::url() ) );
+		$back = wp_get_referer() ?: Menu::url();
+		if ( ! $failed ) {
+			// The form was prefilled for one redirect; it is saved now.
+			$back = remove_query_arg( array( 'edit', 'source' ), $back );
+		}
+		wp_safe_redirect( add_query_arg( 'settings-updated', '1', $back ) );
 		exit;
 	}
 
@@ -79,7 +85,8 @@ final class Actions {
 		$source = Sanitize::line( wp_unslash( $_POST['source'] ?? '' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		$target = Sanitize::line( wp_unslash( $_POST['target'] ?? '' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		$match  = sanitize_key( $_POST['match'] ?? 'exact' );
-		$error = RedirectStore::save( new RedirectRule( $source, $target, absint( $_POST['status'] ?? 301 ), $match ) );
+		$id     = absint( $_POST['id'] ?? 0 );
+		$error  = RedirectStore::save( new RedirectRule( $source, $target, absint( $_POST['status'] ?? 301 ), $match, $id, RedirectStore::find( $id )->enabled ?? true ) );
 		if ( null !== $error ) {
 			return new \WP_Error( $error, self::redirect_error( $error ) );
 		}
@@ -89,8 +96,14 @@ final class Actions {
 	}
 
 	private static function bulk_redirects(): string|\WP_Error {
-		$ids = array_map( 'absint', (array) ( $_POST['ids'] ?? array() ) );
-		switch ( sanitize_key( $_POST['bulk'] ?? '' ) ) {
+		$ids  = array_map( 'absint', (array) ( $_POST['ids'] ?? array() ) );
+		$bulk = sanitize_key( $_POST['bulk'] ?? '' );
+		if ( isset( $_POST['row'] ) ) {
+			// A button in one row, such as "delete:12".
+			list( $bulk, $id ) = array_pad( explode( ':', sanitize_text_field( wp_unslash( $_POST['row'] ) ), 2 ), 2, 0 );
+			$ids               = array( absint( $id ) );
+		}
+		switch ( $bulk ) {
 			case 'delete':
 				RedirectStore::delete( $ids );
 				break;
@@ -105,6 +118,12 @@ final class Actions {
 		}
 
 		return __( 'Redirects updated.', 'now-open-seo' );
+	}
+
+	private static function clear_log(): string {
+		NotFoundStore::clear();
+
+		return __( 'The log is empty.', 'now-open-seo' );
 	}
 
 	private static function export_redirects(): never {

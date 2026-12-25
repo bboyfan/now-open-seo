@@ -22,6 +22,13 @@ interface Source {
 	public function has_data(): bool;
 
 	/**
+	 * The site-wide settings, as stored.
+	 *
+	 * @return array<string,mixed> Keyed by option name; options that do not exist are left out.
+	 */
+	public function options(): array;
+
+	/**
 	 * The next posts that have data, in ID order.
 	 *
 	 * @return array<int,array<string,mixed>> Meta values keyed by key, keyed by post ID.

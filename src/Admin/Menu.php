@@ -24,12 +24,31 @@ final class Menu {
 		return add_query_arg( array( 'page' => self::SLUG . ( '' === $page ? '' : '-' . $page ) ) + $args, admin_url( 'admin.php' ) );
 	}
 
+	/**
+	 * @return array<string,string> Labels keyed by page.
+	 */
+	public static function pages(): array {
+		return array(
+			''          => __( 'Overview', 'now-open-seo' ),
+			'content'   => __( 'Content', 'now-open-seo' ),
+			'redirects' => __( 'Redirects', 'now-open-seo' ),
+			'settings'  => __( 'Settings', 'now-open-seo' ),
+			'tools'     => __( 'Tools', 'now-open-seo' ),
+		);
+	}
+
 	public static function add_pages(): void {
 		add_menu_page( 'NOW Open SEO', 'Open SEO', 'manage_options', self::SLUG, array( OverviewPage::class, 'render' ), 'dashicons-search', 81 );
-		add_submenu_page( self::SLUG, __( 'Overview', 'now-open-seo' ), __( 'Overview', 'now-open-seo' ), 'manage_options', self::SLUG, array( OverviewPage::class, 'render' ) );
-		add_submenu_page( self::SLUG, __( 'SEO settings', 'now-open-seo' ), __( 'Settings', 'now-open-seo' ), 'manage_options', self::SLUG . '-settings', array( SettingsPage::class, 'render' ) );
-		add_submenu_page( self::SLUG, __( 'Redirects', 'now-open-seo' ), __( 'Redirects', 'now-open-seo' ), 'manage_options', self::SLUG . '-redirects', array( RedirectsPage::class, 'render' ) );
-		add_submenu_page( self::SLUG, __( 'SEO tools', 'now-open-seo' ), __( 'Tools', 'now-open-seo' ), 'manage_options', self::SLUG . '-tools', array( ToolsPage::class, 'render' ) );
+		$screens = array(
+			''          => OverviewPage::class,
+			'content'   => ContentPage::class,
+			'redirects' => RedirectsPage::class,
+			'settings'  => SettingsPage::class,
+			'tools'     => ToolsPage::class,
+		);
+		foreach ( self::pages() as $page => $label ) {
+			add_submenu_page( self::SLUG, $label . ' ‹ NOW Open SEO', $label, 'manage_options', self::SLUG . ( '' === $page ? '' : '-' . $page ), array( $screens[ $page ], 'render' ) );
+		}
 	}
 
 	public static function assets( string $hook ): void {
@@ -37,8 +56,8 @@ final class Menu {
 			return;
 		}
 		wp_enqueue_media();
-		wp_enqueue_style( 'now-open-seo-admin', plugins_url( 'assets/admin.css', NOW_OPEN_SEO_FILE ), array(), NOW_OPEN_SEO_VERSION );
-		wp_enqueue_script( 'now-open-seo-admin', plugins_url( 'assets/pages.js', NOW_OPEN_SEO_FILE ), array( 'wp-api-fetch', 'wp-i18n' ), NOW_OPEN_SEO_VERSION, true );
+		wp_enqueue_style( 'now-open-seo-admin', plugins_url( 'assets/admin.css', NOW_OPEN_SEO_FILE ), array( 'wp-components' ), NOW_OPEN_SEO_VERSION );
+		wp_enqueue_script( 'now-open-seo-admin', plugins_url( 'assets/pages.js', NOW_OPEN_SEO_FILE ), array( 'wp-api-fetch', 'wp-i18n', 'wp-url' ), NOW_OPEN_SEO_VERSION, true );
 		wp_set_script_translations( 'now-open-seo-admin', 'now-open-seo', dirname( NOW_OPEN_SEO_FILE ) . '/languages' );
 	}
 

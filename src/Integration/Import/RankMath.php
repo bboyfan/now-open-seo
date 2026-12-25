@@ -27,7 +27,11 @@ final class RankMath implements Source {
 	}
 
 	public function has_data(): bool {
-		return StoredMeta::has_meta( FieldMap::keys( 'rankmath' ) ) || array() !== $this->redirects();
+		return array() !== $this->options() || StoredMeta::has_meta( FieldMap::keys( 'rankmath' ) ) || array() !== $this->redirects();
+	}
+
+	public function options(): array {
+		return StoredMeta::options( array( 'rank-math-options-titles', 'rank-math-options-general' ) );
 	}
 
 	public function posts( int $after_id, int $limit ): array {

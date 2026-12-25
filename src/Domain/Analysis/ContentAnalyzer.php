@@ -30,8 +30,7 @@ final class ContentAnalyzer {
 		$text   = Text::plain( $html );
 		$words  = Text::word_count( $text );
 		$checks = array(
-			self::range( 'title_length', Text::width( $seo->title ), self::TITLE_WIDTH ),
-			self::range( 'description_length', Text::width( $seo->description ), self::DESCRIPTION_WIDTH ),
+			...self::lengths( $seo->title, $seo->description ),
 			self::check( 'content_length', $words >= 300 ? 'good' : ( $words >= 120 ? 'warn' : 'bad' ), $words ),
 			self::check( 'indexable', $seo->robots['index'] ? 'good' : 'bad' ),
 			self::check( 'social_image', null === $seo->og['image'] ? 'warn' : 'good' ),
@@ -68,6 +67,18 @@ final class ContentAnalyzer {
 		return array(
 			'score'  => (int) round( $points / count( $checks ) * 100 ),
 			'checks' => $checks,
+		);
+	}
+
+	/**
+	 * Width of a title and a description against what search results show.
+	 *
+	 * @return array<int,array{id:string,status:string,values:array<int,int|string>}>
+	 */
+	public static function lengths( string $title, string $description ): array {
+		return array(
+			self::range( 'title_length', Text::width( $title ), self::TITLE_WIDTH ),
+			self::range( 'description_length', Text::width( $description ), self::DESCRIPTION_WIDTH ),
 		);
 	}
 

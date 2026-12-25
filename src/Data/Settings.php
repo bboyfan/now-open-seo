@@ -73,6 +73,7 @@ final class Settings {
 		'verify_baidu'            => '',
 		'verify_naver'            => '',
 		'verify_pinterest'        => '',
+		'verify_facebook'         => '',
 		'return_policy_url'       => '',
 		'feed_google'             => false,
 		'feed_meta'               => false,

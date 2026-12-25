@@ -28,15 +28,6 @@ final class TemplateVariables {
 	}
 
 	/**
-	 * Variable names for the help text in the admin.
-	 *
-	 * @return string[]
-	 */
-	public static function names(): array {
-		return array_keys( self::values( new PageContext( 'other' ), null ) );
-	}
-
-	/**
 	 * @param ?array{title?:string,excerpt?:string,content?:string} $draft Unsaved editor values.
 	 * @return array<string,string|callable>
 	 */

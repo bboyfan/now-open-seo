@@ -114,6 +114,7 @@ final class Commands {
 			'posts'     => 0,
 			'terms'     => 0,
 			'redirects' => 0,
+			'settings'  => 0,
 			'skipped'   => 0,
 		);
 		$cursor = 0;
@@ -127,8 +128,8 @@ final class Commands {
 			\WP_CLI::log( sprintf( __( 'Posts imported: %1$d (up to ID %2$d)', 'now-open-seo' ), $totals['posts'], $cursor ) );
 		} while ( ! $batch['done'] );
 
-		/* translators: 1: posts, 2: terms, 3: redirects, 4: skipped redirects. */
-		\WP_CLI::success( sprintf( __( 'Imported posts: %1$d, terms: %2$d, redirects: %3$d. Skipped: %4$d.', 'now-open-seo' ), $totals['posts'], $totals['terms'], $totals['redirects'], $totals['skipped'] ) );
+		/* translators: 1: posts, 2: terms, 3: redirects, 4: settings, 5: skipped redirects. */
+		\WP_CLI::success( sprintf( __( 'Imported posts: %1$d, terms: %2$d, redirects: %3$d, settings: %4$d. Skipped: %5$d.', 'now-open-seo' ), $totals['posts'], $totals['terms'], $totals['redirects'], $totals['settings'], $totals['skipped'] ) );
 	}
 
 	/**

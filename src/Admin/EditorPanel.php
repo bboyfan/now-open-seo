@@ -33,7 +33,7 @@ final class EditorPanel {
 		if ( ! $screen || 'post' !== $screen->base || ! isset( ContentTypes::post_types()[ $screen->post_type ] ) ) {
 			return;
 		}
-		self::enqueue_panel();
+		self::enqueue();
 		wp_enqueue_script( 'now-open-seo-block-editor', plugins_url( 'assets/block-editor.js', NOW_OPEN_SEO_FILE ), array( 'now-open-seo-panel', 'wp-plugins', 'wp-editor', 'wp-data' ), NOW_OPEN_SEO_VERSION, true );
 		wp_set_script_translations( 'now-open-seo-block-editor', 'now-open-seo', dirname( NOW_OPEN_SEO_FILE ) . '/languages' );
 	}
@@ -93,7 +93,7 @@ final class EditorPanel {
 	}
 
 	private static function mount( string $type, int $id ): void {
-		self::enqueue_panel();
+		self::enqueue();
 		wp_nonce_field( self::nonce_action( $type, $id ), self::NONCE, false );
 		$values = wp_json_encode( (object) SeoMetaStore::get( $type, $id )->to_array() );
 		printf(
@@ -110,7 +110,7 @@ final class EditorPanel {
 		return "now_open_seo_{$type}_{$id}";
 	}
 
-	private static function enqueue_panel(): void {
+	public static function enqueue(): void {
 		wp_enqueue_media();
 		wp_enqueue_style( 'now-open-seo-admin', plugins_url( 'assets/admin.css', NOW_OPEN_SEO_FILE ), array( 'wp-components' ), NOW_OPEN_SEO_VERSION );
 		wp_enqueue_script( 'now-open-seo-panel', plugins_url( 'assets/seo-panel.js', NOW_OPEN_SEO_FILE ), array( 'wp-element', 'wp-components', 'wp-api-fetch', 'wp-i18n' ), NOW_OPEN_SEO_VERSION, true );
@@ -121,6 +121,10 @@ final class EditorPanel {
 				array(
 					'ai'          => AiSuggester::is_available(),
 					'schemaTypes' => SeoMetaStore::SCHEMA_TYPES,
+					'siteName'    => html_entity_decode( get_bloginfo( 'name' ), ENT_QUOTES, 'UTF-8' ),
+					'siteHidden'  => ! get_option( 'blog_public' ),
+					'siteIcon'    => get_site_icon_url( 64 ),
+					'variables'   => TemplateField::variables( 'pt' ) + TemplateField::variables( 'pt', true ),
 				)
 			) . ';',
 			'before'

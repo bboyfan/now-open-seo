@@ -26,6 +26,12 @@ PageContext        which page is this
 
 Head tags, structured data, sitemaps rules, the editor preview, REST, WP-CLI and AI abilities all read `ResolvedSeo`. The editor preview sends unsaved values through the same path, so there is no second implementation in JavaScript.
 
+## Admin screens
+
+`Admin\Menu` lists the screens and `Admin\Screen` prints their shared header, cards and boxes. Forms post to `Admin\Actions`. The overview, the content list and the template examples read `Rest\AuditController`, which uses `Feature\ContentAudit` and `Feature\TemplatePreview`. `assets/seo-panel.js` is the one SEO form; the block editor, classic editor, term screens and content list all show it.
+
+Repeated titles are found in the browser, because only the finished list knows all pages.
+
 ## Rules worth knowing
 
 - **Robots flags only restrict.** A page can add `noindex`; it cannot undo a site-wide or content type rule. Only `false` is stored, so the existence of a `_now_open_seo_robots_index` row means "hidden". Sitemap queries rely on this.
@@ -66,7 +72,7 @@ Deleting the plugin removes all of it.
 
 - **A manual field:** add it to `SeoOverrides`, sanitize it in `SeoMetaStore::clean()` if it is not plain text, show it in `assets/seo-panel.js`.
 - **A setting:** add the default in `Data\Settings` and the label in `Admin\SettingsPage`.
-- **An import source:** implement `Integration\Import\Source`, map its keys in `Domain\Import\FieldMap` and its variables in `VariableMap`.
+- **An import source:** implement `Integration\Import\Source`, map its keys in `Domain\Import\FieldMap` its variables in `VariableMap` and its site-wide settings in `SettingsMap`.
 - **Another shop or content plugin:** add an `Integration` module that uses the filters in the README.
 
 ## Translations

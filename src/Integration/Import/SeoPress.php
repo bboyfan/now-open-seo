@@ -28,7 +28,11 @@ final class SeoPress implements Source {
 
 	public function has_data(): bool {
 		// Redirects are posts, so their meta key stands for them.
-		return StoredMeta::has_meta( array_merge( FieldMap::keys( 'seopress' ), array( '_seopress_redirections_enabled' ) ) );
+		return array() !== $this->options() || StoredMeta::has_meta( array_merge( FieldMap::keys( 'seopress' ), array( '_seopress_redirections_enabled' ) ) );
+	}
+
+	public function options(): array {
+		return StoredMeta::options( array( 'seopress_titles_option_name', 'seopress_social_option_name', 'seopress_advanced_option_name' ) );
 	}
 
 	public function posts( int $after_id, int $limit ): array {

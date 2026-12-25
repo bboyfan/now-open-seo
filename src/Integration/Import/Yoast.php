@@ -27,7 +27,11 @@ final class Yoast implements Source {
 	}
 
 	public function has_data(): bool {
-		return StoredMeta::has_meta( FieldMap::keys( 'yoast' ) ) || array() !== $this->terms() || array() !== $this->redirects();
+		return array() !== $this->options() || StoredMeta::has_meta( FieldMap::keys( 'yoast' ) ) || array() !== $this->terms() || array() !== $this->redirects();
+	}
+
+	public function options(): array {
+		return StoredMeta::options( array( 'wpseo_titles', 'wpseo_social', 'wpseo' ) );
 	}
 
 	public function posts( int $after_id, int $limit ): array {

@@ -156,6 +156,11 @@ final class SeoReader {
 			}
 		}
 
+		if ( $context->term ) {
+			// WooCommerce and others keep a term's picture in this field.
+			$image = wp_get_attachment_image_url( (int) get_term_meta( $context->term->term_id, 'thumbnail_id', true ), 'full' ) ?: self::newest_image( $context->term );
+		}
+
 		/**
 		 * Filters the page's own share image, used before the site default.
 		 *
@@ -163,5 +168,28 @@ final class SeoReader {
 		 * @param PageContext $context Page being described.
 		 */
 		return apply_filters( 'now_open_seo_page_image', $image, $context );
+	}
+
+	/**
+	 * Picture of the newest item in a term.
+	 */
+	private static function newest_image( \WP_Term $term ): ?string {
+		$newest = get_posts(
+			array(
+				'post_type'    => get_taxonomy( $term->taxonomy )->object_type,
+				'numberposts'  => 1,
+				'has_password' => false,
+				'fields'       => 'ids',
+				'meta_key'     => '_thumbnail_id', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- One row for one page.
+				'tax_query'    => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
+					array(
+						'taxonomy' => $term->taxonomy,
+						'terms'    => $term->term_id,
+					),
+				),
+			)
+		);
+
+		return $newest ? ( get_the_post_thumbnail_url( $newest[0], 'full' ) ?: null ) : null;
 	}
 }

@@ -8,8 +8,8 @@ namespace NowOpenSeo\Admin;
 use NowOpenSeo\Data\ContentTypes;
 use NowOpenSeo\Data\SeoMetaStore;
 use NowOpenSeo\Data\Settings;
-use NowOpenSeo\Data\TemplateVariables;
 use NowOpenSeo\Domain\Schema\OpeningHours;
+use NowOpenSeo\Feature\TemplatePreview;
 use NowOpenSeo\Integration\McpServer;
 use NowOpenSeo\Integration\WooCommerce\Feeds;
 
@@ -26,50 +26,78 @@ final class SettingsPage {
 		$current = isset( $_GET['tab'] ) ? sanitize_key( $_GET['tab'] ) : 'general'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only selects a tab.
 		$current = isset( $tabs[ $current ] ) ? $current : 'general';
 
-		echo '<div class="wrap"><h1>' . esc_html__( 'SEO settings', 'now-open-seo' ) . '</h1>';
-		// Core prints saved notices only on its own settings screens.
-		settings_errors();
-		echo '<nav class="nav-tab-wrapper">';
+		Screen::open( 'settings', __( 'Settings', 'now-open-seo' ) );
+		echo '<div class="now-open-seo-settings"><nav aria-label="' . esc_attr__( 'Settings sections', 'now-open-seo' ) . '">';
 		foreach ( $tabs as $id => $tab ) {
-			printf( '<a class="nav-tab %s" href="%s"%s>%s</a>', $id === $current ? 'nav-tab-active' : '', esc_url( Menu::url( 'settings', array( 'tab' => $id ) ) ), $id === $current ? ' aria-current="page"' : '', esc_html( $tab['title'] ) );
+			printf( '<a href="%s"%s><span class="dashicons dashicons-%s" aria-hidden="true"></span>%s</a>', esc_url( Menu::url( 'settings', array( 'tab' => $id ) ) ), $id === $current ? ' aria-current="page"' : '', esc_attr( $tab['icon'] ), esc_html( $tab['title'] ) );
 		}
-		echo '</nav><form method="post" action="options.php">';
+		echo '</nav><form method="post" action="options.php" data-now-open-seo-settings>';
 		settings_fields( 'now_open_seo' );
-		foreach ( $tabs[ $current ]['groups'] as $group ) {
-			if ( isset( $group['title'] ) ) {
-				echo '<h2>' . esc_html( $group['title'] ) . '</h2>';
-			}
-			if ( isset( $group['help'] ) ) {
-				echo '<p class="now-open-seo-help">' . wp_kses( $group['help'], array( 'code' => array(), 'a' => array( 'href' => array() ) ) ) . '</p>';
-			}
-			echo '<table class="form-table" role="presentation">';
-			foreach ( $group['fields'] as $id => $field ) {
-				self::field( $id, $field );
-			}
-			echo '</table>';
+		if ( isset( $tabs[ $current ]['help'] ) ) {
+			Screen::help( $tabs[ $current ]['help'] );
 		}
-		submit_button();
-		echo '</form></div>';
+		foreach ( $tabs[ $current ]['groups'] as $group ) {
+			self::group( $group );
+		}
+		echo '<div class="now-open-seo-savebar"><span role="status" data-changed="' . esc_attr__( 'You have unsaved changes.', 'now-open-seo' ) . '"></span>';
+		submit_button( '', 'primary', 'submit', false );
+		echo '</div></form></div>';
+		Screen::close();
 	}
 
 	/**
-	 * @param array{0:string,1?:string,2?:string,3?:array<string,string>} $field Label, input type, help and choices.
+	 * @param array{title?:string,help?:string,when?:string,example?:string,index?:string,fields:array<string,array<int|string,mixed>>} $group
+	 *        A group with an example folds; its summary shows the example title and whether search engines list it.
+	 */
+	private static function group( array $group ): void {
+		$when = isset( $group['when'] ) ? 'data-when="' . esc_attr( $group['when'] ) . '"' : '';
+		if ( isset( $group['example'] ) ) {
+			$listed = Settings::enabled( $group['index'] );
+			printf(
+				'<details class="now-open-seo-box"><summary><strong>%s</strong><span class="now-open-seo-fold-example">%s</span><span class="now-open-seo-pill is-%s">%s</span></summary>',
+				esc_html( $group['title'] ),
+				esc_html( TemplatePreview::render( $group['example'], Settings::text( $group['example'] ) ) ?? __( 'No content yet', 'now-open-seo' ) ),
+				$listed ? 'good' : 'off',
+				$listed ? esc_html__( 'In search', 'now-open-seo' ) : esc_html__( 'Hidden from search', 'now-open-seo' )
+			);
+		} else {
+			Screen::open_card( $group['title'] ?? '', $group['help'] ?? '', $when );
+		}
+		foreach ( $group['fields'] as $id => $field ) {
+			self::field( $id, $field );
+		}
+		echo isset( $group['example'] ) ? '</details>' : '</section>';
+	}
+
+	/**
+	 * @param array{0:string,1?:string,2?:string,3?:array<string,string>,when?:string,short?:bool} $field Label, input type, help,
+	 *        choices, the setting (or setting=values) that makes the field useful, and whether values are short.
 	 */
 	private static function field( string $id, array $field ): void {
 		list( $label, $type, $help, $choices ) = $field + array( '', 'text', '', array() );
 		$name  = Settings::OPTION . '[' . $id . ']';
 		$value = Settings::text( $id );
 
-		echo '<tr><th scope="row">';
-		echo 'checkbox' === $type ? esc_html( $label ) : '<label for="' . esc_attr( $id ) . '">' . esc_html( $label ) . '</label>';
-		echo '</th><td>';
+		printf( '<div class="now-open-seo-field%s"%s>', isset( $field['short'] ) ? ' is-short' : '', isset( $field['when'] ) ? ' data-when="' . esc_attr( $field['when'] ) . '"' : '' );
+		if ( 'checkbox' === $type ) {
+			printf(
+				'<input type="hidden" name="%1$s" value="0" /><label class="now-open-seo-switch"><input type="checkbox" role="switch" name="%1$s" value="1" %2$s /><span><strong>%3$s</strong><small>%4$s</small></span></label></div>',
+				esc_attr( $name ),
+				checked( Settings::enabled( $id ), true, false ),
+				esc_html( $label ),
+				esc_html( $help )
+			);
+			return;
+		}
+
+		echo '<label for="' . esc_attr( $id ) . '">' . esc_html( $label ) . '</label><div>';
 		switch ( $type ) {
-			case 'checkbox':
-				printf( '<input type="hidden" name="%1$s" value="0" /><label><input type="checkbox" name="%1$s" value="1" %2$s /> %3$s</label>', esc_attr( $name ), checked( Settings::enabled( $id ), true, false ), esc_html( $help ) );
-				$help = '';
+			case 'template':
+			case 'template_long':
+				TemplateField::render( $id, $name, $value, 'template_long' === $type );
 				break;
 			case 'textarea':
-				printf( '<textarea class="large-text" rows="4" id="%s" name="%s">%s</textarea>', esc_attr( $id ), esc_attr( $name ), esc_textarea( $value ) );
+				printf( '<textarea rows="4" id="%s" name="%s">%s</textarea>', esc_attr( $id ), esc_attr( $name ), esc_textarea( $value ) );
 				break;
 			case 'select':
 				printf( '<select id="%s" name="%s">', esc_attr( $id ), esc_attr( $name ) );
@@ -78,45 +106,68 @@ final class SettingsPage {
 				}
 				echo '</select>';
 				break;
+			case 'separator':
+				printf( '<div class="now-open-seo-separator"><input type="text" id="%s" name="%s" value="%s" maxlength="5" />', esc_attr( $id ), esc_attr( $name ), esc_attr( $value ) );
+				foreach ( array( '–', '|', '·', '•', '›', '-' ) as $sign ) {
+					printf( '<button type="button" class="button" data-value="%1$s">%1$s</button>', esc_html( $sign ) );
+				}
+				echo '</div>';
+				break;
 			case 'image':
-				printf( '<input class="regular-text" type="url" id="%1$s" name="%2$s" value="%3$s" /> <button type="button" class="button" data-now-open-seo-media="%1$s">%4$s</button>', esc_attr( $id ), esc_attr( $name ), esc_attr( $value ), esc_html__( 'Choose image', 'now-open-seo' ) );
+				printf(
+					'<div class="now-open-seo-picker"><img src="%3$s" alt="" %4$s /><input type="url" id="%1$s" name="%2$s" value="%3$s" /><button type="button" class="button" data-now-open-seo-media="%1$s">%5$s</button> <button type="button" class="button-link button-link-delete" data-now-open-seo-remove="%1$s" %4$s>%6$s</button></div>',
+					esc_attr( $id ),
+					esc_attr( $name ),
+					esc_url( $value ),
+					'' === $value ? 'hidden' : '',
+					esc_html__( 'Choose image', 'now-open-seo' ),
+					esc_html__( 'Remove', 'now-open-seo' )
+				);
 				break;
 			default:
-				printf( '<input class="%s" type="%s" id="%s" name="%s" value="%s" />', 'number' === $type ? 'small-text' : 'large-text', esc_attr( $type ), esc_attr( $id ), esc_attr( $name ), esc_attr( $value ) );
+				printf( '<input type="%s" id="%s" name="%s" value="%s" />', esc_attr( $type ), esc_attr( $id ), esc_attr( $name ), esc_attr( $value ) );
 		}
 		if ( '' !== $help ) {
 			echo '<p class="description">' . esc_html( $help ) . '</p>';
 		}
-		echo '</td></tr>';
+		echo '</div></div>';
 	}
 
 	/**
-	 * @return array<string,array{title:string,groups:array<int,array{title?:string,help?:string,fields:array<string,array<int,mixed>>}>}>
+	 * @return array<string,array{title:string,icon:string,help?:string,groups:array<int,array<string,mixed>>}>
 	 */
 	private static function tabs(): array {
-		$variables = array_map( static fn( string $name ): string => '<code>%%' . $name . ( str_ends_with( $name, ':' ) ? 'name' : '' ) . '%%</code>', array_merge( array( 'sep' ), TemplateVariables::names() ) );
-
 		$tabs = array(
 			'general'      => array(
 				'title'  => __( 'General', 'now-open-seo' ),
+				'icon'   => 'admin-home',
 				'groups' => array(
 					array(
-						/* translators: %s: list of template variables. */
-						'help'   => sprintf( __( 'Titles and descriptions can use: %s', 'now-open-seo' ), implode( ' ', $variables ) ),
+						'title'  => __( 'Home page', 'now-open-seo' ),
 						'fields' => array(
-							'separator'        => array( __( 'Separator', 'now-open-seo' ) ),
-							'home_title'       => array( __( 'Home page title', 'now-open-seo' ) ),
-							'home_description' => array( __( 'Home page description', 'now-open-seo' ), 'textarea' ),
+							'home_title'       => array( __( 'Title', 'now-open-seo' ), 'template' ),
+							'home_description' => array( __( 'Description', 'now-open-seo' ), 'template_long' ),
+						),
+					),
+					array(
+						'title'  => __( 'All titles', 'now-open-seo' ),
+						'fields' => array(
+							'separator' => array( __( 'Separator', 'now-open-seo' ), 'separator', __( 'Stands between the page title and the site title.', 'now-open-seo' ) ),
 						),
 					),
 				),
 			),
 			'content'      => array(
 				'title'  => __( 'Content types', 'now-open-seo' ),
+				'icon'   => 'admin-page',
+				'help'   => esc_html__( 'How titles and descriptions are built when a page has none of its own. The examples use your newest content.', 'now-open-seo' )
+					/* translators: 1 and 2: template variables. */
+					. ' ' . sprintf( esc_html__( 'Custom fields and taxonomies work too: %1$s and %2$s.', 'now-open-seo' ), '<code>%%meta:field%%</code>', '<code>%%tax:taxonomy%%</code>' ),
 				'groups' => self::content_groups(),
 			),
 			'social'       => array(
 				'title'  => __( 'Social', 'now-open-seo' ),
+				'icon'   => 'share',
 				'groups' => array(
 					array(
 						'fields' => array(
@@ -130,28 +181,31 @@ final class SettingsPage {
 									'summary_large_image' => __( 'Large image', 'now-open-seo' ),
 									'summary'             => __( 'Small image', 'now-open-seo' ),
 								),
+								'when' => 'social_enabled',
 							),
-							'twitter_site'    => array( __( 'X account', 'now-open-seo' ), 'text', __( 'For example @example', 'now-open-seo' ) ),
-							'facebook_app_id' => array( __( 'Facebook app ID', 'now-open-seo' ) ),
+							'twitter_site'    => array( __( 'X account', 'now-open-seo' ), 'text', __( 'For example @example', 'now-open-seo' ), 'when' => 'social_enabled' ),
+							'facebook_app_id' => array( __( 'Facebook app ID', 'now-open-seo' ), 'when' => 'social_enabled' ),
 						),
 					),
 				),
 			),
 			'organization' => array(
-				'title'  => __( 'Structured data', 'now-open-seo' ),
+				'title'  => __( 'Your business', 'now-open-seo' ),
+				'icon'   => 'store',
 				'groups' => self::organization_groups(),
 			),
 			'crawling'     => array(
 				'title'  => __( 'Sitemaps and crawlers', 'now-open-seo' ),
+				'icon'   => 'networking',
 				'groups' => array(
 					array(
 						'title'  => __( 'Sitemaps', 'now-open-seo' ),
 						'fields' => array(
 							'sitemap_enabled' => array( __( 'XML sitemap', 'now-open-seo' ), 'checkbox', __( 'List indexable content in /wp-sitemap.xml', 'now-open-seo' ) ),
-							'sitemap_authors' => array( __( 'Authors', 'now-open-seo' ), 'checkbox', __( 'Include author archives', 'now-open-seo' ) ),
-							'sitemap_media'   => array( __( 'Images and videos', 'now-open-seo' ), 'checkbox', __( 'List the images and videos of each page. YouTube, Vimeo and uploaded videos are recognized.', 'now-open-seo' ) ),
+							'sitemap_authors' => array( __( 'Authors', 'now-open-seo' ), 'checkbox', __( 'Include author archives', 'now-open-seo' ), 'when' => 'sitemap_enabled' ),
+							'sitemap_media'   => array( __( 'Images and videos', 'now-open-seo' ), 'checkbox', __( 'List the images and videos of each page. YouTube, Vimeo and uploaded videos are recognized.', 'now-open-seo' ), 'when' => 'sitemap_enabled' ),
 							'news_enabled'    => array( __( 'News sitemap', 'now-open-seo' ), 'checkbox', __( 'Serve posts of the last two days at /news-sitemap.xml for Google News', 'now-open-seo' ) ),
-							'news_name'       => array( __( 'Publication name', 'now-open-seo' ), 'text', __( 'Leave empty to use the site title.', 'now-open-seo' ) ),
+							'news_name'       => array( __( 'Publication name', 'now-open-seo' ), 'text', __( 'Leave empty to use the site title.', 'now-open-seo' ), 'when' => 'news_enabled' ),
 						),
 					),
 					array(
@@ -160,7 +214,7 @@ final class SettingsPage {
 							'ai_search'    => array( __( 'AI search', 'now-open-seo' ), 'checkbox', __( 'Let AI assistants read and cite this site', 'now-open-seo' ) ),
 							'ai_training'  => array( __( 'AI training', 'now-open-seo' ), 'checkbox', __( 'Let AI companies use this site to train models', 'now-open-seo' ) ),
 							'llms_enabled' => array( __( 'llms.txt', 'now-open-seo' ), 'checkbox', __( 'Serve a content index for AI assistants at /llms.txt. Google Search does not use this file.', 'now-open-seo' ) ),
-							'llms_intro'   => array( __( 'llms.txt introduction', 'now-open-seo' ), 'textarea' ),
+							'llms_intro'   => array( __( 'llms.txt introduction', 'now-open-seo' ), 'textarea', 'when' => 'llms_enabled' ),
 						),
 					),
 					array(
@@ -179,6 +233,7 @@ final class SettingsPage {
 			),
 			'redirects'    => array(
 				'title'  => __( 'Redirects', 'now-open-seo' ),
+				'icon'   => 'randomize',
 				'groups' => array(
 					array(
 						'title'  => __( 'Addresses', 'now-open-seo' ),
@@ -193,13 +248,14 @@ final class SettingsPage {
 						'title'  => __( 'Missing pages (404)', 'now-open-seo' ),
 						'fields' => array(
 							'log_404'      => array( __( '404 log', 'now-open-seo' ), 'checkbox', __( 'Count requests for missing pages. No visitor data is stored.', 'now-open-seo' ) ),
-							'log_404_days' => array( __( 'Keep log entries for (days)', 'now-open-seo' ), 'number' ),
+							'log_404_days' => array( __( 'Keep log entries for (days)', 'now-open-seo' ), 'number', 'when' => 'log_404' ),
 						),
 					),
 				),
 			),
 			'verification' => array(
 				'title'  => __( 'Search engines', 'now-open-seo' ),
+				'icon'   => 'yes-alt',
 				'groups' => array(
 					array(
 						'title'  => __( 'Site verification', 'now-open-seo' ),
@@ -211,6 +267,7 @@ final class SettingsPage {
 							'verify_baidu'     => array( 'Baidu' ),
 							'verify_naver'     => array( 'Naver' ),
 							'verify_pinterest' => array( 'Pinterest' ),
+							'verify_facebook'  => array( 'Facebook' ),
 						),
 					),
 					array(
@@ -223,6 +280,7 @@ final class SettingsPage {
 			),
 			'agents'       => array(
 				'title'  => __( 'AI agents', 'now-open-seo' ),
+				'icon'   => 'superhero',
 				'groups' => array(
 					array(
 						'title'  => 'MCP',
@@ -247,6 +305,7 @@ final class SettingsPage {
 		if ( class_exists( 'WooCommerce' ) ) {
 			$tabs['shop'] = array(
 				'title'  => __( 'Shop', 'now-open-seo' ),
+				'icon'   => 'cart',
 				'groups' => array(
 					array(
 						'help'   => esc_html__( 'Products without a price, image or brand are left out of the feeds. The overview shows why.', 'now-open-seo' ),
@@ -297,13 +356,15 @@ final class SettingsPage {
 	 */
 	private static function content_groups(): array {
 		$index  = array( __( 'Search engines', 'now-open-seo' ), 'checkbox', __( 'Allow indexing and list in the sitemap', 'now-open-seo' ) );
-		$title  = array( __( 'Title', 'now-open-seo' ) );
-		$text   = array( __( 'Description', 'now-open-seo' ) );
+		$title  = array( __( 'Title', 'now-open-seo' ), 'template' );
+		$text   = array( __( 'Description', 'now-open-seo' ), 'template_long' );
 		$image  = array( __( 'Default share image', 'now-open-seo' ), 'image', __( 'Used when an item has no image of its own. Leave empty for the default of the whole site.', 'now-open-seo' ) );
 		$groups = array();
 		foreach ( ContentTypes::post_types() as $name => $type ) {
 			$groups[] = array(
-				'title'  => $type->labels->name,
+				'title'   => $type->labels->name,
+				'example' => "pt_{$name}_title",
+				'index'   => "pt_{$name}_index",
 				'fields' => array(
 					"pt_{$name}_title"       => $title,
 					"pt_{$name}_description" => $text,
@@ -315,7 +376,9 @@ final class SettingsPage {
 			if ( $type->has_archive && 'product' !== $name ) {
 				$groups[] = array(
 					/* translators: %s: post type name. */
-					'title'  => sprintf( __( '%s archive', 'now-open-seo' ), $type->labels->name ),
+					'title'   => sprintf( __( '%s archive', 'now-open-seo' ), $type->labels->name ),
+					'example' => "archive_{$name}_title",
+					'index'   => "archive_{$name}_index",
 					'fields' => array(
 						"archive_{$name}_title"       => $title,
 						"archive_{$name}_description" => $text,
@@ -327,7 +390,9 @@ final class SettingsPage {
 		}
 		foreach ( ContentTypes::taxonomies() as $name => $taxonomy ) {
 			$groups[] = array(
-				'title'  => $taxonomy->labels->name,
+				'title'   => $taxonomy->labels->name,
+				'example' => "tax_{$name}_title",
+				'index'   => "tax_{$name}_index",
 				'fields' => array(
 					"tax_{$name}_title"       => $title,
 					"tax_{$name}_description" => $text,
@@ -337,7 +402,9 @@ final class SettingsPage {
 			);
 		}
 		$groups[] = array(
-			'title'  => __( 'Author archives', 'now-open-seo' ),
+			'title'   => __( 'Author archives', 'now-open-seo' ),
+			'example' => 'author_title',
+			'index'   => 'author_index',
 			'fields' => array(
 				'author_title'       => $title,
 				'author_description' => $text,
@@ -347,10 +414,10 @@ final class SettingsPage {
 		$groups[] = array(
 			'title'  => __( 'Date archives, search and 404', 'now-open-seo' ),
 			'fields' => array(
-				'date_title'     => array( __( 'Date archive title', 'now-open-seo' ) ),
+				'date_title'     => array( __( 'Date archive title', 'now-open-seo' ), 'template' ),
 				'date_index'     => array( __( 'Date archives', 'now-open-seo' ), 'checkbox', __( 'Allow indexing', 'now-open-seo' ) ),
-				'search_title'   => array( __( 'Search results title', 'now-open-seo' ) ),
-				'notfound_title' => array( __( '404 title', 'now-open-seo' ) ),
+				'search_title'   => array( __( 'Search results title', 'now-open-seo' ), 'template' ),
+				'notfound_title' => array( __( '404 title', 'now-open-seo' ), 'template' ),
 			),
 		);
 
@@ -387,8 +454,8 @@ final class SettingsPage {
 					'org_legal_name' => array( __( 'Legal name', 'now-open-seo' ) ),
 					'org_logo'       => array( __( 'Logo', 'now-open-seo' ), 'image', __( 'Leave empty to use the site logo or icon.', 'now-open-seo' ) ),
 					'org_email'      => array( __( 'E-mail', 'now-open-seo' ), 'email' ),
-					'org_phone'      => array( __( 'Phone', 'now-open-seo' ), 'tel' ),
-					'org_tax_id'     => array( __( 'Tax ID', 'now-open-seo' ) ),
+					'org_phone'      => array( __( 'Phone', 'now-open-seo' ), 'tel', 'short' => true ),
+					'org_tax_id'     => array( __( 'Tax ID', 'now-open-seo' ), 'short' => true ),
 					'org_same_as'    => array( __( 'Social profiles', 'now-open-seo' ), 'textarea', __( 'One full address per line.', 'now-open-seo' ) ),
 				),
 			),
@@ -399,18 +466,19 @@ final class SettingsPage {
 					'org_street'      => array( __( 'Street', 'now-open-seo' ) ),
 					'org_locality'    => array( __( 'City', 'now-open-seo' ) ),
 					'org_region'      => array( __( 'Region', 'now-open-seo' ) ),
-					'org_postal_code' => array( __( 'Postal code', 'now-open-seo' ) ),
-					'org_country'     => array( __( 'Country code', 'now-open-seo' ), 'text', __( 'Two letters, for example TW', 'now-open-seo' ) ),
+					'org_postal_code' => array( __( 'Postal code', 'now-open-seo' ), 'short' => true ),
+					'org_country'     => array( __( 'Country code', 'now-open-seo' ), 'text', __( 'Two letters, for example TW', 'now-open-seo' ), 'short' => true ),
 				),
 			),
 			array(
 				'title'  => __( 'Local business details', 'now-open-seo' ),
+				'when'   => 'org_type=LocalBusiness,Store,Restaurant',
 				'help'   => self::hours_help(),
 				'fields' => array(
 					'org_opening_hours' => array( __( 'Opening hours', 'now-open-seo' ), 'textarea', __( 'One line per rule, for example Mo-Fr 09:00-12:00, 13:00-18:00', 'now-open-seo' ) ),
-					'org_price_range'   => array( __( 'Price range', 'now-open-seo' ) ),
-					'org_latitude'      => array( __( 'Latitude', 'now-open-seo' ) ),
-					'org_longitude'     => array( __( 'Longitude', 'now-open-seo' ) ),
+					'org_price_range'   => array( __( 'Price range', 'now-open-seo' ), 'short' => true ),
+					'org_latitude'      => array( __( 'Latitude', 'now-open-seo' ), 'short' => true ),
+					'org_longitude'     => array( __( 'Longitude', 'now-open-seo' ), 'short' => true ),
 				),
 			),
 		);

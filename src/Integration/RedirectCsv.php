@@ -15,6 +15,8 @@ defined( 'ABSPATH' ) || exit;
  */
 final class RedirectCsv {
 
+	// phpcs:disable WordPress.WP.AlternativeFunctions -- php://temp is memory, not a file.
+
 	private const COLUMNS = array( 'source', 'target', 'status', 'match', 'enabled' );
 	private const BOM     = "\xEF\xBB\xBF";
 

@@ -23,6 +23,7 @@ final class HeadTags {
 		'verify_baidu'     => 'baidu-site-verification',
 		'verify_naver'     => 'naver-site-verification',
 		'verify_pinterest' => 'p:domain_verify',
+		'verify_facebook'  => 'facebook-domain-verification',
 	);
 
 	public static function register(): void {

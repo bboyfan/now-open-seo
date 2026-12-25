@@ -40,6 +40,7 @@ final class Plugin {
 		Rest\SeoField::class,
 		Rest\EditorController::class,
 		Rest\ToolsController::class,
+		Rest\AuditController::class,
 		Integration\Abilities::class,
 		Integration\McpServer::class,
 	);

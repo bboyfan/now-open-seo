@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
 // phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders
 
 /**
- * The meta queries and the redirect target rule that every source uses.
+ * The stored data reads and the redirect target rule that every source uses.
  */
 final class StoredMeta {
 
@@ -61,6 +61,14 @@ final class StoredMeta {
 		$in = self::placeholders( $keys, '%s' );
 
 		return self::group( $wpdb->get_results( $wpdb->prepare( "SELECT term_id AS id, meta_key, meta_value FROM {$wpdb->termmeta} WHERE meta_key IN ( {$in} ) ORDER BY meta_id", $keys ) ), array() );
+	}
+
+	/**
+	 * @param string[] $names Option names.
+	 * @return array<string,mixed> The options that exist and are not empty, keyed by name.
+	 */
+	public static function options( array $names ): array {
+		return array_filter( array_combine( $names, array_map( 'get_option', $names ) ) );
 	}
 
 	/**

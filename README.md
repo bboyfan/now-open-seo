@@ -17,7 +17,8 @@ Requires WordPress 6.7+ and PHP 8.1+. GPL-2.0-or-later.
 | Writing analysis | Length, headings, links, image text, image size and focus keywords, with a score in post lists; Chinese, Japanese and Korean are measured correctly |
 | WooCommerce | `Product`/`ProductGroup` data, Google Merchant Center, Meta catalog and Google product review feeds with a report of what is missing |
 | Search Console | Clicks, terms and pages, sitemap submission; connects with your own service account |
-| Migration | Imports SEOPress, Yoast SEO and Rank Math, including redirects; JSON export and restore |
+| Content list | Problems of every page and term, filters, editing in the list |
+| Migration | Imports SEOPress, Yoast SEO and Rank Math, including redirects and site-wide settings; JSON export and restore |
 | AI agents | Nine tools for reading and changing SEO values, redirects and Search Console data through the official [MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) |
 | Automation | REST field, WP-CLI, optional AI suggestions through the provider configured in WordPress |
 

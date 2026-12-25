@@ -409,6 +409,28 @@ $run = static function ( string $source ): array {
 	} while ( ! $result['done'] );
 	return array( $posts );
 };
+$before = get_option( Settings::OPTION );
+Settings::update( array( 'home_title' => 'Ours stays' ) );
+update_option(
+	'seopress_titles_option_name',
+	array(
+		'seopress_titles_sep'             => '|',
+		'seopress_titles_home_site_title' => 'Theirs',
+		'seopress_titles_single_titles'   => array(
+			'post' => array( 'title' => '%%post_title%% %%sep%% %%sitetitle%%' ),
+			'page' => array( 'title' => '%%post_title%% only' ),
+		),
+	)
+);
+$imported = ImportRunner::run( 'seopress' )['settings'];
+$check( 2 === $imported && '|' === Settings::text( 'separator' ) && '%%title%% only' === Settings::text( 'pt_page_title' ) && '%%title%% %%page%% %%sep%% %%sitename%%' === Settings::text( 'pt_post_title' ), 'import SEOPress settings', get_option( Settings::OPTION ) );
+$check( 'Ours stays' === Settings::text( 'home_title' ), 'a changed setting stays' );
+$check( 0 === ImportRunner::run( 'seopress' )['settings'], 'a second run writes no settings' );
+delete_option( 'seopress_titles_option_name' );
+delete_option( Settings::OPTION );
+if ( is_array( $before ) ) {
+	Settings::update( $before );
+}
 $run( 'seopress' );
 $first = SeoMetaStore::get( 'post', $legacy )->to_array();
 $check( '%%title%% %%sep%% %%sitename%%' === ( $first['title'] ?? '' ) && 'Old text' === ( $first['description'] ?? '' ) && false === ( $first['robots_index'] ?? null ), 'import SEOPress', $first );
@@ -492,6 +514,52 @@ $response = $rest( 'GET', '/wp-abilities/v1/abilities/now-open-seo/list-content/
 $check( 200 === $response->get_status() && isset( $response->get_data()['items'] ), 'abilities run over REST without input', $response->get_data() );
 Settings::update( array( 'mcp_access' => 'off' ) );
 $check( 404 === $mcp( 'tools/list' )['code'], 'MCP can be turned off' );
+
+/* Admin data: list, inline saving and template examples. */
+wp_set_current_user( 1 );
+$plain = $post( array( 'post_title' => 'Audit me', 'post_name' => 'audit-me', 'post_content' => '' ) );
+$post( array( 'post_title' => 'Audit me', 'post_name' => 'audit-me-hidden', 'post_content' => '' ) );
+$rows  = static function ( string $kind ) use ( $rest ): array {
+	$items = array();
+	$page  = 1;
+	do {
+		$data  = $rest( 'GET', '/now-open-seo/v1/audit', array( 'type' => $kind, 'page' => $page ) )->get_data();
+		$items = array_merge( $items, $data['items'] ?? array() );
+	} while ( ++$page <= ( $data['pages'] ?? 0 ) );
+	return array_column( $items, null, 'id' );
+};
+$found = $rows( 'post' );
+$check( in_array( 'description_missing', $found[ $plain ]['issues'] ?? array(), true ), 'the list names a missing description', $found[ $plain ] ?? null );
+$check( isset( $rows( 'term' )[ $child ] ), 'the list contains terms' );
+$saved = $rest( 'POST', '/now-open-seo/v1/values', array( 'type' => 'post', 'id' => $plain, 'values' => array( 'title' => str_repeat( '長', 40 ), 'description' => 'Written by hand' ) ) );
+$row   = $saved->get_data();
+$check( 200 === $saved->get_status() && 'Written by hand' === SeoMetaStore::get( 'post', $plain )->text( 'description' ), 'inline saving', $row );
+$check( in_array( 'title_long', $row['issues'] ?? array(), true ) && ! in_array( 'description_missing', $row['issues'], true ), 'the saved row is judged again', $row );
+$row = $rest( 'POST', '/now-open-seo/v1/values', array( 'type' => 'post', 'id' => $plain, 'values' => array( 'robots_index' => false ) ) )->get_data();
+$check( array( 'hidden' ) === ( $row['issues'] ?? null ), 'a hidden page lists only that', $row );
+$check( 404 === $rest( 'POST', '/now-open-seo/v1/values', array( 'type' => 'post', 'id' => 999999, 'values' => array() ) )->get_status() || 403 === $rest( 'POST', '/now-open-seo/v1/values', array( 'type' => 'post', 'id' => 999999, 'values' => array() ) )->get_status(), 'saving a missing item fails' );
+$example = $rest( 'POST', '/now-open-seo/v1/template', array( 'setting' => 'pt_post_title', 'template' => 'X %%title%%' ) )->get_data();
+$check( str_starts_with( (string) ( $example['text'] ?? '' ), 'X ' ) && ! str_contains( $example['text'], '%%' ) && isset( $example['length']['status'] ), 'template example', $example );
+wp_set_current_user( get_user_by( 'login', 'reader' )->ID );
+$check( 403 === $rest( 'GET', '/now-open-seo/v1/audit', array( 'type' => 'post' ) )->get_status() && 403 === $rest( 'POST', '/now-open-seo/v1/template', array( 'setting' => 'pt_post_title', 'template' => 'X' ) )->get_status() && 403 === $rest( 'POST', '/now-open-seo/v1/values', array( 'type' => 'post', 'id' => $plain, 'values' => array( 'title' => 'x' ) ) )->get_status(), 'a subscriber reaches none of it' );
+wp_set_current_user( 1 );
+
+/* A redirect edited by ID keeps its row, also when its source changes. */
+RedirectStore::save( new RedirectRule( '/edit-a', '/brew/' ) );
+$rule = RedirectStore::page( 'edit-a', 1, 0 )['rows'][0];
+RedirectStore::record_hit( (int) $rule->id );
+$check( null === RedirectStore::save( new RedirectRule( '/edit-b', '/brew/', 302, 'exact', (int) $rule->id ) ), 'redirect edited' );
+$check( 0 === RedirectStore::page( 'edit-a', 1, 0 )['total'] && '/edit-b' === RedirectStore::find( (int) $rule->id )?->source, 'the old source is gone' );
+$check( 1 === (int) RedirectStore::page( 'edit-b', 1, 0 )['rows'][0]->hits, 'the count stays' );
+RedirectStore::save( new RedirectRule( '/edit-c', '/brew/' ) );
+$check( null === RedirectStore::save( new RedirectRule( '/edit-c', '/brew/', 301, 'exact', (int) $rule->id ) ) && 1 === RedirectStore::page( 'edit-c', 9, 0 )['total'], 'an edit onto an existing source leaves one rule' );
+
+/* A term without its own picture shares the one of its newest item. */
+$upload = wp_upload_bits( 'term.png', null, base64_decode( 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' ) );
+$image  = wp_insert_attachment( array( 'post_mime_type' => 'image/png', 'post_title' => 'term', 'post_status' => 'inherit' ), $upload['file'] );
+$pics   = wp_insert_term( 'Pictures', 'category', array( 'slug' => 'pictures' ) )['term_id'];
+set_post_thumbnail( $post( array( 'post_title' => 'With picture', 'post_category' => array( $pics ) ) ), $image );
+$check( str_contains( $get( get_term_link( $pics ) )['body'], 'property="og:image" content="' . $upload['url'] ), 'share image of a term' );
 
 /* Another SEO plugin takes over output. */
 @mkdir( WPMU_PLUGIN_DIR );

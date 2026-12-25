@@ -10,7 +10,7 @@ use NowOpenSeo\Domain\Text;
 
 defined( 'ABSPATH' ) || exit;
 
-// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+// phpcs:disable WordPress.DB.DirectDatabaseQuery
 
 /**
  * Missing URLs, one row per path. No visitor data is stored.
@@ -28,8 +28,9 @@ final class NotFoundStore {
 		$now      = current_time( 'mysql', true );
 		$wpdb->query(
 			$wpdb->prepare(
-				"INSERT INTO {$table} ( path, path_hash, referrer, hits, first_seen, last_seen ) VALUES ( %s, %s, %s, 1, %s, %s )
+				"INSERT INTO %i ( path, path_hash, referrer, hits, first_seen, last_seen ) VALUES ( %s, %s, %s, 1, %s, %s )
 				ON DUPLICATE KEY UPDATE hits = hits + 1, last_seen = VALUES( last_seen ), referrer = IF( VALUES( referrer ) = '', referrer, VALUES( referrer ) )",
+				$table,
 				$path,
 				md5( $path ),
 				$referrer,
@@ -47,15 +48,15 @@ final class NotFoundStore {
 		$table = Database::not_found();
 		if ( '' === trim( $search ) ) {
 			return array(
-				'rows'  => $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} ORDER BY hits DESC, last_seen DESC LIMIT %d OFFSET %d", $limit, $offset ) ),
-				'total' => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table}" ),
+				'rows'  => $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i ORDER BY hits DESC, last_seen DESC LIMIT %d OFFSET %d', $table, $limit, $offset ) ),
+				'total' => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $table ) ),
 			);
 		}
 		$like = '%' . $wpdb->esc_like( $search ) . '%';
 
 		return array(
-			'rows'  => $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE path LIKE %s ORDER BY hits DESC, last_seen DESC LIMIT %d OFFSET %d", $like, $limit, $offset ) ),
-			'total' => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE path LIKE %s", $like ) ),
+			'rows'  => $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE path LIKE %s ORDER BY hits DESC, last_seen DESC LIMIT %d OFFSET %d', $table, $like, $limit, $offset ) ),
+			'total' => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE path LIKE %s', $table, $like ) ),
 		);
 	}
 
@@ -67,7 +68,7 @@ final class NotFoundStore {
 
 	public static function clear(): void {
 		global $wpdb;
-		$wpdb->query( 'DELETE FROM ' . Database::not_found() ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i', Database::not_found() ) );
 	}
 
 	/**
@@ -76,10 +77,10 @@ final class NotFoundStore {
 	public static function prune( int $days ): void {
 		global $wpdb;
 		$table = Database::not_found();
-		$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE last_seen < %s", gmdate( 'Y-m-d H:i:s', time() - $days * DAY_IN_SECONDS ) ) );
-		$excess = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table}" ) - self::MAX_ROWS;
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE last_seen < %s', $table, gmdate( 'Y-m-d H:i:s', time() - $days * DAY_IN_SECONDS ) ) );
+		$excess = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $table ) ) - self::MAX_ROWS;
 		if ( $excess > 0 ) {
-			$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} ORDER BY hits, last_seen LIMIT %d", $excess ) );
+			$wpdb->query( $wpdb->prepare( 'DELETE FROM %i ORDER BY hits, last_seen LIMIT %d', $table, $excess ) );
 		}
 	}
 

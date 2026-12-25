@@ -1,0 +1,22 @@
+.now-open-seo-preferred-source__link {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 16px;
+	border: 1px solid #dadce0;
+	border-radius: 999px;
+	background: #fff;
+	color: #202124;
+	text-decoration: none;
+	font-size: 14px;
+	font-weight: 500;
+	line-height: 1.2;
+}
+
+.now-open-seo-preferred-source__link:hover {
+	background: #f8f9fa;
+}
+
+.now-open-seo-preferred-source__icon {
+	flex: 0 0 auto;
+}

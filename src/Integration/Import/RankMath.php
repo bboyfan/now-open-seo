@@ -37,7 +37,7 @@ final class RankMath implements Source {
 			return false;
 		}
 
-		return null !== $wpdb->get_var( "SELECT 1 FROM {$table} WHERE status = 'active' LIMIT 1" ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		return null !== $wpdb->get_var( $wpdb->prepare( "SELECT 1 FROM %i WHERE status = 'active' LIMIT 1", $table ) );
 	}
 
 	public function options(): array {
@@ -62,7 +62,7 @@ final class RankMath implements Source {
 			return array();
 		}
 		$rules = array();
-		foreach ( $wpdb->get_results( "SELECT sources, url_to, header_code FROM {$table} WHERE status = 'active' ORDER BY id" ) as $row ) { // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		foreach ( $wpdb->get_results( $wpdb->prepare( "SELECT sources, url_to, header_code FROM %i WHERE status = 'active' ORDER BY id", $table ) ) as $row ) {
 			foreach ( (array) StoredMeta::safe_unserialize( (string) $row->sources ) as $source ) {
 				if ( ! is_array( $source ) ) {
 					continue;

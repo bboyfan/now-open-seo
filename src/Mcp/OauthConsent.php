@@ -26,7 +26,7 @@ final class OauthConsent {
 			wp_die( esc_html__( 'Your account cannot connect MCP clients.', 'now-open-seo' ), '', array( 'response' => 403 ) );
 		}
 
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- GET carries OAuth authorization request; POST verifies nonce below.
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended, WordPress.Security.NonceVerification.Missing -- GET carries OAuth authorization request; POST verifies nonce below.
 		$is_post       = 'post' === sanitize_key( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? '' ) );
 		$source        = $is_post ? $_POST : $_GET;
 		$client_id     = sanitize_text_field( wp_unslash( (string) ( $source['client_id'] ?? '' ) ) );
@@ -103,19 +103,10 @@ final class OauthConsent {
 			<meta charset="utf-8" />
 			<meta name="viewport" content="width=device-width, initial-scale=1" />
 			<title><?php echo esc_html__( 'Authorize MCP Client', 'now-open-seo' ); ?></title>
-			<style>
-				body{font-family:system-ui,-apple-system,sans-serif;background:#f0f0f1;color:#1d2327;margin:0;padding:40px 16px}
-				main{max-width:480px;margin:0 auto;background:#fff;border:1px solid #dcdcde;border-radius:8px;padding:24px}
-				h1{font-size:20px;margin:0 0 12px}
-				p{line-height:1.5;font-size:14px}
-				.warn{background:#fcf9e8;border-left:4px solid #dba617;padding:10px 12px;margin:12px 0;font-size:13px}
-				label{display:block;margin:8px 0;font-size:14px}
-				.actions{display:flex;gap:8px;margin-top:20px}
-				button{padding:8px 16px;border-radius:4px;border:1px solid #2271b1;cursor:pointer;font-size:14px}
-				button.primary{background:#2271b1;color:#fff}
-				button.secondary{background:#fff;color:#2271b1}
-				code{background:#f0f0f1;padding:2px 4px;border-radius:3px;word-break:break-all}
-			</style>
+			<?php
+			wp_register_style( 'now-open-seo-oauth-consent', plugins_url( 'assets/oauth-consent.css', NOW_OPEN_SEO_FILE ), array(), NOW_OPEN_SEO_VERSION );
+			wp_print_styles( 'now-open-seo-oauth-consent' );
+			?>
 		</head>
 		<body>
 			<main>

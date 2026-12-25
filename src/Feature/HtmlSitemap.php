@@ -58,7 +58,7 @@ final class HtmlSitemap {
 					'order'            => $nested ? 'ASC' : 'DESC',
 					'has_password'     => false,
 					'suppress_filters' => false,
-					'post__not_in'     => array_filter( array( $current ) ),
+					'post__not_in'     => array_filter( array( $current ) ), // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in -- One ID, the page being shown.
 					'meta_query'       => SeoMetaStore::indexable_meta_query(), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 				),
 				$name

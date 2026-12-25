@@ -7,7 +7,7 @@ namespace NowOpenSeo\Integration\Import;
 
 defined( 'ABSPATH' ) || exit;
 
-// Other plugins' stored data: values are prepared, table names come from $wpdb.
+// Other plugins' stored data: only placeholders are interpolated, values are prepared.
 // phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders
 
 /**
@@ -22,7 +22,7 @@ final class StoredMeta {
 	 */
 	public static function has_meta( array $keys ): bool {
 		global $wpdb;
-		$in = self::placeholders( $keys, '%s' );
+		$in = implode( ',', array_fill( 0, count( $keys ), '%s' ) );
 
 		return null !== $wpdb->get_var( $wpdb->prepare( "SELECT 1 FROM {$wpdb->postmeta} WHERE meta_key IN ( {$in} ) LIMIT 1", $keys ) )
 			|| null !== $wpdb->get_var( $wpdb->prepare( "SELECT 1 FROM {$wpdb->termmeta} WHERE meta_key IN ( {$in} ) LIMIT 1", $keys ) );
@@ -34,7 +34,7 @@ final class StoredMeta {
 	 */
 	public static function post_meta( array $keys, int $after_id, int $limit ): array {
 		global $wpdb;
-		$in  = self::placeholders( $keys, '%s' );
+		$in  = implode( ',', array_fill( 0, count( $keys ), '%s' ) );
 		$ids = $wpdb->get_col(
 			$wpdb->prepare(
 				"SELECT DISTINCT m.post_id FROM {$wpdb->postmeta} m INNER JOIN {$wpdb->posts} p ON p.ID = m.post_id
@@ -46,7 +46,7 @@ final class StoredMeta {
 		if ( ! $ids ) {
 			return array();
 		}
-		$id_in = self::placeholders( $ids, '%d' );
+		$id_in = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
 		$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT post_id AS id, meta_key, meta_value FROM {$wpdb->postmeta} WHERE post_id IN ( {$id_in} ) AND meta_key IN ( {$in} ) ORDER BY meta_id", array_merge( $ids, $keys ) ) );
 
 		return self::group( $rows, array_fill_keys( array_map( 'intval', $ids ), array() ) );
@@ -58,7 +58,7 @@ final class StoredMeta {
 	 */
 	public static function term_meta( array $keys ): array {
 		global $wpdb;
-		$in = self::placeholders( $keys, '%s' );
+		$in = implode( ',', array_fill( 0, count( $keys ), '%s' ) );
 
 		return self::group(
 			$wpdb->get_results(
@@ -113,12 +113,5 @@ final class StoredMeta {
 		}
 
 		return $items;
-	}
-
-	/**
-	 * @param array<int,mixed> $values Values to be prepared.
-	 */
-	private static function placeholders( array $values, string $type ): string {
-		return implode( ',', array_fill( 0, count( $values ), $type ) );
 	}
 }

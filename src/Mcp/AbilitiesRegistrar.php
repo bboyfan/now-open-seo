@@ -52,6 +52,9 @@ final class AbilitiesRegistrar {
 	private const CALLS_PER_MINUTE = 120;
 
 	public static function register(): void {
+		if ( ! function_exists( 'wp_register_ability' ) ) {
+			return;
+		}
 		$access = McpSettings::access();
 		foreach ( self::tools() as $tool ) {
 			$schema = array(

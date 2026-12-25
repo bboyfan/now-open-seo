@@ -23,6 +23,9 @@ final class McpInit {
 	}
 
 	public static function register_category(): void {
+		if ( ! function_exists( 'wp_register_ability_category' ) ) {
+			return;
+		}
 		wp_register_ability_category(
 			AbilitiesRegistrar::CATEGORY,
 			array(

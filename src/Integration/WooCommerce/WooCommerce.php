@@ -214,7 +214,7 @@ final class WooCommerce {
 		if ( 'page' === $type ) {
 			$system_pages = self::system_page_ids();
 			if ( $system_pages ) {
-				$args['post__not_in'] = array_values( array_unique( array_merge( (array) ( $args['post__not_in'] ?? array() ), $system_pages ) ) );
+				$args['post__not_in'] = array_values( array_unique( array_merge( (array) ( $args['post__not_in'] ?? array() ), $system_pages ) ) ); // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in -- The few shop system pages.
 			}
 		} elseif ( 'product' === $type ) {
 			// Exclude only 'hidden' products (having BOTH exclude-from-catalog and exclude-from-search),
@@ -382,15 +382,15 @@ final class WooCommerce {
 					}
 				}
 			} elseif ( has_filter( 'wpml_element_trid' ) && has_filter( 'wpml_get_element_translations' ) ) {
-				$trid = apply_filters( 'wpml_element_trid', null, $id, 'post_page' );
-				foreach ( (array) apply_filters( 'wpml_get_element_translations', array(), $trid, 'post_page' ) as $translation ) {
+				$trid = apply_filters( 'wpml_element_trid', null, $id, 'post_page' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML's public API.
+				foreach ( (array) apply_filters( 'wpml_get_element_translations', array(), $trid, 'post_page' ) as $translation ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML's public API.
 					$tid = is_object( $translation ) ? (int) ( $translation->element_id ?? 0 ) : (int) ( $translation['element_id'] ?? 0 );
 					if ( $tid > 0 ) {
 						$ids[] = $tid;
 					}
 				}
 			} elseif ( has_filter( 'wpml_object_id' ) ) {
-				$translated = (int) apply_filters( 'wpml_object_id', $id, 'page', false );
+				$translated = (int) apply_filters( 'wpml_object_id', $id, 'page', false ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML's public API.
 				if ( $translated > 0 ) {
 					$ids[] = $translated;
 				}

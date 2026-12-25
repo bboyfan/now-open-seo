@@ -151,6 +151,8 @@ final class OauthServer {
 				'callback'            => static fn(): \WP_REST_Response => new \WP_REST_Response( self::authorization_server_metadata() ),
 			)
 		);
+		// Public by specification (RFC 7591, 6749, 7009): the client has no WordPress session here.
+		// Registration is rate limited; tokens and revocation require the client's own codes and tokens.
 		register_rest_route(
 			self::ROUTE_NAMESPACE,
 			'/v1/register',

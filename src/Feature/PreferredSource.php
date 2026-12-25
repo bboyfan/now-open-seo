@@ -18,8 +18,6 @@ final class PreferredSource {
 	private const MODES  = array( 'link', 'custom', 'google' );
 	private const THEMES = array( 'light', 'dark' );
 
-	private static bool $style_printed = false;
-
 	public static function register(): void {
 		add_action( 'init', array( self::class, 'register_block' ) );
 		add_shortcode( 'now_open_seo_preferred_source', array( self::class, 'render_shortcode' ) );
@@ -34,6 +32,12 @@ final class PreferredSource {
 			true
 		);
 		wp_set_script_translations( 'now-open-seo-preferred-source-block', 'now-open-seo', dirname( NOW_OPEN_SEO_FILE ) . '/languages' );
+		wp_register_style(
+			'now-open-seo-preferred-source',
+			plugins_url( 'assets/preferred-source.css', NOW_OPEN_SEO_FILE ),
+			array(),
+			NOW_OPEN_SEO_VERSION
+		);
 		wp_register_script(
 			'now-open-seo-preferred-source-view',
 			plugins_url( 'assets/preferred-source.js', NOW_OPEN_SEO_FILE ),
@@ -103,11 +107,7 @@ final class PreferredSource {
 			$label = __( 'Add to favorites', 'now-open-seo' );
 		}
 
-		$css = '';
-		if ( ! self::$style_printed ) {
-			self::$style_printed = true;
-			$css                 = '<style>.now-open-seo-preferred-source__link{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border:1px solid #dadce0;border-radius:999px;background:#fff;color:#202124;text-decoration:none;font-size:14px;font-weight:500;line-height:1.2}.now-open-seo-preferred-source__link:hover{background:#f8f9fa}.now-open-seo-preferred-source__icon{flex:0 0 auto}</style>';
-		}
+		wp_enqueue_style( 'now-open-seo-preferred-source' );
 		if ( 'link' !== $mode ) {
 			wp_enqueue_script( 'now-open-seo-preferred-source-view' );
 		}
@@ -127,7 +127,7 @@ final class PreferredSource {
 			? '<div google-favorites-btn data-now-open-seo-preferred-source="google"' . $data . '></div>' . ( '' !== $link ? '<noscript>' . $link . '</noscript>' : '' )
 			: $link;
 
-		return $css . '<div ' . $wrapper_attrs . '>' . $inner . '</div>';
+		return '<div ' . $wrapper_attrs . '>' . $inner . '</div>';
 	}
 
 	private static function clean_domain( string $raw ): string {

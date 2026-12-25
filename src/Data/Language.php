@@ -18,7 +18,7 @@ final class Language {
 			return (string) pll_current_language();
 		}
 
-		return (string) apply_filters( 'wpml_current_language', '' );
+		return (string) apply_filters( 'wpml_current_language', '' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML's public API.
 	}
 
 	public static function of_post( int $id, string $post_type ): string {
@@ -39,6 +39,7 @@ final class Language {
 
 	private static function wpml( int $id, string $type ): string {
 		return (string) apply_filters(
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML's public API.
 			'wpml_element_language_code',
 			'',
 			array(

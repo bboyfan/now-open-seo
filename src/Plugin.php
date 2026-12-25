@@ -63,7 +63,7 @@ final class Plugin {
 
 	public static function boot(): void {
 		// WordPress loads bundled translations by itself only since 6.8.
-		add_action( 'init', static fn(): bool => load_plugin_textdomain( 'now-open-seo', false, dirname( plugin_basename( NOW_OPEN_SEO_FILE ) ) . '/languages' ), 0 );
+		add_action( 'init', static fn(): bool => load_plugin_textdomain( 'now-open-seo', false, dirname( plugin_basename( NOW_OPEN_SEO_FILE ) ) . '/languages' ), 0 ); // phpcs:ignore PluginCheck.CodeAnalysis.DiscouragedFunctions.load_plugin_textdomainFound -- WordPress 6.7 needs it for the bundled translations.
 		add_action( 'init', array( Database::class, 'maybe_install' ), 1 );
 		add_action( 'init', array( self::class, 'register_settings' ) );
 

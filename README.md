@@ -112,6 +112,7 @@ See [docs/architecture.md](docs/architecture.md). Tests need only Docker:
 
 ```
 tests/run.sh          # everything, on a disposable site
+tests/check-zip.sh dist/now-open-seo-<version>.zip   # Plugin Check and uninstall on a release ZIP
 KEEP=1 tests/run.sh   # keep the site at http://localhost:8899 (admin / admin)
 php tests/domain.php  # only the rules, no WordPress
 ```

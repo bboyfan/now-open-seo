@@ -26,7 +26,7 @@ final class AiSuggester {
 	 * @return array{title:string,description:string}|\WP_Error
 	 */
 	public static function suggest( string $title, string $content ): array|\WP_Error {
-		if ( ! self::is_available() ) {
+		if ( ! function_exists( 'wp_ai_client_prompt' ) || ! self::is_available() ) {
 			return new \WP_Error( 'ai_unavailable', __( 'AI suggestions need WordPress 7.0 or later.', 'now-open-seo' ), array( 'status' => 400 ) );
 		}
 		$title = Text::truncate( Text::plain( $title ), 300 );

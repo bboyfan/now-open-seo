@@ -38,8 +38,7 @@ final class BrokenLinks {
 		$state = is_array( $state ) ? $state : array();
 		global $wpdb;
 		$table = Database::broken_links();
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$found = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table}" );
+		$found = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $table ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 		return array(
 			'running'   => ! empty( $state['running'] ),
@@ -56,8 +55,8 @@ final class BrokenLinks {
 	public static function results( int $limit = 100, int $offset = 0 ): array {
 		global $wpdb;
 		$table = Database::broken_links();
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		return (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, url, status, content_type, anchor, source_id, source_title, source_url, hits, last_checked FROM {$table} ORDER BY last_checked DESC, id DESC LIMIT %d OFFSET %d", max( 1, min( 500, $limit ) ), max( 0, $offset ) ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		return (array) $wpdb->get_results( $wpdb->prepare( 'SELECT id, url, status, content_type, anchor, source_id, source_title, source_url, hits, last_checked FROM %i ORDER BY last_checked DESC, id DESC LIMIT %d OFFSET %d', $table, max( 1, min( 500, $limit ) ), max( 0, $offset ) ) );
 	}
 
 	public static function start(): void {
@@ -90,8 +89,7 @@ final class BrokenLinks {
 		global $wpdb;
 		$table = Database::broken_links();
 		// DELETE works even when the DB user lacks DROP privilege for TRUNCATE.
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$wpdb->query( "DELETE FROM {$table}" );
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i', $table ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		delete_option( self::STATE_OPT );
 	}
 
@@ -266,12 +264,13 @@ final class BrokenLinks {
 		$table = Database::broken_links();
 		$hash  = md5( $url );
 		$now   = current_time( 'mysql', true );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$wpdb->query(
 			$wpdb->prepare(
-				"INSERT INTO {$table} (url, url_hash, status, content_type, anchor, source_id, source_type, source_title, source_url, hits, last_checked)
+				"INSERT INTO %i (url, url_hash, status, content_type, anchor, source_id, source_type, source_title, source_url, hits, last_checked)
 				VALUES (%s, %s, %s, %s, %s, %d, %s, %s, %s, 1, %s)
 				ON DUPLICATE KEY UPDATE status = VALUES(status), content_type = VALUES(content_type), anchor = VALUES(anchor), hits = hits + 1, last_checked = VALUES(last_checked)",
+				$table,
 				$url,
 				$hash,
 				$status,

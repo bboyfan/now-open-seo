@@ -19,13 +19,12 @@ defined( 'ABSPATH' ) || exit;
  */
 final class ProductReader {
 
-	public static function read( \WC_Product $product, bool $with_reviews = false ): Product {
+	public static function read( \WC_Product $product, bool $with_reviews = false, bool $base_tax = false ): Product {
 		$id     = $product->get_id();
 		$title  = Text::plain( $product->get_name() );
 		$url    = (string) $product->get_permalink();
 		$images = self::images( array_merge( array( $product->get_image_id() ), $product->get_gallery_image_ids() ) );
-		$brands = taxonomy_exists( 'product_brand' ) ? get_the_terms( $id, 'product_brand' ) : false;
-		$rated  = wc_review_ratings_enabled() && $product->get_reviews_allowed();
+		$rated  = wc_review_ratings_enabled() && $product->get_review_count() > 0;
 		// Marked-up reviews must be all the reviews the page shows, which is unknown once comments are paged.
 		$paged = get_option( 'page_comments' ) && $product->get_review_count() > (int) get_option( 'comments_per_page' );
 
@@ -38,11 +37,11 @@ final class ProductReader {
 			foreach ( $children as $child_id ) {
 				$variation = wc_get_product( $child_id );
 				if ( $variation ) {
-					$variants[] = self::variation( $variation, $product, $title );
+					$variants[] = self::variation( $variation, $product, $title, $base_tax );
 				}
 			}
 		} else {
-			$variants = array( self::variant( $product, $title, $url, array(), $images, array(), (int) $product->get_image_id() ) );
+			$variants = array( self::variant( $product, $title, $url, array(), $images, array(), (int) $product->get_image_id(), $base_tax ) );
 		}
 
 		return new Product(
@@ -54,7 +53,7 @@ final class ProductReader {
 			has_variants: $variable,
 			description: Text::plain( strip_shortcodes( $product->get_short_description() ) ) ?: Text::plain( strip_shortcodes( $product->get_description() ) ),
 			images: $images,
-			brand: is_array( $brands ) ? Text::plain( $brands[0]->name ) : '',
+			brand: self::brand( $product ),
 			condition: (string) $product->get_meta( ProductFields::CONDITION ) ?: Settings::text( 'feed_condition' ),
 			google_category: (string) $product->get_meta( ProductFields::GOOGLE_CATEGORY ),
 			no_identifier: 'yes' === $product->get_meta( ProductFields::NO_IDENTIFIER ),
@@ -65,10 +64,45 @@ final class ProductReader {
 	}
 
 	/**
-	 * The price a shopper sees, or null when the product cannot be bought at a price.
+	 * Brand name explicitly assigned to the product, never invented from the shop name.
 	 */
-	public static function price( \WC_Product $product ): ?string {
-		return '' === $product->get_price() || ! $product->is_purchasable() ? null : self::amount( $product, $product->get_price() );
+	public static function brand( \WC_Product $product ): string {
+		$brand  = '';
+		$brands = taxonomy_exists( 'product_brand' ) ? get_the_terms( $product->get_id(), 'product_brand' ) : false;
+		if ( is_array( $brands ) && array() !== $brands ) {
+			$first = reset( $brands );
+			$brand = $first instanceof \WP_Term ? Text::plain( $first->name ) : '';
+		}
+
+		/**
+		 * Filters the brand name of a WooCommerce product (for third-party brand taxonomies).
+		 *
+		 * @param string      $brand   Resolved brand name.
+		 * @param \WC_Product $product Product being read.
+		 */
+		return Text::plain( (string) apply_filters( 'now_open_seo_product_brand', $brand, $product ) );
+	}
+
+	/**
+	 * The price a shopper sees, or null when the product cannot be bought at a price.
+	 * A grouped product starts at its cheapest published child.
+	 */
+	public static function price( \WC_Product $product, bool $base_tax = false ): ?string {
+		$sellable = $product->is_purchasable() || $product instanceof \WC_Product_External;
+		if ( $product instanceof \WC_Product_Grouped ) {
+			$prices = array();
+			foreach ( $product->get_children() as $child_id ) {
+				$child = wc_get_product( $child_id );
+				// WooCommerce also shows editors their drafts; published data must not depend on the visitor.
+				if ( $child && 'publish' === $child->get_status() && '' !== $child->get_price() && (float) $child->get_price() > 0 ) {
+					$prices[] = (float) self::amount( $child, $child->get_price(), $base_tax );
+				}
+			}
+
+			return $prices ? wc_format_decimal( min( $prices ), wc_get_price_decimals() ) : null;
+		}
+
+		return '' === $product->get_price() || ! $sellable ? null : self::amount( $product, $product->get_price(), $base_tax );
 	}
 
 	/**
@@ -112,7 +146,7 @@ final class ProductReader {
 		);
 	}
 
-	private static function variation( \WC_Product $variation, \WC_Product $parent_product, string $title ): Variant {
+	private static function variation( \WC_Product $variation, \WC_Product $parent_product, string $title, bool $base_tax = false ): Variant {
 		$values     = array();
 		$attributes = array();
 		$options    = array();
@@ -140,7 +174,8 @@ final class ProductReader {
 			// The "edit" context does not fall back to the parent's image.
 			self::images( array( $variation->get_image_id( 'edit' ) ) ),
 			$options,
-			(int) ( $variation->get_image_id( 'edit' ) ?: $parent_product->get_image_id() )
+			(int) ( $variation->get_image_id( 'edit' ) ?: $parent_product->get_image_id() ),
+			$base_tax
 		);
 	}
 
@@ -150,15 +185,16 @@ final class ProductReader {
 	 * @param array<string,string> $options    Other options keyed by label.
 	 * @param int                  $image_id   Main image shown for the item, or 0.
 	 */
-	private static function variant( \WC_Product $item, string $title, string $url, array $attributes, array $images, array $options, int $image_id ): Variant {
-		$price   = self::price( $item );
+	private static function variant( \WC_Product $item, string $title, string $url, array $attributes, array $images, array $options, int $image_id, bool $base_tax = false ): Variant {
+		$price   = self::price( $item, $base_tax );
 		$regular = '';
 		if ( null !== $price ) {
-			$regular = '' === $item->get_regular_price() ? $price : self::amount( $item, $item->get_regular_price() );
+			$regular = '' === $item->get_regular_price() ? $price : self::amount( $item, $item->get_regular_price(), $base_tax );
 		}
-		$gtin    = str_replace( array( ' ', '-' ), '', (string) $item->get_global_unique_id() );
-		$valid   = Gtin::is_valid( $gtin );
-		$on_sale = null !== $price && $item->is_on_sale();
+		$raw_gtin = method_exists( $item, 'get_global_unique_id' ) ? (string) $item->get_global_unique_id() : (string) $item->get_meta( '_global_unique_id' );
+		$gtin     = str_replace( array( ' ', '-' ), '', $raw_gtin );
+		$valid    = Gtin::is_valid( $gtin );
+		$on_sale  = null !== $price && $item->is_on_sale();
 		// WC_DateTime prints ISO 8601 with its offset; no date casts to ''.
 		$sale_starts = $on_sale ? (string) $item->get_date_on_sale_from() : '';
 		$sale_ends   = $on_sale ? (string) $item->get_date_on_sale_to() : '';
@@ -189,8 +225,22 @@ final class ProductReader {
 		);
 	}
 
-	private static function amount( \WC_Product $product, string $price ): string {
-		return wc_format_decimal( wc_get_price_to_display( $product, array( 'price' => $price ) ), wc_get_price_decimals() );
+	private static function amount( \WC_Product $product, string $price, bool $base_tax = false ): string {
+		if ( ! $base_tax || ! wc_tax_enabled() ) {
+			return wc_format_decimal( wc_get_price_to_display( $product, array( 'price' => $price ) ), wc_get_price_decimals() );
+		}
+		// Cached feeds must not leak a single visitor's geolocation tax session.
+		$display = 'incl' === get_option( 'woocommerce_tax_display_shop' );
+		$raw     = (float) $price;
+		if ( $display && ! wc_prices_include_tax() && $product->is_taxable() ) {
+			$rates = \WC_Tax::get_base_tax_rates( $product->get_tax_class( 'unfiltered' ) );
+			$raw  += array_sum( \WC_Tax::calc_exclusive_tax( $raw, $rates ) );
+		} elseif ( ! $display && wc_prices_include_tax() && $product->is_taxable() ) {
+			$rates = \WC_Tax::get_base_tax_rates( $product->get_tax_class( 'unfiltered' ) );
+			$raw  -= array_sum( \WC_Tax::calc_inclusive_tax( $raw, $rates ) );
+		}
+
+		return wc_format_decimal( $raw, wc_get_price_decimals() );
 	}
 
 	/**

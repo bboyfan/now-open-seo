@@ -5,6 +5,8 @@
 
 namespace NowOpenSeo\Feature;
 
+use NowOpenSeo\Domain\Url;
+
 defined( 'ABSPATH' ) || exit;
 
 final class Request {
@@ -30,7 +32,12 @@ final class Request {
 	 * The path and query of a URL on this site, relative to the home URL.
 	 */
 	public static function relative( string $url ): string {
-		return '/' . ltrim( substr( $url, strlen( untrailingslashit( home_url() ) ) ), '/' );
+		$relative = Url::relative( $url, home_url( '/' ) );
+		if ( null !== $relative ) {
+			return explode( '#', $relative, 2 )[0];
+		}
+
+		return '/' . ltrim( explode( '#', $url, 2 )[0], '/' );
 	}
 
 	private static function uri(): string {

@@ -64,11 +64,14 @@ final class JsonLd {
 			return null;
 		}
 		$nodes = $data['@graph'] ?? ( array_is_list( $data ) ? $data : array( $data ) );
-		if ( ! is_array( $nodes ) || ! array_is_list( $nodes ) ) {
+		if ( ! is_array( $nodes ) || array() === $nodes || ! array_is_list( $nodes ) ) {
 			return null;
 		}
 		foreach ( $nodes as $index => $node ) {
-			if ( ! is_array( $node ) || empty( $node['@type'] ) ) {
+			$type       = is_array( $node ) ? ( $node['@type'] ?? null ) : null;
+			$valid_type = ( is_string( $type ) && '' !== trim( $type ) )
+				|| ( is_array( $type ) && array() !== $type && array_is_list( $type ) && array() === array_filter( $type, static fn( mixed $t ): bool => ! is_string( $t ) || '' === trim( $t ) ) );
+			if ( ! $valid_type ) {
 				return null;
 			}
 			unset( $nodes[ $index ]['@context'] );

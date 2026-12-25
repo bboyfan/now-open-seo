@@ -21,7 +21,8 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Actions {
 
-	private const HOOK = 'now_open_seo';
+	private const HOOK            = 'now_open_seo';
+	private const MAX_UPLOAD_SIZE = 5242880; // 5 MB.
 
 	public static function register(): void {
 		add_action( 'admin_post_' . self::HOOK, array( self::class, 'handle' ) );
@@ -74,6 +75,7 @@ final class Actions {
 			'source_invalid' => __( 'Enter a source path. A pattern must not match the whole site.', 'now-open-seo' ),
 			'regex_invalid'  => __( 'The regular expression is not valid.', 'now-open-seo' ),
 			'target_missing' => __( 'Enter a target address.', 'now-open-seo' ),
+			'invalid'        => __( 'Enter a valid path or http(s) address.', 'now-open-seo' ),
 			'loop'           => __( 'The target leads back to the source.', 'now-open-seo' ),
 			default          => __( 'The redirect could not be saved.', 'now-open-seo' ),
 		};
@@ -82,26 +84,30 @@ final class Actions {
 	// phpcs:disable WordPress.Security.NonceVerification.Missing -- handle() verified the nonce.
 
 	private static function save_redirect(): string|\WP_Error {
-		$source = Sanitize::line( wp_unslash( $_POST['source'] ?? '' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-		$target = Sanitize::line( wp_unslash( $_POST['target'] ?? '' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-		$match  = sanitize_key( $_POST['match'] ?? 'exact' );
-		$id     = absint( $_POST['id'] ?? 0 );
-		$error  = RedirectStore::save( new RedirectRule( $source, $target, absint( $_POST['status'] ?? 301 ), $match, $id, RedirectStore::find( $id )->enabled ?? true ) );
+		$match      = sanitize_key( $_POST['match'] ?? 'exact' );
+		$raw_source = (string) wp_unslash( $_POST['source'] ?? '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized below; regex keeps named groups like (?<slug>...).
+		$source     = 'regex' === $match ? trim( (string) preg_replace( '/[\x00-\x1f\x7f]/', '', $raw_source ) ) : Sanitize::line( $raw_source );
+		$target     = Sanitize::line( wp_unslash( $_POST['target'] ?? '' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$id         = absint( $_POST['id'] ?? 0 );
+		$enabled    = $id > 0 ? ( RedirectStore::find( $id )->enabled ?? true ) : true;
+		$error      = RedirectStore::save( new RedirectRule( $source, $target, absint( $_POST['status'] ?? 301 ), $match, $id, $enabled ) );
 		if ( null !== $error ) {
 			return new \WP_Error( $error, self::redirect_error( $error ) );
 		}
-		NotFoundStore::forget( $source );
 
 		return __( 'Redirect saved.', 'now-open-seo' );
 	}
 
 	private static function bulk_redirects(): string|\WP_Error {
-		$ids  = array_map( 'absint', (array) ( $_POST['ids'] ?? array() ) );
+		$ids  = array_values( array_filter( array_map( 'absint', (array) ( $_POST['ids'] ?? array() ) ) ) );
 		$bulk = sanitize_key( $_POST['bulk'] ?? '' );
 		if ( isset( $_POST['row'] ) ) {
 			// A button in one row, such as "delete:12".
 			list( $bulk, $id ) = array_pad( explode( ':', sanitize_text_field( wp_unslash( $_POST['row'] ) ), 2 ), 2, 0 );
-			$ids               = array( absint( $id ) );
+			$ids               = array_values( array_filter( array( absint( $id ) ) ) );
+		}
+		if ( ! $ids ) {
+			return new \WP_Error( 'empty', __( 'Choose at least one redirect.', 'now-open-seo' ) );
 		}
 		switch ( $bulk ) {
 			case 'delete':
@@ -135,11 +141,11 @@ final class Actions {
 	}
 
 	private static function import_redirects(): string|\WP_Error {
-		$file = $_FILES['file']['tmp_name'] ?? ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Checked with is_uploaded_file().
-		if ( ! is_string( $file ) || ! is_uploaded_file( $file ) ) {
-			return new \WP_Error( 'file', __( 'Choose a CSV file.', 'now-open-seo' ) );
+		$contents = self::read_upload( __( 'Choose a CSV file.', 'now-open-seo' ) );
+		if ( is_wp_error( $contents ) ) {
+			return $contents;
 		}
-		$result = RedirectCsv::import( (string) file_get_contents( $file ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local temporary upload.
+		$result = RedirectCsv::import( $contents );
 		if ( ! $result['failed'] ) {
 			/* translators: %d: number of redirects. */
 			return sprintf( __( 'Imported %d redirects.', 'now-open-seo' ), $result['saved'] );
@@ -162,8 +168,11 @@ final class Actions {
 	}
 
 	private static function import_file(): string|\WP_Error {
-		$file = $_FILES['file']['tmp_name'] ?? ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Checked with is_uploaded_file().
-		$data = is_string( $file ) && is_uploaded_file( $file ) ? json_decode( (string) file_get_contents( $file ), true ) : null; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local temporary upload.
+		$contents = self::read_upload( __( 'Choose a JSON file exported by NOW Open SEO.', 'now-open-seo' ) );
+		if ( is_wp_error( $contents ) ) {
+			return $contents;
+		}
+		$data = json_decode( $contents, true );
 		if ( ! is_array( $data ) ) {
 			return new \WP_Error( 'file', __( 'Choose a JSON file exported by NOW Open SEO.', 'now-open-seo' ) );
 		}
@@ -176,6 +185,24 @@ final class Actions {
 			$result['redirects'],
 			$result['skipped']
 		);
+	}
+
+	private static function read_upload( string $missing_message ): string|\WP_Error {
+		$upload = $_FILES['file'] ?? null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Checked with is_uploaded_file(), error code and size limit.
+		if ( ! is_array( $upload ) || UPLOAD_ERR_OK !== (int) ( $upload['error'] ?? UPLOAD_ERR_NO_FILE ) ) {
+			return new \WP_Error( 'file', $missing_message );
+		}
+		$file = $upload['tmp_name'] ?? '';
+		if ( ! is_string( $file ) || ! is_uploaded_file( $file ) ) {
+			return new \WP_Error( 'file', $missing_message );
+		}
+		$size = filesize( $file );
+		if ( false === $size || $size > self::MAX_UPLOAD_SIZE ) {
+			return new \WP_Error( 'file_too_large', __( 'The uploaded file is too large (maximum 5 MB).', 'now-open-seo' ) );
+		}
+		$contents = file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local temporary upload.
+
+		return false === $contents ? new \WP_Error( 'file', $missing_message ) : $contents;
 	}
 
 	private static function connect_search_console(): string|\WP_Error {

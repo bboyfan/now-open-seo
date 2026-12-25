@@ -5,7 +5,7 @@
 Dependencies point down only.
 
 ```
-Admin   Rest   Cli          entry points: check permission, call a layer below, show the result
+Admin   Rest   Cli   Mcp    entry points: check permission, call a layer below, show the result
 Feature      Integration    Feature: output on this site.  Integration: other plugins and services
         Data                reads and writes WordPress: settings, meta, tables, the current page
        Domain               rules in plain PHP, no WordPress function
@@ -28,7 +28,7 @@ Head tags, structured data, sitemaps rules, the editor preview, REST, WP-CLI and
 
 ## Admin screens
 
-`Admin\Menu` lists the screens and `Admin\Screen` prints their shared header, cards and boxes. Forms post to `Admin\Actions`. The overview, the content list and the template examples read `Rest\AuditController`, which uses `Feature\ContentAudit` and `Feature\TemplatePreview`. `assets/seo-panel.js` is the one SEO form; the block editor, classic editor, term screens and content list all show it.
+`Admin\Menu` lists the screens and `Admin\Screen` prints their shared header, cards and boxes. Forms post to `Admin\Actions`. The overview and content list read `Rest\AuditController`, which uses `Feature\ContentAudit`; both `Admin\TemplateField` and `Rest\AuditController` call `Feature\TemplatePreview` directly. `assets/seo-panel.js` is the one SEO form; the block editor, classic editor, term screens and content list all show it.
 
 Repeated titles are found in the browser, because only the finished list knows all pages.
 
@@ -38,8 +38,12 @@ Repeated titles are found in the browser, because only the finished list knows a
 - **A manual canonical means another page is the original.** That page leaves the sitemap. A canonical that points at the page itself is not stored.
 - **Images must stay public.** Signed URLs, URLs with credentials, and HTTP images on an HTTPS site fall through to the next candidate.
 - **The brand of a product is only what the merchant saved.** The shop is never used as the brand. Feeds leave out incomplete products and the overview says why.
-- **Existing pages win.** A category whose short address belongs to a page, post or archive keeps `/category/`.
-- **`variesBy` lists only what Google knows:** color, size, material, pattern, age and gender. Other options become `additionalProperty`.
+- **Existing pages win.** Short addresses go to pages, posts, products and archives first, then to categories, product categories, tags and product tags. The loser keeps its long address.
+- **`variesBy` lists only what Google knows:** color, size, material, pattern, age (`suggestedAge`) and gender (`suggestedGender`). Other options become `additionalProperty`.
+- **One owner for post content.** `Data\PostContent` provides extracted HTML, text, images and videos for excerpts, writing analysis, word counts and sitemaps. Page-builder integrations (such as `Integration\Bricks`) hook its filters instead of duplicating extraction logic.
+- **One lookup for items.** `PageContext::find()` returns a managed post or term by ID for REST, WP-CLI and MCP.
+- **Lists for visitors and crawlers share a cache.** `Feature\PublicListCache` keeps `/llms.txt` and the HTML sitemap until content, settings or SEO values change.
+- **Another SEO plugin takes over output, not data.** Tags, sitemaps, short addresses and automatic redirects stop; redirects somebody added and the 404 log keep working.
 - **One owner for address changes.** `UrlWatcher` reports the public address before and after a save. Redirects and IndexNow both listen to it.
 
 ## Where WordPress does the work
@@ -51,9 +55,9 @@ Repeated titles are found in the browser, because only the finished list knows a
 | Settings | Settings API, one option |
 | Saving in the block editor | A REST field on the post; dirty state, permission and errors come from core |
 | AI suggestions | The core AI client; no key is stored here |
-| AI agents | The Abilities API; `Integration\McpServer` hands the abilities to the official MCP Adapter plugin, which is not bundled |
+| AI agents | The Abilities API. `Mcp\AbilitiesRegistrar` registers the tools of `Mcp\Tools`; `Mcp\McpInit` hands them to the official MCP Adapter plugin, which is not bundled |
 
-`VirtualFiles` serves `/llms.txt`, `/indexnow-key.txt`, `/news-sitemap.xml` and the feeds by comparing the request path. It needs no rewrite rules. `CategoryUrls` works the same way: it shortens links, looks up requests and redirects the long addresses.
+`VirtualFiles` serves `/llms.txt`, `/indexnow-key.txt`, `/news-sitemap.xml` and the feeds by comparing the request path. It needs no rewrite rules. `TaxonomyUrls` works the same way for categories, tags and their product versions: it shortens links, looks up requests and redirects the long addresses. After a switch is turned off, the short addresses lead back to the long ones.
 
 ## Storage
 
@@ -64,6 +68,8 @@ Repeated titles are found in the browser, because only the finished list knows a
 | Product meta `_now_open_seo_mpn`, `_condition`, `_google_category`, `_no_identifier` | Feed attributes |
 | Table `{prefix}now_open_seo_redirects` | Redirect rules |
 | Table `{prefix}now_open_seo_404` | Missing paths, at most 2,000 |
+| Option `now_open_seo_short_urls` | Taxonomies that ever had short addresses |
+| Option `now_open_seo_list_version` | Version of the cached public lists |
 | Option `now_open_seo_gsc_account` | Search Console key, not autoloaded; `NOW_OPEN_SEO_GSC_KEY` in `wp-config.php` replaces it |
 
 Deleting the plugin removes all of it.
@@ -72,6 +78,7 @@ Deleting the plugin removes all of it.
 
 - **A manual field:** add it to `SeoOverrides`, sanitize it in `SeoMetaStore::clean()` if it is not plain text, show it in `assets/seo-panel.js`.
 - **A setting:** add the default in `Data\Settings` and the label in `Admin\SettingsPage`.
+- **An AI tool:** add it to the fitting class in `Mcp\Tools`; permission, trial run and confirmation belong to the tool.
 - **An import source:** implement `Integration\Import\Source`, map its keys in `Domain\Import\FieldMap` its variables in `VariableMap` and its site-wide settings in `SettingsMap`.
 - **Another shop or content plugin:** add an `Integration` module that uses the filters in the README.
 

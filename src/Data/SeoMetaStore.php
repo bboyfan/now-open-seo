@@ -19,7 +19,7 @@ final class SeoMetaStore {
 
 	public const PREFIX = '_now_open_seo_';
 
-	public const SCHEMA_TYPES = array( 'WebPage', 'AboutPage', 'ContactPage', 'FAQPage', 'Article', 'BlogPosting', 'NewsArticle', 'TechArticle', 'None' );
+	public const SCHEMA_TYPES = SeoOverrides::SCHEMA_TYPES;
 
 	/**
 	 * @param string $type post or term.
@@ -44,14 +44,24 @@ final class SeoMetaStore {
 	 * @param array<string,mixed> $input Field values.
 	 */
 	public static function save( string $type, int $id, array $input ): void {
+		$touched = false;
 		foreach ( array_intersect( SeoOverrides::fields(), array_keys( $input ) ) as $field ) {
 			$key   = self::PREFIX . $field;
 			$value = self::clean( $type, $id, $field, $input[ $field ] );
 			if ( '' === $value ) {
-				delete_metadata( $type, $id, $key );
+				$touched = delete_metadata( $type, $id, $key ) || $touched;
 			} else {
-				update_metadata( $type, $id, $key, wp_slash( $value ) );
+				$touched = ( false !== update_metadata( $type, $id, $key, wp_slash( $value ) ) ) || $touched;
 			}
+		}
+		if ( $touched ) {
+			/**
+			 * Fires after one or more NOW Open SEO meta values are saved or removed.
+			 *
+			 * @param string $type Object type (`post` or `term`).
+			 * @param int    $id   Object ID.
+			 */
+			do_action( 'now_open_seo_meta_saved', $type, $id );
 		}
 	}
 
@@ -75,13 +85,21 @@ final class SeoMetaStore {
 	}
 
 	/**
-	 * Sanitize an override set without saving it, for previews.
+	 * Sanitize an override set without saving it, for previews. Keeps an
+	 * invalid canonical text so SeoResolver can report `canonical_invalid`.
 	 *
 	 * @param array<string,mixed> $input Field values.
 	 */
 	public static function draft( string $type, int $id, array $input ): SeoOverrides {
 		$values = array();
 		foreach ( array_intersect( SeoOverrides::fields(), array_keys( $input ) ) as $field ) {
+			if ( 'canonical' === $field && is_scalar( $input[ $field ] ) && ! is_bool( $input[ $field ] ) ) {
+				$raw = trim( (string) $input[ $field ] );
+				if ( '' !== $raw && '' === Sanitize::url( $raw ) ) {
+					$values[ $field ] = $raw;
+					continue;
+				}
+			}
 			$values[ $field ] = self::clean( $type, $id, $field, $input[ $field ] );
 		}
 
@@ -92,7 +110,7 @@ final class SeoMetaStore {
 		if ( in_array( $field, SeoOverrides::FLAGS, true ) ) {
 			return SeoOverrides::from_array( array( $field => $value ) )->allows( $field ) ? '' : '0';
 		}
-		if ( ! is_scalar( $value ) ) {
+		if ( ! is_scalar( $value ) || is_bool( $value ) ) {
 			return '';
 		}
 
@@ -101,21 +119,24 @@ final class SeoMetaStore {
 			case 'twitter_image':
 				return Sanitize::url( $value );
 			case 'canonical':
-				$url       = Sanitize::url( $value );
+				$url = Sanitize::url( $value );
+				if ( '' === $url ) {
+					return '';
+				}
 				$permalink = 'post' === $type ? get_permalink( $id ) : get_term_link( $id );
 				// A canonical that points at the page itself is the default, not an override.
 				return is_string( $permalink ) && untrailingslashit( $permalink ) === untrailingslashit( $url ) ? '' : $url;
 			case 'schema_type':
-				return in_array( $value, self::SCHEMA_TYPES, true ) ? $value : '';
+				return in_array( $value, SeoOverrides::SCHEMA_TYPES, true ) ? (string) $value : '';
 			case 'primary_term':
 				return absint( $value ) ? (string) absint( $value ) : '';
 			case 'max_snippet':
 			case 'max_video_preview':
-				return preg_match( '/^\d{1,6}$/', trim( (string) $value ) ) ? (string) (int) $value : '';
+				return SeoOverrides::valid_limit( (string) $value ) ?? '';
 			case 'max_image_preview':
-				return in_array( $value, array( 'none', 'standard', 'large' ), true ) ? $value : '';
+				return in_array( $value, SeoOverrides::IMAGE_PREVIEWS, true ) ? (string) $value : '';
 			case 'unavailable_after':
-				return preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', trim( (string) $value ), $date ) && checkdate( (int) $date[2], (int) $date[3], (int) $date[1] ) ? $date[0] : '';
+				return SeoOverrides::valid_unavailable_after( (string) $value ) ?? '';
 			case 'custom_schema':
 				$nodes = JsonLd::parse( (string) $value );
 				return null === $nodes ? '' : (string) wp_json_encode( $nodes, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT );

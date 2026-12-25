@@ -45,9 +45,12 @@ final class IndexNowSubmitter {
 			return;
 		}
 		$context = $changed instanceof \WP_Post ? PageContext::for_post( $changed ) : PageContext::for_term( $changed );
-		if ( null !== $after && ! SeoReader::read( $context )->robots['index'] ) {
-			// Newly hidden pages are submitted once under their old URL.
-			$after = null;
+		if ( null !== $after ) {
+			$seo = SeoReader::read( $context );
+			if ( ! $seo->robots['index'] || 'override' === ( $seo->sources['canonical'] ?? '' ) ) {
+				// Newly hidden or canonical-elsewhere pages are submitted once under their old URL.
+				$after = null;
+			}
 		}
 		array_push( self::$changed, ...IndexNow::changed_urls( $before, $after ) );
 	}
@@ -100,6 +103,7 @@ final class IndexNowSubmitter {
 	 */
 	private static function log( array $urls, int $status ): void {
 		$log = get_option( self::LOG, array() );
+		$log = is_array( $log ) ? $log : array();
 		array_unshift(
 			$log,
 			array(

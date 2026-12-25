@@ -5,6 +5,8 @@
 
 namespace NowOpenSeo\Domain\Meta;
 
+use NowOpenSeo\Domain\Text;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -19,7 +21,7 @@ final class TitleTemplate {
 	public static function render( string $template, array $variables, string $separator ): string {
 		$mark = "\x1F";
 		$text = preg_replace_callback(
-			'/%%([a-z0-9_]+(?::[^%]+)?)%%/i',
+			'/%%([a-z0-9_]+(?::[^%\r\n]+)?)%%/i',
 			static function ( array $matched ) use ( $variables, $mark ): string {
 				$name = strtolower( $matched[1] );
 				if ( 'sep' === $name ) {
@@ -33,15 +35,20 @@ final class TitleTemplate {
 					return is_callable( $resolver ) ? trim( (string) $resolver( $argument ) ) : '';
 				}
 				$value = $variables[ $name ] ?? '';
+				if ( is_callable( $value ) ) {
+					return trim( (string) $value() );
+				}
 
-				return trim( is_string( $value ) ? $value : (string) $value() );
+				return is_scalar( $value ) ? trim( (string) $value ) : '';
 			},
-			$template
+			Text::utf8( $template )
 		) ?? '';
 
-		$text = preg_replace( '/\s+/u', ' ', $text ) ?? '';
-		$text = preg_replace( "/(?:\s*{$mark}\s*)+/u", $mark, $text ) ?? '';
+		$text  = Text::utf8( $text );
+		$text  = preg_replace( '/\s+/u', ' ', $text ) ?? '';
+		$text  = preg_replace( "/(?:\s*{$mark}\s*)+/u", $mark, $text ) ?? '';
+		$glue  = '' === trim( $separator ) ? ' ' : ' ' . trim( $separator ) . ' ';
 
-		return str_replace( $mark, ' ' . $separator . ' ', trim( $text, " {$mark}" ) );
+		return str_replace( $mark, $glue, trim( $text, " {$mark}" ) );
 	}
 }

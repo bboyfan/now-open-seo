@@ -25,7 +25,8 @@ final class ProductFields {
 	private const VARIATION_MPN_INPUT = '_now_open_seo_variation_mpn';
 
 	public static function register(): void {
-		add_action( 'woocommerce_product_options_general_product_data', array( self::class, 'render' ) );
+		// Inventory tab stays visible on variable, external and grouped products even when taxes are off.
+		add_action( 'woocommerce_product_options_inventory_product_data', array( self::class, 'render' ) );
 		add_action( 'woocommerce_admin_process_product_object', array( self::class, 'save' ) );
 		add_action( 'woocommerce_product_after_variable_attributes', array( self::class, 'render_variation' ), 10, 3 );
 		add_action( 'woocommerce_admin_process_variation_object', array( self::class, 'save_variation' ), 10, 2 );

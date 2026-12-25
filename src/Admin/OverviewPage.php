@@ -94,7 +94,7 @@ final class OverviewPage {
 				$settings( 'organization' ),
 			),
 			array(
-				! $local || '' !== Settings::text( 'org_street' ) . Settings::text( 'org_locality' ),
+				! $local || '' !== Settings::text( 'org_street' ) . Settings::text( 'org_locality' ) . Settings::text( 'org_region' ) . Settings::text( 'org_postal_code' ) . Settings::text( 'org_country' ),
 				'warn',
 				__( 'The business details are complete.', 'now-open-seo' ),
 				__( 'A local business needs an address to appear as one.', 'now-open-seo' ),
@@ -145,7 +145,10 @@ final class OverviewPage {
 		$public = (bool) get_option( 'blog_public' );
 		$files  = array( 'robots.txt' => home_url( '/robots.txt' ) );
 		if ( Settings::enabled( 'sitemap_enabled' ) && $public ) {
-			$files[ __( 'Sitemap', 'now-open-seo' ) ] = (string) get_sitemap_url( 'index' );
+			$sitemap = get_sitemap_url( 'index' );
+			if ( is_string( $sitemap ) && '' !== $sitemap ) {
+				$files[ __( 'Sitemap', 'now-open-seo' ) ] = $sitemap;
+			}
 		}
 		if ( NewsSitemap::is_enabled() ) {
 			$files[ __( 'News sitemap', 'now-open-seo' ) ] = home_url( NewsSitemap::PATH );
@@ -160,7 +163,7 @@ final class OverviewPage {
 		Screen::open_card( __( 'Files for search engines', 'now-open-seo' ) );
 		echo '<ul class="now-open-seo-checks">';
 		foreach ( $files as $label => $url ) {
-			printf( '<li data-now-open-seo-check="%1$s"><a href="%1$s" target="_blank">%2$s</a> <span></span></li>', esc_url( $url ), esc_html( $label ) );
+			printf( '<li data-now-open-seo-check="%1$s"><a href="%1$s" target="_blank" rel="noopener noreferrer">%2$s</a> <span></span></li>', esc_url( $url ), esc_html( $label ) );
 		}
 		echo '</ul>';
 		Screen::close_card();
@@ -204,9 +207,10 @@ final class OverviewPage {
 
 	private static function feeds(): void {
 		Screen::open_card( __( 'Product feeds', 'now-open-seo' ) );
-		if ( ! isset( $_GET['check_feeds'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only report.
-			// Reads the whole catalog, so only on request.
-			printf( '<p><a class="button" href="%s">%s</a></p>', esc_url( Menu::url( '', array( 'check_feeds' => 1 ) ) ), esc_html__( 'Check products', 'now-open-seo' ) );
+		$nonce = isset( $_GET['_wpnonce'] ) ? sanitize_key( $_GET['_wpnonce'] ) : '';
+		if ( ! isset( $_GET['check_feeds'] ) || ! wp_verify_nonce( $nonce, 'now_open_seo_check_feeds' ) ) {
+			// Reads the whole catalog, so only on an explicit, nonce-checked request.
+			printf( '<p><a class="button" href="%s">%s</a></p>', esc_url( wp_nonce_url( Menu::url( '', array( 'check_feeds' => 1 ) ), 'now_open_seo_check_feeds' ) ), esc_html__( 'Check products', 'now-open-seo' ) );
 			Screen::close_card();
 			return;
 		}

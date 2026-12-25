@@ -60,7 +60,28 @@ final class StoredMeta {
 		global $wpdb;
 		$in = self::placeholders( $keys, '%s' );
 
-		return self::group( $wpdb->get_results( $wpdb->prepare( "SELECT term_id AS id, meta_key, meta_value FROM {$wpdb->termmeta} WHERE meta_key IN ( {$in} ) ORDER BY meta_id", $keys ) ), array() );
+		return self::group(
+			$wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT m.term_id AS id, m.meta_key, m.meta_value FROM {$wpdb->termmeta} m
+					INNER JOIN {$wpdb->terms} t ON t.term_id = m.term_id
+					WHERE m.meta_key IN ( {$in} ) ORDER BY m.meta_id",
+					$keys
+				)
+			),
+			array()
+		);
+	}
+
+	/**
+	 * Unserialize data from other plugins without instantiating arbitrary PHP classes.
+	 */
+	public static function safe_unserialize( mixed $value ): mixed {
+		if ( ! is_string( $value ) || ! is_serialized( $value ) ) {
+			return $value;
+		}
+
+		return @unserialize( trim( $value ), array( 'allowed_classes' => false ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize, WordPress.PHP.NoSilencedErrors.Discouraged
 	}
 
 	/**
@@ -88,7 +109,7 @@ final class StoredMeta {
 	private static function group( array $rows, array $items ): array {
 		foreach ( $rows as $row ) {
 			// The first row wins, as it does for get_post_meta().
-			$items[ (int) $row->id ][ $row->meta_key ] ??= maybe_unserialize( $row->meta_value );
+			$items[ (int) $row->id ][ $row->meta_key ] ??= self::safe_unserialize( $row->meta_value );
 		}
 
 		return $items;

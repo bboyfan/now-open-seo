@@ -29,7 +29,8 @@ final class AiSuggester {
 		if ( ! self::is_available() ) {
 			return new \WP_Error( 'ai_unavailable', __( 'AI suggestions need WordPress 7.0 or later.', 'now-open-seo' ), array( 'status' => 400 ) );
 		}
-		$text = Text::truncate( Text::plain( strip_shortcodes( $content ) ), self::MAX_INPUT );
+		$title = Text::truncate( Text::plain( $title ), 300 );
+		$text  = Text::truncate( Text::plain( strip_shortcodes( $content ) ), self::MAX_INPUT );
 		if ( '' === $text ) {
 			return new \WP_Error( 'ai_no_content', __( 'Write some content first.', 'now-open-seo' ), array( 'status' => 400 ) );
 		}
@@ -54,14 +55,17 @@ final class AiSuggester {
 		if ( is_wp_error( $answer ) ) {
 			return $answer;
 		}
-		$data = json_decode( $answer, true );
-		if ( ! is_array( $data ) || empty( $data['title'] ) || empty( $data['description'] ) ) {
+		$cleaned = preg_replace( '/^```(?:json)?\s*|\s*```$/i', '', trim( (string) $answer ) ) ?? '';
+		$data    = json_decode( $cleaned, true );
+		$title   = is_array( $data ) && is_string( $data['title'] ?? null ) ? Sanitize::line( $data['title'] ) : '';
+		$desc    = is_array( $data ) && is_string( $data['description'] ?? null ) ? Sanitize::line( $data['description'] ) : '';
+		if ( '' === $title || '' === $desc ) {
 			return new \WP_Error( 'ai_bad_answer', __( 'The AI provider returned an unusable answer. Try again.', 'now-open-seo' ), array( 'status' => 502 ) );
 		}
 
 		return array(
-			'title'       => Sanitize::line( $data['title'] ),
-			'description' => Sanitize::line( $data['description'] ),
+			'title'       => $title,
+			'description' => $desc,
 		);
 	}
 }

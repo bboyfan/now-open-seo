@@ -37,8 +37,15 @@ final class Menu {
 		);
 	}
 
+	/** @var string[] Registered screen hooks for this plugin. */
+	private static array $hooks = array();
+
 	public static function add_pages(): void {
-		add_menu_page( 'NOW Open SEO', 'Open SEO', 'manage_options', self::SLUG, array( OverviewPage::class, 'render' ), 'dashicons-search', 81 );
+		self::$hooks = array();
+		$main        = add_menu_page( 'NOW Open SEO', 'Open SEO', 'manage_options', self::SLUG, array( OverviewPage::class, 'render' ), 'dashicons-search', 81 );
+		if ( is_string( $main ) ) {
+			self::$hooks[''] = $main;
+		}
 		$screens = array(
 			''          => OverviewPage::class,
 			'content'   => ContentPage::class,
@@ -47,24 +54,30 @@ final class Menu {
 			'tools'     => ToolsPage::class,
 		);
 		foreach ( self::pages() as $page => $label ) {
-			add_submenu_page( self::SLUG, $label . ' ‹ NOW Open SEO', $label, 'manage_options', self::SLUG . ( '' === $page ? '' : '-' . $page ), array( $screens[ $page ], 'render' ) );
+			$hook = add_submenu_page( self::SLUG, $label . ' ‹ NOW Open SEO', $label, 'manage_options', self::SLUG . ( '' === $page ? '' : '-' . $page ), array( $screens[ $page ], 'render' ) );
+			if ( is_string( $hook ) ) {
+				self::$hooks[ $page ] = $hook;
+			}
 		}
 	}
 
 	public static function assets( string $hook ): void {
-		if ( ! str_contains( $hook, self::SLUG ) ) {
+		$page = array_search( $hook, self::$hooks, true );
+		if ( false === $page ) {
 			return;
 		}
-		wp_enqueue_media();
+		if ( in_array( $page, array( '', 'content', 'settings' ), true ) ) {
+			wp_enqueue_media();
+		}
 		wp_enqueue_style( 'now-open-seo-admin', plugins_url( 'assets/admin.css', NOW_OPEN_SEO_FILE ), array( 'wp-components' ), NOW_OPEN_SEO_VERSION );
-		wp_enqueue_script( 'now-open-seo-admin', plugins_url( 'assets/pages.js', NOW_OPEN_SEO_FILE ), array( 'wp-api-fetch', 'wp-i18n', 'wp-url' ), NOW_OPEN_SEO_VERSION, true );
+		wp_enqueue_script( 'now-open-seo-admin', plugins_url( 'assets/pages.js', NOW_OPEN_SEO_FILE ), array( 'wp-api-fetch', 'wp-i18n' ), NOW_OPEN_SEO_VERSION, true );
 		wp_set_script_translations( 'now-open-seo-admin', 'now-open-seo', dirname( NOW_OPEN_SEO_FILE ) . '/languages' );
 	}
 
 	public static function conflict_notice(): void {
 		$other  = OtherSeoPlugin::active();
 		$screen = get_current_screen();
-		if ( null === $other || ! $screen || ! ( 'plugins' === $screen->id || str_contains( $screen->id, self::SLUG ) ) ) {
+		if ( null === $other || ! $screen || ! ( 'plugins' === $screen->id || in_array( $screen->id, self::$hooks, true ) ) ) {
 			return;
 		}
 		printf(

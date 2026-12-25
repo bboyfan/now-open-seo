@@ -13,7 +13,32 @@ defined( 'ABSPATH' ) || exit;
  */
 final class OpeningHours {
 
-	private const DAYS = array( 'mo', 'tu', 'we', 'th', 'fr', 'sa', 'su' );
+	private const DAY_MAP = array(
+		'mo'        => 0,
+		'mon'       => 0,
+		'monday'    => 0,
+		'tu'        => 1,
+		'tue'       => 1,
+		'tues'      => 1,
+		'tuesday'   => 1,
+		'we'        => 2,
+		'wed'       => 2,
+		'wednesday' => 2,
+		'th'        => 3,
+		'thu'       => 3,
+		'thur'      => 3,
+		'thurs'     => 3,
+		'thursday'  => 3,
+		'fr'        => 4,
+		'fri'       => 4,
+		'friday'    => 4,
+		'sa'        => 5,
+		'sat'       => 5,
+		'saturday'  => 5,
+		'su'        => 6,
+		'sun'       => 6,
+		'sunday'    => 6,
+	);
 
 	private const NAMES = array( 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday' );
 
@@ -21,6 +46,8 @@ final class OpeningHours {
 		'每天' => '',
 		'每日' => '',
 		'星期' => '',
+		'禮拜' => '',
+		'礼拜' => '',
 		'週'   => '',
 		'周'   => '',
 		'一'   => 'mo',
@@ -44,15 +71,17 @@ final class OpeningHours {
 
 	/**
 	 * One node per time range; null when the line cannot be understood.
+	 * As Google LocalBusiness reads it, a range that runs past midnight is one
+	 * node on the day it starts, and 00:00-00:00 means closed all day.
 	 *
 	 * @return array<int,array<string,mixed>>|null
 	 */
 	public static function parse( string $line ): ?array {
-		$line = (string) preg_replace( '/\s*([,\-])\s*/', '$1', strtolower( strtr( trim( $line ), self::CHINESE ) ) );
-		if ( ! preg_match( '/^(\D*?)\s*(\d[\d:,\-]*)$/', $line, $part ) ) {
+		$line = (string) preg_replace( '/\s*([,\-])\s*/u', '$1', strtolower( strtr( trim( $line ), self::CHINESE ) ) );
+		if ( ! preg_match( '/^(\D*?)\s*(\d[\d:,\-]*)$/u', $line, $part ) ) {
 			return null;
 		}
-		$days  = '' === $part[1] ? self::NAMES : self::days( $part[1] );
+		$days  = '' === trim( $part[1] ) ? self::NAMES : self::days( trim( $part[1] ) );
 		$nodes = array();
 		foreach ( explode( ',', $part[2] ) as $range ) {
 			if ( ! $days || ! preg_match( '/^(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$/', $range, $time ) ) {
@@ -60,8 +89,11 @@ final class OpeningHours {
 			}
 			$opens  = self::time( (int) $time[1], (int) $time[2] );
 			$closes = array( '24', '00' ) === array( $time[3], $time[4] ) ? '23:59:00' : self::time( (int) $time[3], (int) $time[4] );
-			if ( null === $opens || null === $closes ) {
+			if ( null === $opens || null === $closes || ( $opens === $closes && '00:00:00' !== $opens ) ) {
 				return null;
+			}
+			if ( '00:00:00' === $closes && '00:00:00' !== $opens ) {
+				$closes = '23:59:00';
 			}
 			$nodes[] = array(
 				'@type'     => 'OpeningHoursSpecification',
@@ -81,7 +113,14 @@ final class OpeningHours {
 	private static function days( string $text ): array {
 		$found = array();
 		foreach ( explode( ',', $text ) as $part ) {
-			$ends = array_map( static fn( string $day ): int|false => preg_match( '/^[a-z]+$/', trim( $day ) ) ? array_search( substr( trim( $day ), 0, 2 ), self::DAYS, true ) : false, explode( '-', $part ) );
+			$ends = array_map(
+				static function ( string $day ): int|false {
+					$key = trim( $day );
+
+					return self::DAY_MAP[ $key ] ?? false;
+				},
+				explode( '-', $part )
+			);
 			if ( in_array( false, $ends, true ) || count( $ends ) > 2 ) {
 				return array();
 			}

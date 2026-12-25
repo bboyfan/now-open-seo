@@ -7,10 +7,10 @@ namespace NowOpenSeo\Feature;
 
 use NowOpenSeo\Data\ContentTypes;
 use NowOpenSeo\Data\PageContext;
+use NowOpenSeo\Data\PostContent;
 use NowOpenSeo\Data\SeoMetaStore;
 use NowOpenSeo\Data\SeoReader;
 use NowOpenSeo\Data\Settings;
-use NowOpenSeo\Domain\Crawl\PageMedia;
 use NowOpenSeo\Domain\Text;
 use NowOpenSeo\Domain\Url;
 
@@ -53,14 +53,16 @@ final class Sitemaps {
 	 */
 	public static function post_query( array $args ): array {
 		$args['has_password'] = false;
-		$args['meta_query'][] = SeoMetaStore::indexable_meta_query(); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Reads the same rule the robots tag uses.
+		$args['meta_query']   = self::and_meta_query( $args['meta_query'] ?? array(), SeoMetaStore::indexable_meta_query() ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Reads the same rule the robots tag uses.
 
 		// Core also filters the arguments of its count query and only then asks for IDs. That
 		// query never reaches `the_posts`, so the callback acts on marked queries only.
 		if ( Settings::enabled( 'sitemap_media' ) && 'ids' !== ( $args['fields'] ?? '' ) ) {
 			$args['update_post_meta_cache'] = true;
 			$args[ self::MEDIA_QUERY ]      = true;
-			add_filter( 'the_posts', array( self::class, 'prime_images' ), 10, 2 );
+			if ( ! has_filter( 'the_posts', array( self::class, 'prime_images' ) ) ) {
+				add_filter( 'the_posts', array( self::class, 'prime_images' ), 10, 2 );
+			}
 		}
 
 		return $args;
@@ -71,7 +73,7 @@ final class Sitemaps {
 	 * @return array<string,mixed>
 	 */
 	public static function term_query( array $args ): array {
-		$args['meta_query'][] = SeoMetaStore::indexable_meta_query(); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+		$args['meta_query'] = self::and_meta_query( $args['meta_query'] ?? array(), SeoMetaStore::indexable_meta_query() ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 
 		return $args;
 	}
@@ -87,7 +89,10 @@ final class Sitemaps {
 			remove_filter( 'the_posts', array( self::class, 'prime_images' ), 10 );
 			// Core primes post meta only after this filter.
 			update_meta_cache( 'post', wp_list_pluck( $posts, 'ID' ) );
-			_prime_post_caches( array_merge( array(), ...array_map( array( self::class, 'image_ids' ), $posts ) ), false, true );
+			$ids = array_values( array_unique( array_filter( array_merge( array(), ...array_map( array( self::class, 'image_ids' ), $posts ) ) ) ) );
+			if ( $ids ) {
+				_prime_post_caches( $ids, false, true );
+			}
 		}
 
 		return $posts;
@@ -104,7 +109,7 @@ final class Sitemaps {
 			foreach ( self::image_ids( $post ) as $id ) {
 				$images[] = Url::public_image( wp_get_attachment_image_url( $id, 'full' ), $origin );
 			}
-			$images = array_unique( array_filter( array_merge( $images, PageMedia::images( $post->post_content, $origin ) ) ) );
+			$images = array_unique( array_filter( array_merge( $images, PostContent::images( $post, $origin ) ) ) );
 			if ( $images ) {
 				$entry['images'] = array_slice( $images, 0, 1000 );
 			}
@@ -135,7 +140,7 @@ final class Sitemaps {
 	 * @return array<int,array{thumbnail:string,title:string,description:string,content:?string,player:?string}>
 	 */
 	private static function videos( \WP_Post $post, string $origin ): array {
-		$found = PageMedia::videos( $post->post_content, $origin );
+		$found = PostContent::videos( $post, $origin );
 		if ( ! $found ) {
 			return array();
 		}
@@ -163,6 +168,26 @@ final class Sitemaps {
 		}
 
 		return $videos;
+	}
+
+	/**
+	 * Combine our indexable meta clause with any existing meta_query using AND,
+	 * even if another plugin set relation => 'OR'.
+	 *
+	 * @param mixed               $existing Existing meta_query argument.
+	 * @param array<string,mixed> $clause   Required AND clause.
+	 * @return array<int|string,mixed>
+	 */
+	private static function and_meta_query( mixed $existing, array $clause ): array {
+		if ( ! is_array( $existing ) || array() === $existing ) {
+			return $clause;
+		}
+
+		return array(
+			'relation' => 'AND',
+			$existing,
+			$clause,
+		);
 	}
 
 	/**

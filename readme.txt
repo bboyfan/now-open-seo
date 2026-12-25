@@ -16,12 +16,13 @@ NOW Open SEO covers the SEO work of a WordPress site or WooCommerce shop in one 
 
 * **Search and sharing.** Title and description templates, manual values with a live preview, Open Graph and X cards.
 * **Structured data.** One connected schema.org graph per page with organization, article, author, breadcrumb, FAQ and product data. Add your own JSON-LD where you need it.
+* **Addresses.** Remove /category/, /tag/, /product-category/ and /product-tag/ from addresses.
 * **Crawling.** Hidden pages stay out of the WordPress sitemap. Add a news sitemap, robots.txt rules, llms.txt, and decide separately about AI search and AI training.
 * **Redirects.** Exact, prefix and regular expression rules, 410 pages, automatic redirects when an address changes, and a 404 log without visitor data.
 * **Content overview.** Find missing, repeated and too long titles and descriptions, and fix them in one list.
 * **Writing analysis.** Checks length, headings, links, image text and focus keywords. Chinese, Japanese and Korean text is measured correctly.
 * **WooCommerce.** Product and variant data plus feeds for Google Merchant Center, Meta catalog and Google product reviews.
-* **AI agents.** Let assistants such as Claude read and, if you allow it, change SEO values and redirects through the official MCP Adapter plugin.
+* **AI agents.** Let assistants such as Claude read and, if you allow it, change SEO values, settings and redirects through the official MCP Adapter plugin.
 * **Migration.** Import from SEOPress, Yoast SEO and Rank Math, including redirects and site-wide settings.
 
 While another SEO plugin is active, NOW Open SEO prints no tags, so nothing appears twice.
@@ -64,10 +65,14 @@ Yes. The same panel appears below the editor and on category and tag screens.
 
 = 0.3.0 =
 * New Content screen: every page with its search title, description, score and problems. Edit values in the list, save and go to the next one.
-* The overview shows what to do, with a button for each fix.
-* Settings show a live example of every template and only the fields that matter.
+* The overview shows what to do, with a button for each fix. Settings show a live example of every template.
+* Shorter addresses: remove /category/, /tag/, /product-category/ and /product-tag/, each on its own. Old addresses redirect and existing pages always win.
+* AI agents: new tools for context, terms and settings, trial runs before every change, and ready-made connection instructions for Claude, Cursor and Codex. Connections need an application password.
+* Bricks: descriptions, analysis, images and videos come from the builder content. Hidden elements stay out.
+* WooCommerce: return policy and delivery times, product cards for social networks, brand and identifiers for variable products, hidden products stay out of sitemaps.
+* Breadcrumbs block and an HTML sitemap shortcode.
 * Redirects can be edited, tested and switched off one by one. The 404 log can be emptied.
-* Importing from another SEO plugin also brings its site-wide settings.
+* Importing from another SEO plugin also brings its site-wide settings, single-page redirects and barcodes.
 * Categories without a picture share the picture of their newest item. Facebook domain verification.
 
 = 0.2.0 =

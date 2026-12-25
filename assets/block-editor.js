@@ -7,7 +7,7 @@
 	const title = i18n.__( 'Search and sharing (SEO)', 'now-open-seo' );
 
 	function Panel() {
-		const { id, value, postTitle, excerpt, blocks } = useSelect( ( registry ) => {
+		const { id, value, postTitle, excerpt, blocks, editedBlocks, featuredMedia, slug, categories } = useSelect( ( registry ) => {
 			const store = registry( 'core/editor' );
 			return {
 				id: store.getCurrentPostId(),
@@ -15,11 +15,16 @@
 				value: store.getEditedPostAttribute( 'now_open_seo' ),
 				postTitle: store.getEditedPostAttribute( 'title' ),
 				excerpt: store.getEditedPostAttribute( 'excerpt' ),
-				blocks: store.getEditorBlocks(),
+				// Change signals for the content. Reading `content` here would serialize the post on every store change.
+				blocks: registry( 'core/block-editor' ).getBlocks(),
+				editedBlocks: store.getEditedPostAttribute( 'blocks' ),
+				featuredMedia: store.getEditedPostAttribute( 'featured_media' ),
+				slug: store.getEditedPostAttribute( 'slug' ),
+				categories: store.getEditedPostAttribute( 'categories' ),
 			};
 		}, [] );
-		// A new object only when the draft changed; serializing the post here would run on every key press.
-		const draftVersion = useMemo( () => ( {} ), [ postTitle, excerpt, blocks ] );
+		// A new object only when the draft changed.
+		const draftVersion = useMemo( () => ( {} ), [ postTitle, excerpt, blocks, editedBlocks, featuredMedia, slug, categories ] );
 		const { editPost } = useDispatch( 'core/editor' );
 		if ( ! value ) {
 			return null;

@@ -16,7 +16,11 @@
 		const image = button.parentElement.querySelector( 'img' );
 		const remove = button.parentElement.querySelector( '[data-now-open-seo-remove]' );
 		input.addEventListener( 'input', () => {
-			image.src = input.value;
+			if ( input.value ) {
+				image.src = input.value;
+			} else {
+				image.removeAttribute( 'src' );
+			}
 			image.hidden = remove.hidden = ! input.value;
 		} );
 		image.addEventListener( 'error', () => ( image.hidden = true ) );
@@ -81,7 +85,7 @@
 			timer = setTimeout( async () => {
 				const request = ++latest;
 				const result = await apiFetch( { path: '/now-open-seo/v1/template', method: 'POST', data: { setting: field.dataset.setting, template: input.value } } ).catch( () => null );
-				if ( ! result || request !== latest ) {
+				if ( ! result || ! result.length || request !== latest ) {
 					return;
 				}
 				const size = sample.querySelector( 'small' );
@@ -118,19 +122,37 @@
 	}
 
 	document.querySelectorAll( '[data-now-open-seo-check]' ).forEach( async ( item ) => {
-		const response = await fetch( item.dataset.nowOpenSeoCheck, { credentials: 'omit', cache: 'no-store' } ).catch( () => null );
-		const ok = Boolean( response && response.ok );
+		const target = item.dataset.nowOpenSeoCheck;
+		if ( ! target ) {
+			return;
+		}
+		const response = await fetch( target, { credentials: 'omit', cache: 'no-store' } ).catch( () => null );
+		let samePath = true;
+		if ( response && response.redirected && response.url ) {
+			try {
+				samePath = new URL( response.url ).pathname === new URL( target, window.location.origin ).pathname;
+			} catch {
+				samePath = false;
+			}
+		}
+		const ok = Boolean( response && response.ok && samePath );
 		item.classList.add( ok ? 'is-good' : 'is-bad' );
 		item.querySelector( 'span' ).textContent = ok
 			? __( 'Reachable', 'now-open-seo' )
-			: /* translators: %s: HTTP status code. */ sprintf( __( 'Not reachable (%s)', 'now-open-seo' ), response ? response.status : '–' );
+			: /* translators: %s: HTTP status code. */ sprintf( __( 'Not reachable (%s)', 'now-open-seo' ), response ? ( samePath ? response.status : __( 'redirected', 'now-open-seo' ) ) : '–' );
 	} );
 
-	document.querySelectorAll( '[data-now-open-seo-import]' ).forEach( ( button ) => {
+	const importButtons = [ ...document.querySelectorAll( '[data-now-open-seo-import]' ) ];
+	let importing = false;
+	importButtons.forEach( ( button ) => {
 		const status = button.nextElementSibling;
 		button.addEventListener( 'click', async () => {
+			if ( importing ) {
+				return;
+			}
+			importing = true;
 			const total = { posts: 0, terms: 0, redirects: 0, settings: 0, skipped: 0 };
-			button.disabled = true;
+			importButtons.forEach( ( btn ) => ( btn.disabled = true ) );
 			button.classList.add( 'updating-message' );
 			try {
 				let result = { cursor: 0, done: false };
@@ -148,8 +170,20 @@
 			} catch ( error ) {
 				status.textContent = error.message;
 			}
-			button.disabled = false;
+			importing = false;
+			importButtons.forEach( ( btn ) => ( btn.disabled = false ) );
 			button.classList.remove( 'updating-message' );
 		} );
 	} );
+
+	/* Connection snippets for AI clients. */
+	document.querySelectorAll( '[data-copy]' ).forEach( ( button ) => button.addEventListener( 'click', async () => {
+		try {
+			await navigator.clipboard.writeText( button.dataset.copy );
+			button.textContent = __( 'Copied', 'now-open-seo' );
+		} catch {
+			// Without HTTPS there is no clipboard; select the text to copy it by hand.
+			window.getSelection().selectAllChildren( button.previousElementSibling );
+		}
+	} ) );
 } )( window.wp.apiFetch, window.wp.i18n );

@@ -21,7 +21,9 @@ final class Entities {
 	public const LOCAL_TYPES = array( 'LocalBusiness', 'Store', 'Restaurant' );
 
 	public static function id( string $url, string $fragment ): string {
-		return rtrim( $url, '/' ) . '/#' . $fragment;
+		$base = explode( '#', $url, 2 )[0];
+
+		return str_contains( $base, '?' ) ? $base . '#' . $fragment : rtrim( $base, '/' ) . '/#' . $fragment;
 	}
 
 	/**
@@ -38,9 +40,9 @@ final class Entities {
 	 * @return array<string,mixed>
 	 */
 	public static function publisher( string $home, array $data ): array {
-		$type    = $data['type'] ?? 'Organization';
+		$type    = ! empty( $data['type'] ) && is_string( $data['type'] ) ? $data['type'] : 'Organization';
 		$email   = $data['email'] ?? '';
-		$logo    = Url::http( $data['logo'] ?? null );
+		$logo    = Url::public_image( $data['logo'] ?? null, $home );
 		$address = self::address( $data['address'] ?? array() );
 		$local   = in_array( $type, self::LOCAL_TYPES, true );
 		if ( $local && null === $address ) {
@@ -49,30 +51,45 @@ final class Entities {
 			$type  = 'Organization';
 		}
 		$node = array(
-			'@type'     => $type,
-			'@id'       => self::id( $home, 'organization' ),
-			'name'      => $data['name'],
-			'url'       => $home,
-			'email'     => preg_match( '/^[^\s@]+@[^\s@]+\.[^\s@]+$/', $email ) ? $email : null,
-			'telephone' => $data['phone'] ?? null,
-			'address'   => $address,
-			'sameAs'    => array_values( array_unique( array_filter( array_map( Url::http( ... ), $data['same_as'] ?? array() ) ) ) ),
+			'@type'         => $type,
+			'@id'           => self::id( $home, 'organization' ),
+			'name'          => $data['name'],
+			'alternateName' => $data['alternate_name'] ?? null,
+			'description'   => $data['description'] ?? null,
+			'url'           => $home,
+			'email'         => preg_match( '/^[^\s@]+@[^\s@]+\.[^\s@]+$/', $email ) ? $email : null,
+			'telephone'     => $data['phone'] ?? null,
+			'address'       => $address,
+			'sameAs'        => array_values( array_unique( array_filter( array_map( Url::http( ... ), $data['same_as'] ?? array() ) ) ) ),
 		);
 		$node[ 'Person' === $type ? 'image' : 'logo' ] = $logo;
 		if ( 'Person' !== $type ) {
-			$node['legalName'] = $data['legal_name'] ?? null;
-			$node['taxID']     = $data['tax_id'] ?? null;
+			$node['legalName']   = $data['legal_name'] ?? null;
+			$node['taxID']       = $data['tax_id'] ?? null;
+			$node['iso6523Code'] = $data['iso6523'] ?? null;
+			if ( ! empty( $data['phone'] ) || ! empty( $node['email'] ) ) {
+				$node['contactPoint'] = array(
+					'@type'       => 'ContactPoint',
+					'contactType' => 'customer service',
+					'telephone'   => $data['phone'] ?? null,
+					'email'       => $node['email'],
+				);
+			}
 		}
 		if ( $local ) {
 			$node['image']                     = $logo;
 			$node['priceRange']                = $data['price_range'] ?? null;
-			$node['openingHoursSpecification'] = array_merge( ...array_filter( array_map( OpeningHours::parse( ... ), $data['opening_hours'] ?? array() ) ) );
+			$node['openingHoursSpecification'] = array_merge( array(), ...array_filter( array_map( OpeningHours::parse( ... ), $data['opening_hours'] ?? array() ) ) );
 			if ( is_numeric( $data['latitude'] ?? null ) && is_numeric( $data['longitude'] ?? null ) ) {
-				$node['geo'] = array(
-					'@type'     => 'GeoCoordinates',
-					'latitude'  => (float) $data['latitude'],
-					'longitude' => (float) $data['longitude'],
-				);
+				$lat = (float) $data['latitude'];
+				$lon = (float) $data['longitude'];
+				if ( $lat >= -90.0 && $lat <= 90.0 && $lon >= -180.0 && $lon <= 180.0 ) {
+					$node['geo'] = array(
+						'@type'     => 'GeoCoordinates',
+						'latitude'  => $lat,
+						'longitude' => $lon,
+					);
+				}
 			}
 		}
 
@@ -100,14 +117,15 @@ final class Entities {
 	/**
 	 * @return array<string,mixed>
 	 */
-	public static function website( string $home, string $name, string $language ): array {
+	public static function website( string $home, string $name, string $language, ?string $alternate_name = null ): array {
 		return array(
-			'@type'      => 'WebSite',
-			'@id'        => self::id( $home, 'website' ),
-			'name'       => $name,
-			'url'        => $home,
-			'inLanguage' => $language,
-			'publisher'  => self::ref( $home, 'organization' ),
+			'@type'         => 'WebSite',
+			'@id'           => self::id( $home, 'website' ),
+			'name'          => $name,
+			'alternateName' => $alternate_name,
+			'url'           => $home,
+			'inLanguage'    => $language,
+			'publisher'     => self::ref( $home, 'organization' ),
 		);
 	}
 
@@ -209,26 +227,103 @@ final class Entities {
 	}
 
 	/**
+	 * Return policy with structured Google Merchant fields and/or policy URL.
+	 *
+	 * @param string|array<string,mixed>|null $policy Policy URL or structured rules (link, country, category, days, method, fees, refund).
 	 * @return array<string,mixed>|null
 	 */
-	public static function return_policy( string $home, ?string $link ): ?array {
-		$link = Url::http( $link );
+	public static function return_policy( string $home, string|array|null $policy ): ?array {
+		$data = is_array( $policy ) ? $policy : array( 'link' => $policy );
+		$link = Url::http( $data['link'] ?? null );
 
-		return null === $link ? null : array(
+		$category_map = array(
+			'finite'        => 'https://schema.org/MerchantReturnFiniteReturnWindow',
+			'unlimited'     => 'https://schema.org/MerchantReturnUnlimitedWindow',
+			'not_permitted' => 'https://schema.org/MerchantReturnNotPermitted',
+		);
+		$method_map   = array(
+			'mail'     => 'https://schema.org/ReturnByMail',
+			'in_store' => 'https://schema.org/ReturnInStore',
+			'kiosk'    => 'https://schema.org/ReturnAtKiosk',
+		);
+		$fees_map     = array(
+			'free'              => 'https://schema.org/FreeReturn',
+			'customer_shipping' => 'https://schema.org/ReturnFeesCustomerResponsibility',
+		);
+		$refund_map   = array(
+			'full'     => 'https://schema.org/FullRefund',
+			'credit'   => 'https://schema.org/StoreCreditRefund',
+			'exchange' => 'https://schema.org/ExchangeRefund',
+		);
+
+		$country  = strtoupper( trim( (string) ( $data['country'] ?? '' ) ) );
+		$country  = 1 === preg_match( '/^[A-Z]{2}$/', $country ) ? $country : null;
+		$category = $category_map[ $data['category'] ?? '' ] ?? null;
+		$days     = isset( $data['days'] ) && is_numeric( $data['days'] ) && (int) $data['days'] > 0 ? (int) $data['days'] : null;
+
+		if ( 'https://schema.org/MerchantReturnFiniteReturnWindow' === $category && null === $days ) {
+			$category = null;
+		}
+		$structured = null !== $country && null !== $category;
+		if ( ! $structured && null === $link ) {
+			return null;
+		}
+
+		$node = array(
 			'@type'              => 'MerchantReturnPolicy',
 			'@id'                => self::id( $home, 'merchant-return-policy' ),
 			'merchantReturnLink' => $link,
+		);
+		if ( $structured ) {
+			$node['applicableCountry']    = $country;
+			$node['returnPolicyCategory'] = $category;
+			if ( 'https://schema.org/MerchantReturnFiniteReturnWindow' === $category ) {
+				$node['merchantReturnDays'] = $days;
+			}
+			if ( 'https://schema.org/MerchantReturnNotPermitted' !== $category ) {
+				$node['returnMethod'] = $method_map[ $data['method'] ?? '' ] ?? null;
+				$node['returnFees']   = $fees_map[ $data['fees'] ?? '' ] ?? null;
+				$node['refundType']   = $refund_map[ $data['refund'] ?? '' ] ?? null;
+			}
+		}
+
+		return $node;
+	}
+
+	/**
+	 * A video shown on the page.
+	 *
+	 * @param array{name:string,description:?string,thumbnail:string,upload_date:?string,content:?string,player:?string} $video Video facts.
+	 * @return array<string,mixed>|null
+	 */
+	public static function video( string $url, int $index, array $video ): ?array {
+		$thumbnail = Url::http( $video['thumbnail'] ?? null );
+		$content   = Url::http( $video['content'] ?? null );
+		$player    = Url::http( $video['player'] ?? null );
+		if ( '' === trim( $video['name'] ) || null === $thumbnail || ( null === $content && null === $player ) ) {
+			return null;
+		}
+
+		return array(
+			'@type'        => 'VideoObject',
+			'@id'          => self::id( $url, 'video-' . ( $index + 1 ) ),
+			'name'         => $video['name'],
+			'description'  => $video['description'] ?? null,
+			'thumbnailUrl' => $thumbnail,
+			'uploadDate'   => $video['upload_date'] ?? null,
+			'contentUrl'   => $content,
+			'embedUrl'     => $player,
 		);
 	}
 
 	/**
 	 * A free-shipping threshold becomes two conditions: paid below, free above.
 	 *
-	 * @param array{id:string,name:string,pickup:bool,country:string,currency:string,rate:float,free_from:?float,decimals:int} $service Shipping method facts.
+	 * @param array{id:string,name:string,pickup:bool,country:string,currency:string,rate:float,free_from:?float,decimals:int,handling?:?array{0:int,1:int},transit?:?array{0:int,1:int}} $service Shipping method facts; handling and transit are minimum and maximum days.
 	 * @return array<string,mixed>|null
 	 */
 	public static function shipping_service( string $home, array $service ): ?array {
-		if ( '' === $service['name'] || '' === $service['country'] || $service['rate'] < 0 ) {
+		if ( '' === $service['name'] || '' === $service['country'] || '' === trim( $service['currency'] ) || $service['rate'] < 0 ) {
 			return null;
 		}
 		$money     = static fn( string $key, float $value ): array => array(
@@ -236,6 +331,17 @@ final class Entities {
 			'currency' => $service['currency'],
 			$key       => round( $value, $service['decimals'] ),
 		);
+		$period    = static fn( ?array $days ): ?array => null === $days ? null : array(
+			'@type'    => 'ServicePeriod',
+			'duration' => array(
+				'@type'    => 'QuantitativeValue',
+				'minValue' => $days[0],
+				'maxValue' => $days[1],
+				'unitCode' => 'DAY',
+			),
+		);
+		// A collection point has no delivery leg to the customer.
+		$transit   = $service['pickup'] ? null : $period( $service['transit'] ?? null );
 		$condition = static fn( float $rate, ?array $order_value = null ): array => array(
 			'@type'               => 'ShippingConditions',
 			'shippingDestination' => array(
@@ -244,14 +350,17 @@ final class Entities {
 			),
 			'shippingRate'        => $money( 'value', $rate ),
 			'orderValue'          => $order_value,
+			'transitTime'         => $transit,
 		);
 
+		$step       = 10 ** -$service['decimals'];
 		$free_from  = $service['free_from'];
 		$conditions = match ( true ) {
-			null === $free_from => array( $condition( $service['rate'] ) ),
-			$free_from <= 0     => array( $condition( 0.0 ) ),
-			default             => array(
-				$condition( $service['rate'], $money( 'maxValue', $free_from - 10 ** -$service['decimals'] ) ),
+			0.0 === (float) $service['rate'] => array( $condition( 0.0 ) ),
+			null === $free_from              => array( $condition( $service['rate'] ) ),
+			$free_from <= $step              => array( $condition( 0.0 ) ),
+			default                          => array(
+				$condition( $service['rate'], $money( 'maxValue', $free_from - $step ) ),
 				$condition( 0.0, $money( 'minValue', $free_from ) ),
 			),
 		};
@@ -261,6 +370,7 @@ final class Entities {
 			'@id'                => self::id( $home, 'shipping-service-' . rawurlencode( $service['id'] ) ),
 			'name'               => $service['name'],
 			'fulfillmentType'    => 'https://schema.org/' . ( $service['pickup'] ? 'FulfillmentTypeCollectionPoint' : 'FulfillmentTypeDelivery' ),
+			'handlingTime'       => $period( $service['handling'] ?? null ),
 			'shippingConditions' => $conditions,
 		);
 	}

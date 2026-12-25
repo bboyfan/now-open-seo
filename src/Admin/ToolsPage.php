@@ -82,10 +82,15 @@ final class ToolsPage {
 		}
 		Actions::open_form( 'gsc_sitemap', 'class="now-open-seo-inline"' );
 		submit_button( __( 'Submit sitemap', 'now-open-seo' ), 'secondary', 'submit', false );
-		echo '</form> ';
-		Actions::open_form( 'gsc_disconnect', 'class="now-open-seo-inline"' );
-		submit_button( __( 'Disconnect', 'now-open-seo' ), 'delete', 'submit', false );
 		echo '</form>';
+		if ( SearchConsole::is_constant_configured() ) {
+			echo '<p class="description">' . esc_html__( 'Configured via NOW_OPEN_SEO_GSC_KEY in wp-config.php.', 'now-open-seo' ) . '</p>';
+		} else {
+			echo ' ';
+			Actions::open_form( 'gsc_disconnect', 'class="now-open-seo-inline"' );
+			submit_button( __( 'Disconnect', 'now-open-seo' ), 'delete', 'submit', false );
+			echo '</form>';
+		}
 		Screen::close_card();
 	}
 }

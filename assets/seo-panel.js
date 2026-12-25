@@ -113,7 +113,10 @@
 					} )
 					.catch( ( failure ) => request === latest.current && setError( failure.message ) );
 			}, 600 );
-			return () => clearTimeout( timer );
+			return () => {
+				clearTimeout( timer );
+				latest.current++;
+			};
 		}, [ type, id, serialized, draftVersion ] );
 
 		const seo = preview?.seo;
@@ -138,6 +141,7 @@
 		};
 
 		// Variables keep a manual value up to date, for example with the current year.
+		const variableMap = type === 'term' ? ( config.termVariables || config.variables ) : config.variables;
 		const variables = ( field ) =>
 			h( DropdownMenu, {
 				icon: 'plus',
@@ -145,7 +149,7 @@
 				label: __( 'Insert variable', 'now-open-seo' ),
 				className: 'now-open-seo-insert',
 				toggleProps: { variant: 'tertiary', size: 'small' },
-				controls: Object.entries( config.variables ).map( ( [ name, title ] ) => ( {
+				controls: Object.entries( variableMap ).map( ( [ name, title ] ) => ( {
 					title,
 					onClick: () => set( field )( `${ text( field ) } %%${ name }%%`.trim() ),
 				} ) ),
@@ -190,7 +194,7 @@
 			],
 			analysis: () => {
 				const checks = preview?.analysis?.checks || [];
-				const open = checks.filter( ( check ) => check.status !== 'good' ).sort( ( a, b ) => ( a.status > b.status ? 1 : -1 ) );
+				const open = checks.filter( ( check ) => check.status !== 'good' ).sort( ( a, b ) => ( a.status === b.status ? 0 : ( a.status > b.status ? 1 : -1 ) ) );
 				const passed = checks.filter( ( check ) => check.status === 'good' );
 				return [
 					h( 'div', { key: 'keywords' }, input( TextControl, 'focus_keywords', __( 'Focus keywords', 'now-open-seo' ), '', { help: __( 'What people would search for. Separate several with commas.', 'now-open-seo' ) } ) ),
@@ -232,7 +236,7 @@
 					h( 'h4', null, __( 'What a search result may show', 'now-open-seo' ) ),
 					flag( 'robots_snippet', __( 'No text preview (nosnippet)', 'now-open-seo' ) ),
 					flag( 'robots_imageindex', __( 'Do not index images (noimageindex)', 'now-open-seo' ) ),
-					input( TextControl, 'max_snippet', __( 'Longest text preview (characters)', 'now-open-seo' ), __( 'No limit', 'now-open-seo' ), { type: 'number', min: 0, help: __( 'Also limits what Google shows in AI answers.', 'now-open-seo' ) } ),
+					input( TextControl, 'max_snippet', __( 'Longest text preview (characters)', 'now-open-seo' ), __( 'No limit', 'now-open-seo' ), { type: 'number', min: -1, help: __( 'Also limits what Google shows in AI answers.', 'now-open-seo' ) } ),
 					input( SelectControl, 'max_image_preview', __( 'Image preview', 'now-open-seo' ), '', {
 						options: [
 							{ value: '', label: __( 'Default', 'now-open-seo' ) },
@@ -241,7 +245,7 @@
 							{ value: 'none', label: __( 'None', 'now-open-seo' ) },
 						],
 					} ),
-					input( TextControl, 'max_video_preview', __( 'Longest video preview (seconds)', 'now-open-seo' ), __( 'No limit', 'now-open-seo' ), { type: 'number', min: 0 } ),
+					input( TextControl, 'max_video_preview', __( 'Longest video preview (seconds)', 'now-open-seo' ), __( 'No limit', 'now-open-seo' ), { type: 'number', min: -1 } ),
 					h( 'h4', null, __( 'Structured data', 'now-open-seo' ) ),
 					type === 'post' &&
 						input( SelectControl, 'schema_type', __( 'Structured data type', 'now-open-seo' ), '', {
@@ -292,26 +296,54 @@
 		if ( type === 'term' ) {
 			return { title: read( 'name' ), content: read( 'description' ) };
 		}
-		const editor = window.tinymce?.get( 'content' );
-		return { title: read( 'title' ), excerpt: read( 'excerpt' ), content: editor && ! editor.isHidden() ? editor.getContent() : read( 'content' ) };
+		const contentEditor = window.tinymce?.get( 'content' );
+		const excerptEditor = window.tinymce?.get( 'excerpt' );
+		return {
+			title: read( 'title' ),
+			excerpt: excerptEditor && ! excerptEditor.isHidden() ? excerptEditor.getContent() : read( 'excerpt' ),
+			content: contentEditor && ! contentEditor.isHidden() ? contentEditor.getContent() : read( 'content' ),
+		};
 	};
 
+	/* Empty values and allowed flags are not stored, so they alone are no change. */
+	const stored = ( values ) => JSON.stringify( Object.entries( values ).filter( ( [ , item ] ) => item !== '' && item !== null && item !== true ).sort() );
+
 	function FormPanel() {
+		const [ initial ] = useState( () => stored( JSON.parse( field.value ) ) );
 		const [ value, setValue ] = useState( () => JSON.parse( field.value ) );
 		const [ version, setVersion ] = useState( 0 );
+		const dirty = useRef( false );
 		useEffect( () => {
 			const bump = ( event ) => ! mount.contains( event.target ) && setVersion( ( current ) => current + 1 );
 			const watch = ( editor ) => editor.on( 'input change', () => setVersion( ( current ) => current + 1 ) );
-			field.form.addEventListener( 'input', bump );
-			window.jQuery?.( document ).on( 'tinymce-editor-init', ( event, editor ) => watch( editor ) );
-			const ready = window.tinymce?.get( 'content' );
-			if ( ready ) {
-				watch( ready );
-			}
-			return () => field.form.removeEventListener( 'input', bump );
+			const onSubmit = () => {
+				dirty.current = false;
+			};
+			const onBeforeUnload = ( event ) => {
+				if ( dirty.current ) {
+					event.preventDefault();
+				}
+			};
+			field.form?.addEventListener( 'input', bump );
+			field.form?.addEventListener( 'submit', onSubmit );
+			window.addEventListener( 'beforeunload', onBeforeUnload );
+			window.jQuery?.( document ).on( 'tinymce-editor-init.nowOpenSeo', ( event, editor ) => watch( editor ) );
+			[ 'content', 'excerpt' ].forEach( ( name ) => {
+				const ready = window.tinymce?.get( name );
+				if ( ready ) {
+					watch( ready );
+				}
+			} );
+			return () => {
+				field.form?.removeEventListener( 'input', bump );
+				field.form?.removeEventListener( 'submit', onSubmit );
+				window.removeEventListener( 'beforeunload', onBeforeUnload );
+				window.jQuery?.( document ).off( 'tinymce-editor-init.nowOpenSeo' );
+			};
 		}, [] );
 		const update = ( next ) => {
 			field.value = JSON.stringify( next );
+			dirty.current = stored( next ) !== initial;
 			setValue( next );
 		};
 		return h( SeoPanel, { type, id: Number( mount.dataset.id ), value, onChange: update, getDraft, draftVersion: version } );

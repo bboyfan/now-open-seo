@@ -50,8 +50,12 @@ final class Commands {
 	public function get( array $args ): void {
 		list( $type, $id ) = $args;
 		$context           = self::context( $type, (int) $id );
+		$json              = wp_json_encode( SeoReader::read( $context )->to_array(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
+		if ( ! is_string( $json ) ) {
+			\WP_CLI::error( __( 'Could not encode SEO data as JSON.', 'now-open-seo' ) );
+		}
 
-		\WP_CLI::line( (string) wp_json_encode( SeoReader::read( $context )->to_array(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) );
+		\WP_CLI::line( $json );
 	}
 
 	/**
@@ -126,6 +130,9 @@ final class Commands {
 			}
 			/* translators: 1: number of posts, 2: last post ID. */
 			\WP_CLI::log( sprintf( __( 'Posts imported: %1$d (up to ID %2$d)', 'now-open-seo' ), $totals['posts'], $cursor ) );
+			if ( function_exists( 'wp_cache_flush_runtime' ) ) {
+				wp_cache_flush_runtime();
+			}
 		} while ( ! $batch['done'] );
 
 		/* translators: 1: posts, 2: terms, 3: redirects, 4: settings, 5: skipped redirects. */
@@ -141,7 +148,10 @@ final class Commands {
 	 * : File to write. Prints to the screen when omitted.
 	 */
 	public function export( array $args ): void {
-		$json = (string) wp_json_encode( Transfer::export(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
+		$json = wp_json_encode( Transfer::export(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
+		if ( ! is_string( $json ) ) {
+			\WP_CLI::error( __( 'Could not encode export data as JSON.', 'now-open-seo' ) );
+		}
 		if ( ! isset( $args[0] ) ) {
 			\WP_CLI::line( $json );
 
@@ -245,6 +255,9 @@ final class Commands {
 	 * : Absolute URLs.
 	 */
 	public function indexnow( array $args ): void {
+		if ( ! $args ) {
+			\WP_CLI::error( __( 'Provide at least one URL to submit.', 'now-open-seo' ) );
+		}
 		if ( ! IndexNowSubmitter::is_enabled() ) {
 			\WP_CLI::error( __( 'IndexNow is disabled, or search engines are discouraged from indexing this site.', 'now-open-seo' ) );
 		}
@@ -270,13 +283,27 @@ final class Commands {
 		if ( is_wp_error( $result ) ) {
 			\WP_CLI::error( $result );
 		}
-		\WP_CLI::log( (string) wp_json_encode( $result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) );
+		$json = wp_json_encode( $result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+		if ( ! is_string( $json ) ) {
+			\WP_CLI::error( __( 'Could not encode inspection result as JSON.', 'now-open-seo' ) );
+		}
+		\WP_CLI::log( $json );
 	}
 
 	/**
 	 * Lists published content with its SEO warnings.
 	 *
 	 * ## OPTIONS
+	 *
+	 * [--type=<type>]
+	 * : Content kind to audit.
+	 * ---
+	 * default: post
+	 * options:
+	 *   - post
+	 *   - term
+	 *   - all
+	 * ---
 	 *
 	 * [--format=<format>]
 	 * : Output format.
@@ -290,30 +317,34 @@ final class Commands {
 	 * ---
 	 */
 	public function audit( array $args, array $assoc_args ): void {
-		$rows = array();
-		$page = 1;
-		do {
-			$items = ContentAudit::page( $page++, 200 )['items'];
-			foreach ( $items as $item ) {
-				$rows[] = array_merge( $item, array( 'warnings' => implode( ', ', $item['warnings'] ) ) );
-			}
-		} while ( 200 === count( $items ) );
+		$kind  = $assoc_args['type'] ?? 'post';
+		$kinds = 'all' === $kind ? array( 'post', 'term' ) : array( $kind );
+		$rows  = array();
+		foreach ( $kinds as $current ) {
+			$page = 1;
+			do {
+				$items = 'term' === $current ? ContentAudit::terms( $page++, 200 )['items'] : ContentAudit::page( $page++, 200 )['items'];
+				foreach ( $items as $item ) {
+					$rows[] = array_merge( $item, array( 'warnings' => implode( ', ', $item['warnings'] ) ) );
+				}
+				if ( function_exists( 'wp_cache_flush_runtime' ) ) {
+					wp_cache_flush_runtime();
+				}
+			} while ( 200 === count( $items ) );
+		}
 
 		\WP_CLI\Utils\format_items( $assoc_args['format'], $rows, array( 'id', 'type', 'title', 'warnings' ) );
 	}
 
 	/**
-	 * The page context of an existing item; stops the command otherwise.
+	 * The page context of an existing managed item; stops the command otherwise.
 	 */
 	private static function context( string $type, int $id ): PageContext {
-		$item = 'term' === $type ? get_term( $id ) : get_post( $id );
-		if ( $item instanceof \WP_Term ) {
-			return PageContext::for_term( $item );
-		}
-		if ( ! $item instanceof \WP_Post ) {
-			\WP_CLI::error( __( 'This item no longer exists.', 'now-open-seo' ) );
+		$context = PageContext::find( $type, $id );
+		if ( null === $context ) {
+			\WP_CLI::error( __( 'This item does not exist or is not managed by NOW Open SEO.', 'now-open-seo' ) );
 		}
 
-		return PageContext::for_post( $item );
+		return $context;
 	}
 }

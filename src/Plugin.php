@@ -17,7 +17,8 @@ final class Plugin {
 
 	/**
 	 * Modules that print or change public output. They stay off while another
-	 * SEO plugin does the same job, so a site never gets duplicate tags.
+	 * SEO plugin does the same job, so a site never gets duplicate tags or
+	 * competing automatic redirects. Rules somebody added by hand keep working.
 	 */
 	private const OUTPUT = array(
 		Feature\HeadTags::class,
@@ -28,21 +29,22 @@ final class Plugin {
 		Feature\LlmsTxt::class,
 		Feature\IndexNowSubmitter::class,
 		Feature\AttachmentPages::class,
-		Feature\CategoryUrls::class,
+		Feature\TaxonomyUrls::class,
+		Feature\UrlWatcher::class,
 	);
 
 	private const ALWAYS = array(
 		Feature\VirtualFiles::class,
-		Feature\UrlWatcher::class,
 		Feature\Redirects::class,
 		Feature\NotFoundLog::class,
+		Feature\HtmlSitemap::class,
 		Feature\Breadcrumbs::class,
 		Rest\SeoField::class,
 		Rest\EditorController::class,
 		Rest\ToolsController::class,
 		Rest\AuditController::class,
-		Integration\Abilities::class,
-		Integration\McpServer::class,
+		Mcp\McpInit::class,
+		Integration\Bricks::class,
 	);
 
 	private const ADMIN = array(

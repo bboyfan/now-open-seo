@@ -19,7 +19,7 @@ final class PageMedia {
 
 	private const ATTRIBUTES = '(?:[^>"\']++|"[^"]*+"|\'[^\']*+\')*+';
 
-	private const YOUTUBE = '~^(?:https?:)?//(?:(?:www|m)\.)?(?:youtube\.com/(?:watch/?\?(?:[^#]*?&)?v=|embed/|shorts/)|youtu\.be/|youtube-nocookie\.com/embed/)(?!videoseries)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])~i';
+	private const YOUTUBE = '~^(?:https?:)?//(?:(?:www|m)\.)?(?:youtube\.com/(?:watch/?\?(?:[^#]*?&)?v=|embed/|shorts/|live/)|youtu\.be/|youtube-nocookie\.com/embed/)(?!videoseries)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])~i';
 
 	private const VIMEO = '~^(?:https?:)?//(?:(?:www\.)?vimeo\.com/|player\.vimeo\.com/video/)(\d+)/?(?:[?#]|$)~i';
 
@@ -27,7 +27,7 @@ final class PageMedia {
 	 * @return string[] Absolute public addresses in document order.
 	 */
 	public static function images( string $html, string $origin ): array {
-		$html = preg_replace( '#<!--.*?-->|<(script|style)(?=[\s/>]).*?</\1\s*>#is', ' ', $html ) ?? '';
+		$html = preg_replace( '#<!--.*?-->|<(script|style)(?=[\s>])' . self::ATTRIBUTES . '>.*?</\1\s*>#is', ' ', $html ) ?? '';
 		preg_match_all( '#<img(?=[\s/>])' . self::ATTRIBUTES . '>#i', $html, $tags );
 
 		$images = array();
@@ -39,14 +39,15 @@ final class PageMedia {
 	}
 
 	/**
-	 * A link to a video is not a video on the page, so links are dropped first.
+	 * A link or code block containing a video URL is not a video on the page.
 	 *
 	 * @return array<int,array{thumbnail:?string,content:?string,player:?string}>
 	 */
 	public static function videos( string $html, string $origin ): array {
-		$html = preg_replace( '#<!--.*?-->|<(a|script|style)(?=[\s/>]).*?</\1\s*>#is', ' ', $html ) ?? '';
+		// Drop comments, scripts, styles, code/pre blocks and non-self-closing links.
+		$html = preg_replace( '#<!--.*?-->|<(a|script|style|code|pre)(?=[\s>])(?:' . self::ATTRIBUTES . ')(?<!/)>.*?</\1\s*>#is', ' ', $html ) ?? '';
 		// One pass keeps document order: a video element, any other tag, or an address WordPress embeds because it stands alone.
-		preg_match_all( '#<video(?=[\s/>])' . self::ATTRIBUTES . '>(?:.*?</video\s*>)?|<p(?:\s[^>]*)?>\s*\K' . self::ADDRESS . '(?=\s*</p>)|\[embed[^\]]*\]\s*\K' . self::ADDRESS . '(?=\s*\[/embed)|<[a-z/!]' . self::ATTRIBUTES . '>|^[ \t]*\K' . self::ADDRESS . '(?=[ \t]*\r?$)#ism', $html, $found );
+		preg_match_all( '#<video(?=[\s/>])' . self::ATTRIBUTES . '(?:/>|>(?:(?!</video\s*>).)*?</video\s*>)|<p(?:\s[^>]*)?>\s*\K' . self::ADDRESS . '(?=\s*</p>)|\[embed[^\]]*\]\s*\K' . self::ADDRESS . '(?=\s*\[/embed)|<[a-z/!]' . self::ATTRIBUTES . '>|^[ \t]*\K' . self::ADDRESS . '(?=[ \t]*\r?$)#ism', $html, $found );
 
 		$videos = array();
 		foreach ( $found[0] as $token ) {
@@ -60,7 +61,10 @@ final class PageMedia {
 				continue;
 			}
 			if ( null !== $video ) {
-				$videos[ $video['content'] ?? $video['player'] ] = $video;
+				$key = $video['content'] ?? $video['player'];
+				if ( ! isset( $videos[ $key ] ) || ( null === $videos[ $key ]['thumbnail'] && null !== $video['thumbnail'] ) ) {
+					$videos[ $key ] = $video;
+				}
 			}
 		}
 
@@ -72,12 +76,16 @@ final class PageMedia {
 	 */
 	private static function hosted( string $element, string $origin ): ?array {
 		preg_match( '#^<video' . self::ATTRIBUTES . '>#i', $element, $open );
-		$tag = $open[0] ?? '';
-		$src = self::attribute( $tag, 'src' );
-		if ( null === $src && preg_match( '#<source(?=[\s/>])' . self::ATTRIBUTES . '>#i', $element, $source ) ) {
-			$src = self::attribute( $source[0], 'src' );
+		$tag     = $open[0] ?? '';
+		$content = Url::public_image( self::attribute( $tag, 'src' ), $origin );
+		if ( null === $content && preg_match_all( '#<source(?=[\s/>])' . self::ATTRIBUTES . '>#i', $element, $sources ) ) {
+			foreach ( $sources[0] as $source ) {
+				$content = Url::public_image( self::attribute( $source, 'src' ), $origin );
+				if ( null !== $content ) {
+					break;
+				}
+			}
 		}
-		$content = Url::public_image( $src, $origin );
 
 		return null === $content ? null : array(
 			'thumbnail' => Url::public_image( self::attribute( $tag, 'poster' ), $origin ),
@@ -109,8 +117,9 @@ final class PageMedia {
 	}
 
 	private static function attribute( string $tag, string $name ): ?string {
-		// Every attribute is matched in turn, so text inside another value is never read as a name.
-		preg_match_all( '#[\s/]([^\s/=<>"\']++)(?:\s*+=\s*+(?:"([^"]*+)"|\'([^\']*+)\'|([^\s>"\']++)))?#', $tag, $attributes, PREG_SET_ORDER );
+		// Strip the element name and closing delimiter, then scan attributes left-to-right.
+		$body = preg_replace( '#^<[a-z0-9:_-]+|/?>\s*$#i', '', trim( $tag ) ) ?? '';
+		preg_match_all( '#([^\s/=<>"\']++)(?:\s*+=\s*+(?:"([^"]*+)"|\'([^\']*+)\'|([^\s>"\']++)))?#', $body, $attributes, PREG_SET_ORDER );
 		foreach ( $attributes as $attribute ) {
 			if ( 0 === strcasecmp( $attribute[1], $name ) ) {
 				return trim( html_entity_decode( implode( '', array_slice( $attribute, 2 ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );

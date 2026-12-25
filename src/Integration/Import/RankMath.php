@@ -27,7 +27,17 @@ final class RankMath implements Source {
 	}
 
 	public function has_data(): bool {
-		return array() !== $this->options() || StoredMeta::has_meta( FieldMap::keys( 'rankmath' ) ) || array() !== $this->redirects();
+		return array() !== $this->options() || StoredMeta::has_meta( FieldMap::keys( 'rankmath' ) ) || $this->has_redirects();
+	}
+
+	private function has_redirects(): bool {
+		global $wpdb;
+		$table = $wpdb->prefix . 'rank_math_redirections';
+		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) !== $table ) {
+			return false;
+		}
+
+		return null !== $wpdb->get_var( "SELECT 1 FROM {$table} WHERE status = 'active' LIMIT 1" ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 	}
 
 	public function options(): array {
@@ -53,7 +63,10 @@ final class RankMath implements Source {
 		}
 		$rules = array();
 		foreach ( $wpdb->get_results( "SELECT sources, url_to, header_code FROM {$table} WHERE status = 'active' ORDER BY id" ) as $row ) { // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-			foreach ( (array) maybe_unserialize( $row->sources ) as $source ) {
+			foreach ( (array) StoredMeta::safe_unserialize( (string) $row->sources ) as $source ) {
+				if ( ! is_array( $source ) ) {
+					continue;
+				}
 				list( $path, $match ) = self::source( (string) ( $source['pattern'] ?? '' ), (string) ( $source['comparison'] ?? 'exact' ) );
 				$rules[]              = new RedirectRule( $path, StoredMeta::target( (string) $row->url_to ), (int) $row->header_code, $match );
 			}

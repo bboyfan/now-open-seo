@@ -167,6 +167,7 @@ details.now-open-seo-box[open] > summary::before { transform: rotate(90deg); }
 .now-open-seo-meter.is-good progress::-webkit-progress-value { background: #00a32a; }
 .now-open-seo-meter.is-good progress::-moz-progress-bar { background: #00a32a; }
 .now-open-seo-meter.is-bad progress::-webkit-progress-value { background: #d63638; }
+.now-open-seo-meter.is-bad progress::-moz-progress-bar { background: #d63638; }
 .now-open-seo-tools { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1rem; }
 .now-open-seo-image { display: flex; gap: .5rem; margin: -.5rem 0 1rem; }
 .now-open-seo-panel h4 { margin: 1.25rem 0 .5rem; font-size: 13px; }
@@ -234,3 +235,8 @@ details.now-open-seo-box[open] > summary::before { transform: rotate(90deg); }
 @media (prefers-reduced-motion: reduce) {
 	.now-open-seo * { transition: none !important; }
 }
+
+/* AI clients */
+.now-open-seo-client { padding: .75rem 0; border-top: 1px solid #f0f0f1; }
+.now-open-seo-client summary { font-weight: 600; cursor: pointer; }
+.now-open-seo-client pre { padding: .75rem 1rem; border-radius: 4px; background: #f6f7f7; white-space: pre-wrap; overflow-wrap: anywhere; }

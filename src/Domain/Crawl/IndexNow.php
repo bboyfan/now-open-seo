@@ -40,6 +40,7 @@ final class IndexNow {
 	 */
 	public static function payloads( string $key, string $key_location, array $urls ): array {
 		$origin = Url::origin( $key_location );
+		$urls   = array_map( static fn( string $url ): string => explode( '#', $url, 2 )[0], $urls );
 		$urls   = array_values( array_unique( array_filter( $urls, static fn( string $url ): bool => null !== $origin && Url::origin( $url ) === $origin ) ) );
 
 		return array_map(

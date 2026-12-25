@@ -7,7 +7,6 @@ namespace NowOpenSeo\Rest;
 
 use NowOpenSeo\Data\PageContext;
 use NowOpenSeo\Data\SeoMetaStore;
-use NowOpenSeo\Domain\Analysis\ContentAnalyzer;
 use NowOpenSeo\Feature\ContentAudit;
 use NowOpenSeo\Feature\TemplatePreview;
 
@@ -102,32 +101,20 @@ final class AuditController {
 	}
 
 	public static function save( \WP_REST_Request $request ): array|\WP_Error {
-		$object = 'term' === $request['type'] ? get_term( $request['id'] ) : get_post( $request['id'] );
-		if ( ! $object instanceof \WP_Post && ! $object instanceof \WP_Term ) {
+		$context = PageContext::find( $request['type'], (int) $request['id'] );
+		if ( null === $context ) {
 			return new \WP_Error( 'not_found', __( 'This item no longer exists.', 'now-open-seo' ), array( 'status' => 404 ) );
 		}
 		SeoMetaStore::save( $request['type'], $request['id'], (array) $request['values'] );
 
-		return self::row( ContentAudit::describe( $object instanceof \WP_Term ? PageContext::for_term( $object ) : PageContext::for_post( $object ) ) );
+		return self::row( ContentAudit::describe( $context ) );
 	}
 
 	/**
 	 * @return array{text:?string,length:?array{status:string,values:array<int,int|string>}}
 	 */
 	public static function template( string $setting, string $template ): array {
-		$text = TemplatePreview::render( $setting, $template );
-		if ( null === $text ) {
-			return array(
-				'text'   => null,
-				'length' => null,
-			);
-		}
-		$is_title = ! str_ends_with( $setting, '_description' );
-
-		return array(
-			'text'   => $text,
-			'length' => ContentAnalyzer::lengths( $is_title ? $text : '', $is_title ? '' : $text )[ $is_title ? 0 : 1 ],
-		);
+		return TemplatePreview::preview( $setting, $template );
 	}
 
 	/**
@@ -135,9 +122,11 @@ final class AuditController {
 	 * @return array<string,mixed>
 	 */
 	private static function row( array $item ): array {
-		return $item + array(
-			'values' => (object) SeoMetaStore::get( $item['kind'], $item['id'] )->to_array(),
+		$values = (object) ( $item['values'] ?? SeoMetaStore::get( $item['kind'], $item['id'] )->to_array() );
+
+		return array(
+			'values' => $values,
 			'edit'   => 'term' === $item['kind'] ? get_edit_term_link( $item['id'], $item['type'], '' ) : get_edit_post_link( $item['id'], 'raw' ),
-		);
+		) + $item;
 	}
 }

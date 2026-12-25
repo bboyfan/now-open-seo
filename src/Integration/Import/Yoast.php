@@ -54,11 +54,16 @@ final class Yoast implements Source {
 		$rules = array();
 		foreach ( (array) get_option( self::REDIRECTS, array() ) as $item ) {
 			if ( is_array( $item ) ) {
+				$is_regex = 'regex' === ( $item['format'] ?? '' );
+				$origin   = (string) ( $item['origin'] ?? '' );
+				if ( $is_regex ) {
+					$origin = (string) preg_replace( '#^\^(?!/)#', '^/', $origin );
+				}
 				$rules[] = new RedirectRule(
-					(string) ( $item['origin'] ?? '' ),
+					$origin,
 					StoredMeta::target( (string) ( $item['url'] ?? '' ) ),
 					(int) ( $item['type'] ?? 0 ),
-					'regex' === ( $item['format'] ?? '' ) ? 'regex' : 'exact'
+					$is_regex ? 'regex' : 'exact'
 				);
 			}
 		}

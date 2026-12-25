@@ -37,6 +37,13 @@ final class ReviewsFeed {
 	 */
 	private static function review( array $review ): string {
 		$product = $review['product'];
+		$rating  = (int) ( $review['rating'] ?? 0 );
+		if ( '' === trim( $review['author'] ?? '' ) || '' === trim( $review['content'] ?? '' ) || '' === trim( $review['date'] ?? '' ) || $rating < 1 || $rating > 5 ) {
+			return '';
+		}
+		$method = in_array( $review['collection_method'] ?? '', array( 'unsolicited', 'post_fulfillment' ), true )
+			? $review['collection_method']
+			: 'unsolicited';
 
 		return "<review>\n"
 			. Xml::element( 'review_id', $review['id'] )
@@ -45,13 +52,13 @@ final class ReviewsFeed {
 			. Xml::element( 'review_timestamp', $review['date'] )
 			. Xml::element( 'content', $review['content'] )
 			. '<review_url type="group">' . Xml::escape( $product->url ) . "</review_url>\n"
-			. "<ratings>\n" . '<overall min="1" max="5">' . $review['rating'] . "</overall>\n</ratings>\n"
+			. "<ratings>\n" . '<overall min="1" max="5">' . $rating . "</overall>\n</ratings>\n"
 			. "<products>\n<product>\n" . self::product_ids( $product )
 			. Xml::element( 'product_name', $product->title )
 			. Xml::element( 'product_url', $product->url )
 			. "</product>\n</products>\n"
 			. Xml::element( 'is_verified_purchase', $review['verified'] ? 'true' : 'false' )
-			. Xml::element( 'collection_method', $review['verified'] ? 'post_fulfillment' : 'unsolicited' )
+			. Xml::element( 'collection_method', $method )
 			. "</review>\n";
 	}
 

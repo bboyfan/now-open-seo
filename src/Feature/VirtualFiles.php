@@ -42,10 +42,13 @@ final class VirtualFiles {
 		}
 		status_header( 200 );
 		header( 'Content-Type: ' . $file['type'] . '; charset=utf-8' );
+		header( 'Content-Length: ' . strlen( $body ) );
 		header( 'Cache-Control: public, max-age=0, s-maxage=300' );
 		header( 'X-Content-Type-Options: nosniff' );
 		header( 'X-Robots-Tag: noindex' );
-		echo $body; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Renderers escape for their own format (plain text or XML).
+		if ( 'HEAD' !== strtoupper( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			echo $body; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Renderers escape for their own format (plain text or XML).
+		}
 		exit;
 	}
 }

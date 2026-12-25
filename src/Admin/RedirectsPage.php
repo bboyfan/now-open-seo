@@ -161,7 +161,7 @@ final class RedirectsPage {
 				esc_html( $row->source ),
 				'exact' === $row->match_type ? '' : ' <em>' . esc_html( 'prefix' === $row->match_type ? __( 'and below', 'now-open-seo' ) : __( 'regex', 'now-open-seo' ) ) . '</em>',
 				self::row_actions( $row ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped there.
-				'' === $row->target ? '–' : esc_html( rawurldecode( $row->target ) ),
+				'' === $row->target ? '–' : esc_html( self::readable( $row->target ) ),
 				absint( $row->status ),
 				esc_html( number_format_i18n( (int) $row->hits ) ),
 				esc_html( self::ago( $row->last_hit ) )
@@ -174,7 +174,7 @@ final class RedirectsPage {
 	private static function row_actions( object $row ): string {
 		$actions = array( sprintf( '<a href="%s">%s</a>', esc_url( Menu::url( 'redirects', array( 'edit' => $row->id ) ) ), esc_html__( 'Edit', 'now-open-seo' ) ) );
 		if ( 'regex' !== $row->match_type && $row->enabled ) {
-			$actions[] = sprintf( '<a href="%s" target="_blank">%s</a>', esc_url( home_url( $row->source ) ), esc_html__( 'Test', 'now-open-seo' ) );
+			$actions[] = sprintf( '<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>', esc_url( home_url( $row->source ) ), esc_html__( 'Test', 'now-open-seo' ) );
 		}
 		$button    = '<button type="submit" name="row" value="%s:%d" class="button-link%s">%s</button>';
 		$actions[] = sprintf( $button, $row->enabled ? 'disable' : 'enable', absint( $row->id ), '', $row->enabled ? esc_html__( 'Disable', 'now-open-seo' ) : esc_html__( 'Enable', 'now-open-seo' ) );

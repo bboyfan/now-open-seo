@@ -6,6 +6,7 @@
 namespace NowOpenSeo\Data;
 
 use NowOpenSeo\Domain\Redirect\RedirectRule;
+use NowOpenSeo\Domain\Url;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -75,7 +76,14 @@ final class RedirectStore {
 				array( 'id' => $rule->id )
 			);
 
-			return false === $saved ? 'database' : null;
+			if ( false === $saved ) {
+				return 'database';
+			}
+			if ( ! $is_regex ) {
+				NotFoundStore::forget( $source );
+			}
+
+			return null;
 		}
 
 		$saved = $wpdb->query(
@@ -91,8 +99,14 @@ final class RedirectStore {
 				current_time( 'mysql', true )
 			)
 		);
+		if ( false === $saved ) {
+			return 'database';
+		}
+		if ( ! $is_regex ) {
+			NotFoundStore::forget( $source );
+		}
 
-		return false === $saved ? 'database' : null;
+		return null;
 	}
 
 	public static function record_hit( int $id ): void {
@@ -111,11 +125,25 @@ final class RedirectStore {
 	}
 
 	/**
-	 * Point rules that led to a moved page straight at its new address.
+	 * Point rules that led to a moved page straight at its new address, skipping
+	 * any rule that would loop onto itself.
 	 */
 	public static function retarget( string $old, string $new ): void {
 		global $wpdb;
-		$wpdb->update( Database::redirects(), array( 'target' => $new ), array( 'target' => $old ) );
+		$table      = Database::redirects();
+		$variants   = array_values( array_unique( array( $old, rtrim( $old, '/' ) ?: '/', rtrim( $old, '/' ) . '/' ) ) );
+		$placeholders = implode( ',', array_fill( 0, count( $variants ), '%s' ) );
+		$rows       = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE target IN ( {$placeholders} )", $variants ) ); // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+		foreach ( $rows as $row ) {
+			$updated = new RedirectRule( $row->source, $new, (int) $row->status, $row->match_type );
+			if ( null !== $updated->error() ) {
+				continue;
+			}
+			if ( 'regex' === $row->match_type && null !== $updated->resolve( $new ) ) {
+				continue;
+			}
+			$wpdb->update( $table, array( 'target' => $new ), array( 'id' => (int) $row->id ) );
+		}
 	}
 
 	/**
@@ -138,7 +166,13 @@ final class RedirectStore {
 	public static function page( string $search, int $limit, int $offset ): array {
 		global $wpdb;
 		$table = Database::redirects();
-		$like  = '%' . $wpdb->esc_like( $search ) . '%';
+		if ( '' === trim( $search ) ) {
+			return array(
+				'rows'  => $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} ORDER BY id DESC LIMIT %d OFFSET %d", $limit, $offset ) ),
+				'total' => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table}" ),
+			);
+		}
+		$like = '%' . $wpdb->esc_like( $search ) . '%';
 
 		return array(
 			'rows'  => $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE source LIKE %s OR target LIKE %s ORDER BY id DESC LIMIT %d OFFSET %d", $like, $like, $limit, $offset ) ),
@@ -173,10 +207,8 @@ final class RedirectStore {
 	 */
 	private static function site_path( string $address ): string {
 		$address = trim( $address );
-		$home    = untrailingslashit( home_url() );
-		$rest    = str_starts_with( $address, $home ) ? substr( $address, strlen( $home ) ) : null;
 
-		return null !== $rest && ( '' === $rest || in_array( $rest[0], array( '/', '?', '#' ), true ) ) ? '/' . ltrim( $rest, '/' ) : $address;
+		return Url::relative( $address, home_url( '/' ) ) ?? $address;
 	}
 
 	private static function hash( string $path ): string {

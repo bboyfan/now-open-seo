@@ -25,14 +25,41 @@
 	/* Only the browser sees all pages at once, so it finds equal titles. */
 	function withDuplicates( rows ) {
 		const count = new Map();
-		const listed = rows.filter( ( row ) => ! row.issues.includes( 'hidden' ) && row.title );
-		listed.forEach( ( row ) => count.set( row.title, ( count.get( row.title ) || 0 ) + 1 ) );
-		return rows.map( ( row ) => ( listed.includes( row ) && count.get( row.title ) > 1 ? { ...row, issues: [ 'title_duplicate', ...row.issues ] } : row ) );
+		const listed = new Set();
+		for ( const row of rows ) {
+			if ( ! row.issues.includes( 'hidden' ) && row.title ) {
+				listed.add( row );
+				count.set( row.title, ( count.get( row.title ) || 0 ) + 1 );
+			}
+		}
+		return rows.map( ( row ) => ( listed.has( row ) && count.get( row.title ) > 1 ? { ...row, issues: [ 'title_duplicate', ...row.issues ] } : row ) );
 	}
 
-	const countIssues = ( rows ) => Object.keys( ISSUES )
-		.map( ( id ) => ( { id, count: rows.filter( ( row ) => row.issues.includes( id ) ).length } ) )
-		.filter( ( { count } ) => count );
+	function countIssues( rows ) {
+		const counts = new Map();
+		for ( const row of rows ) {
+			for ( const id of row.issues ) {
+				if ( ISSUES[ id ] ) {
+					counts.set( id, ( counts.get( id ) || 0 ) + 1 );
+				}
+			}
+		}
+		return Object.keys( ISSUES )
+			.map( ( id ) => ( { id, count: counts.get( id ) || 0 } ) )
+			.filter( ( { count } ) => count );
+	}
+
+	function normalizeValues( values ) {
+		const normalized = {};
+		for ( const key of Object.keys( values || {} ).sort() ) {
+			const val = values[ key ];
+			if ( val === undefined || val === null || val === '' || ( key.startsWith( 'robots_' ) && val === true ) ) {
+				continue;
+			}
+			normalized[ key ] = val;
+		}
+		return JSON.stringify( normalized );
+	}
 
 	/**
 	 * Reads the audit page by page.
@@ -45,13 +72,21 @@
 		const [ state, setState ] = useState( 'loading' );
 		const [ error, setError ] = useState( '' );
 		const first = useRef( null );
+		const mounted = useRef( true );
+		const waiting = useRef( false );
 		const read = async () => {
+			setError( '' );
 			setState( 'loading' );
 			try {
 				first.current ??= await Promise.all( [ load( 'post', 1 ), load( 'term', 1 ) ] );
+				if ( ! mounted.current ) {
+					return;
+				}
 				const [ posts, terms ] = first.current;
-				setTotal( posts.total + terms.total );
-				if ( limit && posts.total + terms.total > limit && state !== 'waiting' ) {
+				const sum = posts.total + terms.total;
+				setTotal( sum );
+				if ( limit && sum > limit && ! waiting.current ) {
+					waiting.current = true;
 					setState( 'waiting' );
 					return;
 				}
@@ -59,23 +94,37 @@
 				for ( const [ type, { pages } ] of [ [ 'post', posts ], [ 'term', terms ] ] ) {
 					for ( let page = 2; page <= pages; page++ ) {
 						const { items } = await load( type, page );
+						if ( ! mounted.current ) {
+							return;
+						}
 						setRows( ( current ) => [ ...current, ...items ] );
 					}
 				}
 				setState( 'done' );
 			} catch ( failure ) {
-				setError( failure.message );
+				if ( ! mounted.current ) {
+					return;
+				}
+				first.current = null;
+				setError( failure.message || __( 'Could not load content.', 'now-open-seo' ) );
 				setState( 'failed' );
 			}
 		};
 		useEffect( () => {
+			mounted.current = true;
 			read();
+			return () => {
+				mounted.current = false;
+			};
 		}, [] );
 		const replace = ( next ) => setRows( ( current ) => current.map( ( row ) => ( row.kind === next.kind && row.id === next.id ? next : row ) ) );
 		return { rows: useMemo( () => withDuplicates( rows ), [ rows ] ), total, state, error, start: read, replace };
 	}
 
-	const Pill = ( { id } ) => h( 'span', { className: 'now-open-seo-pill is-' + ISSUES[ id ].status }, ISSUES[ id ].label );
+	const Pill = ( { id } ) => {
+		const info = ISSUES[ id ];
+		return info ? h( 'span', { className: 'now-open-seo-pill is-' + info.status }, info.label ) : null;
+	};
 	const Score = ( { value } ) => value !== null && h( 'span', { className: 'now-open-seo-pill is-' + ( value >= 80 ? 'good' : value >= 50 ? 'warn' : 'bad' ), title: __( 'Score from 0 to 100', 'now-open-seo' ) }, value );
 
 	// A manual canonical may hold a lone percent sign.
@@ -92,6 +141,11 @@
 		const [ message, setMessage ] = useState( '' );
 		const [ busy, setBusy ] = useState( false );
 		const saved = __( 'Saved.', 'now-open-seo' );
+		useEffect( () => {
+			if ( ! isOpen ) {
+				setMessage( '' );
+			}
+		}, [ isOpen ] );
 		const save = async ( andNext ) => {
 			setBusy( true );
 			// Cleared fields are sent empty, because missing ones stay as they are.
@@ -145,7 +199,7 @@
 	}
 
 	function ContentList() {
-		const { rows, total, state, error, replace } = useAudit( 0 );
+		const { rows, total, state, error, start: retry, replace } = useAudit( 0 );
 		const start = new URLSearchParams( window.location.search ).get( 'issue' );
 		const [ issue, setIssue ] = useState( ISSUES[ start ] ? start : '' );
 		const [ type, setType ] = useState( '' );
@@ -191,7 +245,7 @@
 		return h(
 			Fragment,
 			null,
-			error && h( 'div', { className: 'notice notice-error inline' }, h( 'p', null, error ) ),
+			error && h( 'div', { className: 'notice notice-error inline' }, h( 'p', null, error, ' ', h( 'button', { type: 'button', className: 'button button-small', onClick: retry }, __( 'Retry', 'now-open-seo' ) ) ) ),
 			h(
 				'div',
 				{ className: 'now-open-seo-filters', role: 'group', 'aria-label': __( 'Filter by problem', 'now-open-seo' ) },
@@ -222,13 +276,18 @@
 						isOpen: open === key( row ),
 						onOpen: openRow,
 						draft: drafts[ key( row ) ],
-						onDraft: ( values ) => setDrafts( ( current ) => ( { ...current, [ key( row ) ]: JSON.stringify( values ) === JSON.stringify( row.values ) ? undefined : values } ) ),
+						onDraft: ( values ) => setDrafts( ( current ) => ( { ...current, [ key( row ) ]: normalizeValues( values ) === normalizeValues( row.values ) ? undefined : values } ) ),
 						onSaved: ( next, sent ) => {
 							replace( next );
 							// Text typed while saving stays a draft.
 							setDrafts( ( current ) => ( current[ key( row ) ] === sent ? { ...current, [ key( row ) ]: undefined } : current ) );
 						},
-						onNext: visible[ index + 1 ] && ( () => openRow( visible[ index + 1 ] ) ),
+						onNext: found[ index + 1 ] && ( () => {
+							if ( index + 1 >= shown ) {
+								setShown( ( current ) => current + STEP );
+							}
+							openRow( found[ index + 1 ] );
+						} ),
 					} )
 				)
 			),
@@ -245,7 +304,7 @@
 	function Summary() {
 		const { rows, total, state, error, start } = useAudit( AUTOMATIC );
 		if ( error ) {
-			return h( 'p', null, error );
+			return h( 'p', null, error, ' ', h( 'button', { type: 'button', className: 'button button-small', onClick: start }, __( 'Retry', 'now-open-seo' ) ) );
 		}
 		if ( state === 'waiting' ) {
 			/* translators: %d: number of pages. */

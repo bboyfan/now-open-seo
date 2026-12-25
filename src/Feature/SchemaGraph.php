@@ -7,6 +7,7 @@ namespace NowOpenSeo\Feature;
 
 use NowOpenSeo\Data\BreadcrumbTrail;
 use NowOpenSeo\Data\PageContext;
+use NowOpenSeo\Data\PostContent;
 use NowOpenSeo\Data\SeoMetaStore;
 use NowOpenSeo\Data\SeoReader;
 use NowOpenSeo\Data\Settings;
@@ -15,6 +16,7 @@ use NowOpenSeo\Data\TemplateVariables;
 use NowOpenSeo\Domain\Schema\Entities;
 use NowOpenSeo\Domain\Schema\JsonLd;
 use NowOpenSeo\Domain\Text;
+use NowOpenSeo\Domain\Url;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -31,7 +33,7 @@ final class SchemaGraph {
 
 	public static function print(): void {
 		$context = PageContext::current();
-		if ( ! Settings::enabled( 'schema_enabled' ) || in_array( $context->kind, array( 'notfound', 'search' ), true ) ) {
+		if ( ! Settings::enabled( 'schema_enabled' ) || in_array( $context->kind, array( 'notfound', 'search', 'other' ), true ) ) {
 			return;
 		}
 		$json = JsonLd::graph( self::nodes( $context ) );
@@ -48,50 +50,58 @@ final class SchemaGraph {
 		$seo      = SeoReader::current();
 		$url      = '' !== $seo->canonical ? $seo->canonical : $home;
 		$post     = $context->post;
+		$locked   = $post && '' !== $post->post_password;
 		$language = get_bloginfo( 'language' );
 		$type     = self::type( $context );
-		$trail    = BreadcrumbTrail::of( $context );
-		$list     = $context->listing ? Entities::item_list( $url, self::listed_posts() ) : null;
-		$faq      = 'FAQPage' === $type && '' === $post->post_password ? Entities::questions( FaqBlocks::extract( $post->post_content ) ) : array();
+		$suppressed = 'None' === $type;
+		$trail    = BreadcrumbTrail::of( $context, $url );
+		$faq      = ! $suppressed && ! $locked && $post && 'FAQPage' === $type
+			? Entities::questions( FaqBlocks::extract( PostContent::html( $post ) ) )
+			: array();
 
 		/**
 		 * Filters the thing a page is about, such as a product. The node needs an @id.
+		 * When the editor selects `None`, the primary content entity is omitted while
+		 * the site skeleton (Organization, WebSite, WebPage, BreadcrumbList) stays.
 		 *
 		 * @param ?array<string,mixed> $entity  Schema.org node.
 		 * @param PageContext          $context Page being described.
 		 */
-		$entity = apply_filters( 'now_open_seo_schema_main_entity', self::author_entity( $context ), $context );
-		if ( null === $entity && in_array( $type, self::ARTICLES, true ) ) {
+		$entity = $suppressed ? null : apply_filters( 'now_open_seo_schema_main_entity', self::author_entity( $context ), $context );
+		if ( ! $suppressed && ! $locked && null === $entity && $post && in_array( $type, self::ARTICLES, true ) ) {
 			$entity = self::article( $context, $type, $home, $url, $language );
 		}
+		// Author archives already point mainEntity at the Person node; avoid an unreferenced ItemList.
+		$list   = $context->listing && 'author' !== $context->kind ? Entities::item_list( $url, self::listed_posts() ) : null;
+		$videos = ! $suppressed && ! $locked && $post && ! $context->listing ? self::video_nodes( $post, $url, $seo->og['image'], $seo->description ) : array();
 
 		$nodes = array(
 			'publisher'  => Entities::publisher( $home, self::publisher_data() ),
-			'website'    => Entities::website( $home, SeoReader::defaults()->site_name, $language ),
+			'website'    => Entities::website( $home, SeoReader::defaults()->site_name, $language, Settings::text( 'org_alternate_name' ) ?: null ),
 			'webpage'    => Entities::web_page(
 				$home,
 				$url,
 				array(
 					'type'        => match ( true ) {
-						'author' === $context->kind                              => 'ProfilePage',
-						$context->listing                                        => 'CollectionPage',
+						'author' === $context->kind                                 => 'ProfilePage',
+						$context->listing                                           => 'CollectionPage',
 						in_array( $type, array( 'AboutPage', 'ContactPage' ), true ) => $type,
-						array() !== $faq                                         => 'FAQPage',
-						default                                                  => 'WebPage',
+						array() !== $faq                                            => 'FAQPage',
+						default                                                     => 'WebPage',
 					},
 					'name'        => $seo->title,
 					'description' => $seo->description,
 					'image'       => $seo->og['image'],
 					'language'    => $language,
-					'published'   => $post && ! $context->listing ? get_post_time( 'c', true, $post ) : null,
-					'modified'    => $post && ! $context->listing ? get_post_modified_time( 'c', true, $post ) : null,
+					'published'   => $post && ! $context->listing && ! $locked ? get_post_time( 'c', true, $post ) : null,
+					'modified'    => $post && ! $context->listing && ! $locked ? get_post_modified_time( 'c', true, $post ) : null,
 					'about'       => $context->front ? Entities::ref( $home, 'organization' ) : null,
 					'breadcrumb'  => count( $trail ) > 1 ? Entities::ref( $url, 'breadcrumb' ) : null,
 					'main_entity' => match ( true ) {
-						array() !== $faq                       => $faq,
+						array() !== $faq                              => $faq,
 						is_array( $entity ) && isset( $entity['@id'] ) => array( '@id' => $entity['@id'] ),
-						null !== $list                         => array( '@id' => $list['@id'] ),
-						default                                => null,
+						null !== $list                                => array( '@id' => $list['@id'] ),
+						default                                       => null,
 					},
 				)
 			),
@@ -100,13 +110,15 @@ final class SchemaGraph {
 			'list'       => $list,
 		);
 
+		$extra = array_merge( $videos, $locked ? array() : self::custom_nodes( $context ) );
+
 		/**
 		 * Filters the structured data graph.
 		 *
-		 * @param array<int|string,array<string,mixed>|null> $nodes   Nodes keyed publisher, website, webpage, breadcrumb, entity and list, then custom nodes.
+		 * @param array<int|string,array<string,mixed>|null> $nodes   Nodes keyed publisher, website, webpage, breadcrumb, entity and list, then video and custom nodes.
 		 * @param PageContext                                $context Page being described.
 		 */
-		return (array) apply_filters( 'now_open_seo_schema_graph', array_merge( $nodes, self::custom_nodes( $context ) ), $context );
+		return (array) apply_filters( 'now_open_seo_schema_graph', array_merge( $nodes, $extra ), $context );
 	}
 
 	private static function type( PageContext $context ): string {
@@ -140,7 +152,7 @@ final class SchemaGraph {
 				'author'      => $author ? self::person( $author ) : null,
 				'section'     => PrimaryTerm::of( $post )->name ?? null,
 				'keywords'    => is_array( $tags ) ? wp_list_pluck( $tags, 'name' ) : null,
-				'words'       => Text::word_count( Text::plain( $post->post_content ) ),
+				'words'       => Text::word_count( PostContent::text( $post ) ),
 				'language'    => $language,
 			)
 		);
@@ -157,12 +169,20 @@ final class SchemaGraph {
 	 * @return array<string,mixed>
 	 */
 	private static function person( int $user_id ): array {
+		$same_as = array( (string) get_the_author_meta( 'url', $user_id ) );
+		foreach ( array( 'facebook', 'twitter', 'instagram', 'linkedin', 'youtube', 'x' ) as $network ) {
+			$profile = trim( (string) get_user_meta( $user_id, $network, true ) );
+			if ( '' !== $profile ) {
+				$same_as[] = $profile;
+			}
+		}
+
 		return Entities::person(
 			get_author_posts_url( $user_id ),
 			(string) get_the_author_meta( 'display_name', $user_id ),
 			Text::plain( (string) get_the_author_meta( 'description', $user_id ) ),
 			get_avatar_url( $user_id ) ?: null,
-			array( (string) get_the_author_meta( 'url', $user_id ) )
+			$same_as
 		);
 	}
 
@@ -171,29 +191,67 @@ final class SchemaGraph {
 	 */
 	private static function publisher_data(): array {
 		$setting = static fn( string $id ): string => Settings::text( 'org_' . $id );
-		$icon    = get_site_icon_url();
+		$home    = home_url( '/' );
+		$logo    = Url::public_image( $setting( 'logo' ), $home )
+			?? Url::public_image( wp_get_attachment_image_url( (int) get_theme_mod( 'custom_logo' ), 'full' ), $home )
+			?? Url::public_image( get_site_icon_url(), $home );
 
 		return array(
-			'type'          => $setting( 'type' ),
-			'name'          => $setting( 'name' ) ?: SeoReader::defaults()->site_name,
-			'legal_name'    => $setting( 'legal_name' ),
-			'logo'          => $setting( 'logo' ) ?: ( wp_get_attachment_image_url( (int) get_theme_mod( 'custom_logo' ), 'full' ) ?: $icon ),
-			'email'         => $setting( 'email' ),
-			'phone'         => $setting( 'phone' ),
-			'address'       => array(
+			'type'           => $setting( 'type' ),
+			'name'           => $setting( 'name' ) ?: SeoReader::defaults()->site_name,
+			'alternate_name' => $setting( 'alternate_name' ),
+			'description'    => $setting( 'description' ),
+			'legal_name'     => $setting( 'legal_name' ),
+			'logo'           => $logo,
+			'email'          => $setting( 'email' ),
+			'phone'          => $setting( 'phone' ),
+			'address'        => array(
 				'street'      => $setting( 'street' ),
 				'locality'    => $setting( 'locality' ),
 				'region'      => $setting( 'region' ),
 				'postal_code' => $setting( 'postal_code' ),
 				'country'     => $setting( 'country' ),
 			),
-			'tax_id'        => $setting( 'tax_id' ),
-			'price_range'   => $setting( 'price_range' ),
-			'opening_hours' => Settings::lines( 'org_opening_hours' ),
-			'latitude'      => $setting( 'latitude' ),
-			'longitude'     => $setting( 'longitude' ),
-			'same_as'       => Settings::lines( 'org_same_as' ),
+			'tax_id'         => $setting( 'tax_id' ),
+			'iso6523'        => $setting( 'iso6523' ),
+			'price_range'    => $setting( 'price_range' ),
+			'opening_hours'  => Settings::lines( 'org_opening_hours' ),
+			'latitude'       => $setting( 'latitude' ),
+			'longitude'      => $setting( 'longitude' ),
+			'same_as'        => Settings::lines( 'org_same_as' ),
 		);
+	}
+
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function video_nodes( \WP_Post $post, string $url, ?string $fallback_image, string $description ): array {
+		$found = PostContent::videos( $post, home_url( '/' ) );
+		if ( array() === $found ) {
+			return array();
+		}
+		$title       = Text::plain( get_the_title( $post ) );
+		$upload_date = (string) get_post_time( 'c', true, $post );
+		$nodes       = array();
+		foreach ( $found as $index => $video ) {
+			$node = Entities::video(
+				$url,
+				$index,
+				array(
+					'name'        => $title,
+					'description' => '' !== $description ? $description : $title,
+					'thumbnail'   => $video['thumbnail'] ?? (string) $fallback_image,
+					'upload_date' => $upload_date,
+					'content'     => $video['content'],
+					'player'      => $video['player'],
+				)
+			);
+			if ( null !== $node ) {
+				$nodes[] = $node;
+			}
+		}
+
+		return $nodes;
 	}
 
 	/**
@@ -201,13 +259,16 @@ final class SchemaGraph {
 	 */
 	private static function listed_posts(): array {
 		global $wp_query;
+		$posts = array_filter( (array) ( $wp_query->posts ?? array() ), static fn( mixed $item ): bool => $item instanceof \WP_Post );
 
-		return array_map(
-			static fn( \WP_Post $post ): array => array(
-				'name' => html_entity_decode( get_the_title( $post ), ENT_QUOTES, 'UTF-8' ),
-				'url'  => get_permalink( $post ) ?: null,
-			),
-			$wp_query->posts ?? array()
+		return array_values(
+			array_map(
+				static fn( \WP_Post $post ): array => array(
+					'name' => html_entity_decode( get_the_title( $post ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
+					'url'  => get_permalink( $post ) ?: null,
+				),
+				$posts
+			)
 		);
 	}
 

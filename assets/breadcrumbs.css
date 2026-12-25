@@ -1,2 +1,2 @@
 .now-open-seo-breadcrumbs ol { display: flex; flex-wrap: wrap; gap: .25em .5em; margin: 0; padding: 0; list-style: none; }
-.now-open-seo-breadcrumbs li:not(:last-child)::after { content: "/" / ""; margin-inline-start: .5em; opacity: .5; }
+.now-open-seo-breadcrumbs li:not(:last-child)::after { content: "/"; content: "/" / ""; margin-inline-start: .5em; opacity: .5; }

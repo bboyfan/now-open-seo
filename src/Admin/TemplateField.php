@@ -5,7 +5,7 @@
 
 namespace NowOpenSeo\Admin;
 
-use NowOpenSeo\Rest\AuditController;
+use NowOpenSeo\Feature\TemplatePreview;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -45,17 +45,18 @@ final class TemplateField {
 				default  => array( 'title', 'sitename' ),
 			}
 			: match ( $family ) {
-				'pt'     => array( 'title', 'sitename', 'sep', 'category', 'author', 'year', 'page' ),
-				'home'   => array( 'sitename', 'tagline', 'sep', 'page' ),
-				'search' => array( 'search', 'sitename', 'sep', 'page' ),
-				default  => array( 'title', 'sitename', 'sep', 'page' ),
+				'pt'       => array( 'title', 'sitename', 'sep', 'category', 'author', 'year', 'page' ),
+				'home'     => array( 'sitename', 'tagline', 'sep', 'page' ),
+				'search'   => array( 'search', 'sitename', 'sep', 'page' ),
+				'notfound' => array( 'title', 'sitename', 'sep' ),
+				default    => array( 'title', 'sitename', 'sep', 'page' ),
 			};
 
 		return array_replace( array_flip( $names ), array_intersect_key( $labels, array_flip( $names ) ) );
 	}
 
 	public static function render( string $id, string $name, string $value, bool $multiline ): void {
-		$sample = AuditController::template( $id, $value );
+		$sample = TemplatePreview::preview( $id, $value );
 		printf( '<div class="now-open-seo-template" data-setting="%s">', esc_attr( $id ) );
 		if ( $multiline ) {
 			printf( '<textarea rows="2" id="%s" name="%s">%s</textarea>', esc_attr( $id ), esc_attr( $name ), esc_textarea( $value ) );

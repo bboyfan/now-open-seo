@@ -37,11 +37,18 @@ final class PrimaryTerm {
 	 */
 	public static function candidates( \WP_Post $post ): array {
 		$taxonomies = ContentTypes::taxonomies();
-		$categories = array_intersect_key( $taxonomies, array_flip( self::CATEGORIES ) );
+		/**
+		 * Filters prioritized primary taxonomies checked before other hierarchical taxonomies.
+		 *
+		 * @param string[] $preferred Taxonomy names in priority order.
+		 * @param \WP_Post $post      Post being inspected.
+		 */
+		$preferred  = (array) apply_filters( 'now_open_seo_primary_taxonomies', self::CATEGORIES, $post );
+		$categories = array_intersect_key( $taxonomies, array_flip( $preferred ) );
 		foreach ( $categories + $taxonomies as $taxonomy ) {
 			if ( $taxonomy->hierarchical && in_array( $post->post_type, $taxonomy->object_type, true ) ) {
 				$terms = get_the_terms( $post, $taxonomy->name );
-				if ( is_array( $terms ) ) {
+				if ( is_array( $terms ) && array() !== $terms ) {
 					return array_values( $terms );
 				}
 			}

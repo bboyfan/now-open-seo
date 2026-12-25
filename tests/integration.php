@@ -107,6 +107,7 @@ $map = $get( '/wp-sitemap-posts-post-1.xml' );
 $check( 200 === $map['code'] && str_contains( $map['body'], '/brew/' ) && ! str_contains( $map['body'], '/hidden/' ) && ! str_contains( $map['body'], '/locked/' ), 'sitemap lists only indexable posts', $map['body'] );
 SeoMetaStore::save( 'term', $child, array( 'robots_index' => false ) );
 $check( ! str_contains( $get( '/wp-sitemap-taxonomies-category-1.xml' )['body'], '/oolong/' ), 'sitemap skips hidden terms' );
+SeoMetaStore::save( 'term', $child, array( 'robots_index' => true ) );
 $check( ! str_contains( $get( '/wp-sitemap.xml' )['body'], 'users' ), 'no author sitemap by default' );
 
 /* Generated files. */
@@ -190,9 +191,13 @@ $check( str_contains( $home, '<link rel="canonical" href="http://localhost:8899/
 update_option( 'posts_per_page', 10 );
 $post( array( 'post_title' => 'Old', 'post_name' => 'old-post', 'post_date' => '2024-01-15 10:00:00' ) );
 update_option( 'permalink_structure', '' );
+$month_noindex = $get( '/?m=202401' )['body'];
+$check( str_contains( $month_noindex, 'noindex' ) && ! str_contains( $month_noindex, 'rel="canonical"' ), 'noindex date archive omits canonical', strstr( $month_noindex, 'rel="canonical"' ) );
+Settings::update( array( 'date_index' => true ) );
 $month = $get( '/?m=202401' )['body'];
+Settings::update( array( 'date_index' => false ) );
 update_option( 'permalink_structure', '/%postname%/' );
-$check( str_contains( $month, 'rel="canonical" href="http://localhost:8899/?m=202401"' ) && str_contains( $month, 'noindex' ), 'date archive with plain permalinks', strstr( $month, 'rel="canonical"' ) );
+$check( str_contains( $month, 'rel="canonical" href="http://localhost:8899/?m=202401"' ) && ! str_contains( $month, 'noindex' ), 'indexable date archive keeps plain permalink canonical', strstr( $month, 'rel="canonical"' ) );
 $check( str_contains( $get( '/?s=tea' )['body'], 'noindex' ) && str_contains( $get( '/author/admin/' )['body'], '"ProfilePage"' ), 'search is hidden, author page has a profile' );
 
 /* WooCommerce. */
@@ -449,71 +454,8 @@ Settings::update( array( 'separator' => '*' ) );
 $check( ! is_wp_error( Transfer::import( $export ) ) && $rules === count( RedirectStore::all() ) && '–' === Settings::text( 'separator' ) && Settings::enabled( 'news_enabled' ), 'restore redirects and settings' );
 $check( is_wp_error( Transfer::import( array( 'format' => 'other' ) ) ), 'reject foreign files' );
 
-/* AI agents through the official MCP Adapter, over HTTP like a real client. */
-$client  = static function ( int $user ): Closure {
-	list( $password ) = WP_Application_Passwords::create_new_application_password( $user, array( 'name' => 'mcp' . wp_rand() ) );
-	$headers          = array(
-		'Authorization' => 'Basic ' . base64_encode( get_userdata( $user )->user_login . ':' . $password ),
-		'Content-Type'  => 'application/json',
-		'Accept'        => 'application/json, text/event-stream',
-	);
-	return static function ( string $method, array $params = array() ) use ( &$headers ): array {
-		$response = wp_remote_post( home_url( '/wp-json/now-open-seo/mcp' ), array( 'timeout' => 30, 'headers' => $headers, 'body' => wp_json_encode( array( 'jsonrpc' => '2.0', 'id' => 1, 'method' => $method, 'params' => (object) $params ) ) ) );
-		$session  = wp_remote_retrieve_header( $response, 'mcp-session-id' );
-		if ( $session ) {
-			$headers['Mcp-Session-Id'] = $session;
-		}
-		return array( 'code' => (int) wp_remote_retrieve_response_code( $response ) ) + (array) json_decode( wp_remote_retrieve_body( $response ), true );
-	};
-};
-$hello   = array( 'protocolVersion' => '2025-11-25', 'capabilities' => (object) array(), 'clientInfo' => array( 'name' => 'test', 'version' => '1' ) );
-$tools   = static function ( Closure $mcp ): array {
-	$names = array_column( $mcp( 'tools/list' )['result']['tools'] ?? array(), 'name' );
-	sort( $names );
-	return $names;
-};
-$call    = static fn( Closure $mcp, string $name, array $arguments = array() ): array => $mcp( 'tools/call', array( 'name' => 'now-open-seo-' . $name, 'arguments' => (object) $arguments ) )['result'] ?? array( 'isError' => true );
-$mcp     = $client( 1 );
-$started = $mcp( 'initialize', $hello );
-$check( 'NOW Open SEO' === ( $started['result']['serverInfo']['name'] ?? '' ), 'MCP handshake', $started );
-$read = array( 'now-open-seo-get-search-performance', 'now-open-seo-get-seo', 'now-open-seo-inspect-url', 'now-open-seo-list-content', 'now-open-seo-list-not-found', 'now-open-seo-list-redirects' );
-$check( $read === $tools( $mcp ), 'read access lists only reading tools', $tools( $mcp ) );
-$check( true === ( $call( $mcp, 'update-seo', array( 'type' => 'post', 'id' => $id, 'values' => array( 'title' => 'x' ) ) )['isError'] ?? true ) && 'x' !== SeoMetaStore::get( 'post', $id )->text( 'title' ), 'read access cannot write' );
-
-Settings::update( array( 'mcp_access' => 'write' ) );
-$all = $mcp( 'tools/list' )['result']['tools'] ?? array();
-$check( 9 === count( array_filter( $all, static fn( array $tool ): bool => isset( $tool['annotations']['readOnlyHint'] ) && 'object' === $tool['inputSchema']['type'] ) ), 'write access lists every tool', $all );
-$result = $call( $mcp, 'update-seo', array( 'type' => 'post', 'id' => $id, 'values' => array( 'title' => 'By agent %%sitename%%' ) ) );
-$check( 'By agent Open SEO Test' === ( $result['structuredContent']['resolved']['title'] ?? '' ) && isset( $result['structuredContent']['analysis']['score'] ), 'agent updates a post', $result );
-$result = $call( $mcp, 'update-seo', array( 'type' => 'term', 'id' => $child, 'values' => array( 'description' => 'Agent term' ) ) );
-$check( 'Agent term' === ( $result['structuredContent']['manual']['description'] ?? '' ), 'agent updates a term', $result );
-$check( true === ( $call( $mcp, 'update-seo', array( 'type' => 'post', 'id' => $id, 'values' => array( 'unknown' => 'x' ) ) )['isError'] ?? false ), 'unknown fields are rejected' );
-$check( true === ( $call( $mcp, 'get-seo', array( 'type' => 'post', 'id' => 999999 ) )['isError'] ?? false ), 'missing post is an error' );
-$result = $call( $mcp, 'list-content', array( 'per_page' => 2, 'page' => 2 ) );
-$check( 2 === count( $result['structuredContent']['items'] ?? array() ) && $result['structuredContent']['total'] > 4, 'content list is paged', $result );
-$result = $call( $mcp, 'list-content', array( 'post_type' => 'attachment-x' ) );
-$check( array() === ( $result['structuredContent']['items'] ?? null ), 'unknown content type lists nothing', $result );
-$check( false === ( $call( $mcp, 'save-redirect', array( 'source' => '/agent-old', 'target' => '/brew/' ) )['isError'] ?? false ) && 301 === $get( '/agent-old/' )['code'], 'agent adds a redirect' );
-$check( true === ( $call( $mcp, 'save-redirect', array( 'source' => '/loop', 'target' => '/loop' ) )['isError'] ?? false ), 'agent cannot save a loop' );
-$rule = $call( $mcp, 'list-redirects', array( 'search' => 'agent-old' ) )['structuredContent']['items'][0] ?? array();
-$check( is_int( $rule['id'] ?? null ) && ! isset( $rule['source_hash'] ), 'agent lists redirects', $rule );
-$call( $mcp, 'delete-redirect', array( 'id' => $rule['id'] ?? 0 ) );
-$check( 404 === $get( '/agent-old/' )['code'], 'agent deletes a redirect' );
-$result = $call( $mcp, 'list-not-found' );
-$check( isset( $result['structuredContent']['total'] ), 'agent lists missing pages without arguments', $result );
-$check( true === ( $call( $mcp, 'get-search-performance' )['isError'] ?? false ), 'unconnected Search Console is an error' );
-
-$author = $client( wp_insert_user( array( 'user_login' => 'writer', 'user_pass' => wp_generate_password(), 'role' => 'author' ) ) );
-$author( 'initialize', $hello );
-$check( true === ( $call( $author, 'update-seo', array( 'type' => 'post', 'id' => $id, 'values' => array( 'title' => 'stolen' ) ) )['isError'] ?? true ) && 'stolen' !== SeoMetaStore::get( 'post', $id )->text( 'title' ), 'an author cannot change posts of others' );
-$check( true === ( $call( $author, 'list-redirects' )['isError'] ?? true ), 'an author cannot read redirects' );
-$reader = $client( wp_insert_user( array( 'user_login' => 'reader', 'user_pass' => wp_generate_password(), 'role' => 'subscriber' ) ) );
-$check( 403 === $reader( 'initialize', $hello )['code'], 'a subscriber cannot connect' );
-$check( 401 === $get( '/wp-json/now-open-seo/mcp' )['code'], 'visitors cannot connect' );
-$response = $rest( 'GET', '/wp-abilities/v1/abilities/now-open-seo/list-content/run' );
-$check( 200 === $response->get_status() && isset( $response->get_data()['items'] ), 'abilities run over REST without input', $response->get_data() );
-Settings::update( array( 'mcp_access' => 'off' ) );
-$check( 404 === $mcp( 'tools/list' )['code'], 'MCP can be turned off' );
+// The admin checks below try what a subscriber reaches.
+wp_insert_user( array( 'user_login' => 'reader', 'user_pass' => wp_generate_password(), 'role' => 'subscriber' ) );
 
 /* Admin data: list, inline saving and template examples. */
 wp_set_current_user( 1 );
@@ -560,6 +502,121 @@ $image  = wp_insert_attachment( array( 'post_mime_type' => 'image/png', 'post_ti
 $pics   = wp_insert_term( 'Pictures', 'category', array( 'slug' => 'pictures' ) )['term_id'];
 set_post_thumbnail( $post( array( 'post_title' => 'With picture', 'post_category' => array( $pics ) ) ), $image );
 $check( str_contains( $get( get_term_link( $pics ) )['body'], 'property="og:image" content="' . $upload['url'] ), 'share image of a term' );
+
+/* Phase 1-4 regression tests: schema_type=None, Bricks, WooCommerce, REST, CSV, Transfer, SEOPress Pro. */
+$none_post = $post( array( 'post_title' => 'Schema None', 'post_name' => 'schema-none', 'post_content' => '<p>Plain page.</p>' ) );
+SeoMetaStore::save( 'post', $none_post, array( 'schema_type' => 'None' ) );
+$none_graph = $graph( $get( '/schema-none/' )['body'] )['nodes'];
+$check( isset( $none_graph['Organization'], $none_graph['WebSite'], $none_graph['WebPage'], $none_graph['BreadcrumbList'] ) && ! isset( $none_graph['BlogPosting'], $none_graph['Article'] ), 'schema_type None suppresses main content entity only', $none_graph );
+
+/* Bricks Builder content extraction. */
+@mkdir( WPMU_PLUGIN_DIR );
+file_put_contents( WPMU_PLUGIN_DIR . '/bricks-version.php', "<?php define( 'BRICKS_VERSION', 'test' );" );
+defined( 'BRICKS_VERSION' ) || define( 'BRICKS_VERSION', 'test' );
+$bricks_post = $post( array( 'post_type' => 'page', 'post_title' => 'Bricks Tea', 'post_name' => 'bricks-tea', 'post_content' => '' ) );
+update_post_meta(
+	$bricks_post,
+	'_bricks_page_content_2',
+	array(
+		array( 'id' => 'a', 'name' => 'heading', 'settings' => array( 'text' => 'Oolong Guide {post_title}', 'tag' => 'h2' ) ),
+		array( 'id' => 'b', 'name' => 'text-basic', 'settings' => array( 'text' => '<p>Steep oolong leaves at ninety degrees for fragrant tea.</p>' ) ),
+		array( 'id' => 'c', 'name' => 'image', 'settings' => array( 'image' => array( 'id' => $image, 'url' => wp_get_attachment_url( $image ) ) ) ),
+		array( 'id' => 'd', 'name' => 'video', 'settings' => array( 'videoType' => 'youtube', 'youTubeId' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' ) ),
+		array( 'id' => 'e', 'name' => 'video', 'settings' => array( 'videoType' => 'vimeo', 'youTubeId' => '5DGo0AYOJ7s', 'vimeoId' => 'https://vimeo.com/76979871', 'previewImageCustom' => array( 'id' => $image, 'url' => wp_get_attachment_url( $image ) ) ) ),
+	)
+);
+$bricks_html = $get( '/bricks-tea/' )['body'];
+$check( str_contains( $bricks_html, 'Steep oolong leaves' ) && ! str_contains( $bricks_html, '{post_title}' ), 'Bricks text used for meta description without dynamic tag tokens', strstr( $bricks_html, 'meta name="description"' ) );
+$bricks_map = $get( '/wp-sitemap-posts-page-1.xml' )['body'];
+$check( str_contains( $bricks_map, '/bricks-tea/' ) && str_contains( $bricks_map, 'https://www.youtube.com/embed/dQw4w9WgXcQ' ) && str_contains( $bricks_map, 'https://player.vimeo.com/video/76979871' ) && ! str_contains( $bricks_map, '5DGo0AYOJ7s' ), 'Bricks videoType, full URLs and previewImageCustom extracted accurately', $bricks_map );
+$bricks_preview = $rest( 'POST', '/now-open-seo/v1/preview', array( 'type' => 'post', 'id' => $bricks_post, 'draft' => array( 'title' => 'Bricks Tea', 'excerpt' => '', 'content' => '' ) ) )->get_data();
+$check( ( $bricks_preview['analysis']['score'] ?? 0 ) > 0 && str_contains( $bricks_preview['seo']['description'] ?? '', 'Steep oolong leaves' ) && ! empty( $bricks_preview['seo']['og']['image'] ), 'Bricks editor preview keeps Bricks description and image when draft content is empty', $bricks_preview );
+// Without Bricks its stored data counts for nothing; the commerce checks rely on that.
+unlink( WPMU_PLUGIN_DIR . '/bricks-version.php' );
+
+/* WooCommerce sitemap/llms exclusions, Product OG, structured return policy, and shipping. */
+$cart_page = $post( array( 'post_type' => 'page', 'post_title' => 'Cart', 'post_name' => 'wc-cart', 'post_content' => '' ) );
+update_option( 'woocommerce_cart_page_id', $cart_page );
+$hidden_product = new WC_Product_Simple();
+$hidden_product->set_props( array( 'name' => 'Hidden Tea', 'slug' => 'hidden-tea', 'regular_price' => '120', 'catalog_visibility' => 'hidden', 'status' => 'publish' ) );
+$hidden_product->save();
+$catalog_product = new WC_Product_Simple();
+$catalog_product->set_props( array( 'name' => 'Catalog Tea', 'slug' => 'catalog-tea', 'regular_price' => '180', 'catalog_visibility' => 'catalog', 'status' => 'publish' ) );
+$catalog_product->save();
+Settings::update( array( 'llms_enabled' => true ) );
+$page_map    = $get( '/wp-sitemap-posts-page-1.xml' )['body'];
+$product_map = $get( '/wp-sitemap-posts-product-1.xml' )['body'];
+$llms_wc     = $get( '/llms.txt' )['body'];
+$check( ! str_contains( $page_map, '/wc-cart/' ) && ! str_contains( $llms_wc, '/wc-cart/' ), 'WooCommerce cart page excluded from sitemap and llms.txt' );
+$check( ! str_contains( $product_map, '/hidden-tea/' ) && ! str_contains( $llms_wc, '/hidden-tea/' ), 'hidden WooCommerce product excluded from sitemap and llms.txt' );
+$check( str_contains( $product_map, '/catalog-tea/' ) && str_contains( $llms_wc, '/catalog-tea/' ), 'shop-only WooCommerce product stays in sitemap and llms.txt', $llms_wc );
+SeoMetaStore::save( 'post', $catalog_product->get_id(), array( 'robots_index' => false ) );
+$check( ! str_contains( $get( '/llms.txt' )['body'], '/catalog-tea/' ), 'llms.txt invalidates immediately when robots_index meta changes' );
+SeoMetaStore::save( 'post', $catalog_product->get_id(), array( 'robots_index' => true ) );
+Settings::update( array( 'llms_enabled' => false ) );
+
+Settings::update(
+	array(
+		'return_policy_url'      => home_url( '/returns/' ),
+		'return_policy_country'  => 'TW',
+		'return_policy_category' => 'finite',
+		'return_policy_days'     => '7',
+		'return_policy_method'   => 'mail',
+		'return_policy_fees'     => 'free',
+		'return_policy_refund'   => 'full',
+	)
+);
+$front_nodes   = $graph( $get( '/' )['body'] )['nodes'];
+$product_html  = $get( get_permalink( $simple->get_id() ) )['body'];
+$product_nodes = $graph( $product_html )['nodes'];
+$check( str_contains( $product_html, 'property="og:type" content="product"' ) && str_contains( $product_html, 'property="product:availability"' ) && str_contains( $product_html, 'property="product:brand" content="NOW Tea"' ) && ! str_contains( $product_html, 'article:published_time' ), 'WooCommerce product OG drops article tags and prints product tags' );
+$check( ! empty( $front_nodes['Organization']['hasMerchantReturnPolicy']['@id'] ) && 'TW' === ( $product_nodes['MerchantReturnPolicy']['applicableCountry'] ?? '' ) && 7 === ( $product_nodes['MerchantReturnPolicy']['merchantReturnDays'] ?? 0 ) && ! empty( $product_nodes['Product']['offers']['hasMerchantReturnPolicy']['@id'] ), 'structured MerchantReturnPolicy attached to Organization and Product Offer', array( 'front' => $front_nodes['Organization'] ?? null, 'product' => $product_nodes ) );
+
+/* CJK redirect loop prevention & CSV formula neutralization & Transfer safety. */
+$check( 'loop' === RedirectStore::save( new RedirectRule( '/茶/', '/' . rawurlencode( '茶' ) . '/' ) ), 'CJK encoded redirect loop is refused' );
+$check( null === RedirectStore::save( new RedirectRule( '=1+1', '/brew/', 301, 'regex' ) ), 'save regex rule starting with =' );
+$check( str_contains( RedirectCsv::export(), "'=1+1" ), 'CSV neutralizes formula-leading cell' );
+$check( is_wp_error( Transfer::import( array( 'format' => 'now-open-seo', 'version' => 1, 'settings' => 'bad', 'redirects' => 'bad' ) ) ), 'Transfer rejects malformed settings/redirects' );
+
+/* REST _fields=now_open_seo works without dropping the SEO field. */
+$fields_resp = $rest( 'GET', "/wp/v2/posts/{$id}", array( 'context' => 'edit', '_fields' => 'now_open_seo' ) );
+$check( 200 === $fields_resp->get_status() && array_key_exists( 'now_open_seo', $fields_resp->get_data() ), 'REST _fields=now_open_seo returns the SEO field', $fields_resp->get_data() );
+
+/* SEOPress per-post redirect, regex ^ normalization, and WC barcode import. */
+$sp_post = $post( array( 'post_title' => 'SP Redirect', 'post_name' => 'sp-redirect' ) );
+update_post_meta( $sp_post, '_seopress_redirections_enabled', 'yes' );
+update_post_meta( $sp_post, '_seopress_redirections_type', '301' );
+update_post_meta( $sp_post, '_seopress_redirections_value', home_url( '/brew/' ) );
+$sp_re = $post( array( 'post_type' => 'seopress_404', 'post_title' => '^sp-re/(\d+)$' ) );
+update_post_meta( $sp_re, '_seopress_redirections_value', '/brew/?n=$1' );
+update_post_meta( $sp_re, '_seopress_redirections_type', '301' );
+update_post_meta( $sp_re, '_seopress_redirections_enabled', 'yes' );
+update_post_meta( $sp_re, '_seopress_redirections_enabled_regex', 'yes' );
+$sp_prod = new WC_Product_Simple();
+$sp_prod->set_props( array( 'name' => 'SP Barcode', 'slug' => 'sp-barcode', 'regular_price' => '150', 'status' => 'publish' ) );
+$sp_prod->save();
+update_post_meta( $sp_prod->get_id(), 'sp_wc_barcode_type_field', 'mpn' );
+update_post_meta( $sp_prod->get_id(), 'sp_wc_barcode_field', 'MPN-999' );
+$run( 'seopress' );
+$check( array( 301, home_url( '/brew/' ) ) === $go( '/sp-redirect/' ), 'SEOPress per-post redirect imported', $go( '/sp-redirect/' ) );
+$check( array( 301, home_url( '/brew/?n=77' ) ) === $go( '/sp-re/77' ), 'SEOPress ^ regex normalized with leading slash', $go( '/sp-re/77' ) );
+$check( 'MPN-999' === get_post_meta( $sp_prod->get_id(), '_now_open_seo_mpn', true ), 'SEOPress Pro WC MPN barcode imported' );
+
+/* Paginated archive breadcrumb links parent item to page 1, not page 2. */
+update_option( 'posts_per_page', 1 );
+$paged_bc = $graph( $get( '/category/tea/page/2/' )['body'] )['nodes']['BreadcrumbList']['itemListElement'] ?? array();
+update_option( 'posts_per_page', 10 );
+$check( 'http://localhost:8899/category/tea/' === ( $paged_bc[1]['item'] ?? '' ) && 'http://localhost:8899/category/tea/page/2/' === ( $paged_bc[2]['item'] ?? '' ), 'paginated archive breadcrumb links parent to page 1', $paged_bc );
+
+/* REST API slug move creates auto-redirect (Gutenberg save flow). */
+$rest_move = $post( array( 'post_title' => 'REST Move', 'post_name' => 'rest-before' ) );
+$rest( 'POST', "/wp/v2/posts/{$rest_move}", array( 'slug' => 'rest-after' ) );
+$check( array( 301, home_url( '/rest-after/' ) ) === $go( '/rest-before/' ), 'REST post slug change creates auto-redirect', $go( '/rest-before/' ) );
+
+// Each file adds the checks of one area and shares the helpers above.
+foreach ( glob( __DIR__ . '/integration/*.php' ) as $part ) {
+	require $part;
+}
 
 /* Another SEO plugin takes over output. */
 @mkdir( WPMU_PLUGIN_DIR );

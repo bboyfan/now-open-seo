@@ -91,11 +91,15 @@ final class SettingsMap {
 		};
 		$settings = array();
 		foreach ( $found as $id => $value ) {
-			if ( str_ends_with( $id, '_title' ) || str_ends_with( $id, '_description' ) ) {
-				$value   = VariableMap::convert( $source, $value );
+			if ( is_string( $value ) && ( str_ends_with( $id, '_title' ) || str_ends_with( $id, '_description' ) ) ) {
+				$value = VariableMap::convert( $source, $value );
+				if ( 'date_title' === $id ) {
+					$value = str_replace( '%%date%%', '%%title%%', $value );
+				}
 				$default = $defaults[ $id ] ?? null;
 				// Ours is then the same template, and it also numbers pages.
-				if ( is_string( $default ) && trim( preg_replace( '/ {2,}/', ' ', str_replace( '%%page%%', '', $default ) ) ) === $value ) {
+				$strip = static fn( string $tpl ): string => trim( (string) preg_replace( '/ {2,}/', ' ', str_replace( '%%page%%', '', $tpl ) ) );
+				if ( is_string( $default ) && ( $default === $value || $strip( $default ) === $strip( $value ) ) ) {
 					continue;
 				}
 			}
@@ -115,6 +119,10 @@ final class SettingsMap {
 		$titles   = self::group( $options, 'seopress_titles_option_name' );
 		$social   = self::group( $options, 'seopress_social_option_name' );
 		$advanced = self::group( $options, 'seopress_advanced_option_name' );
+		$pro      = self::group( $options, 'seopress_pro_option_name' );
+		$sitemap  = self::group( $options, 'seopress_xml_sitemap_option_name' );
+		$toggle   = self::group( $options, 'seopress_toggle' );
+		$indexing = self::group( $options, 'seopress_instant_indexing_option_name' );
 
 		$found = self::copy(
 			$titles,
@@ -157,6 +165,62 @@ final class SettingsMap {
 			)
 		);
 
+		// SEOPress Pro local business, news, robots.txt and GSC settings. llms.txt stays
+		// behind: its switch is on for every SEOPress site, and its file is a template.
+		$pro_copy = self::copy(
+			$pro,
+			array(
+				'org_street'      => 'seopress_local_business_street_address',
+				'org_locality'    => 'seopress_local_business_address_locality',
+				'org_region'      => 'seopress_local_business_address_region',
+				'org_postal_code' => 'seopress_local_business_postal_code',
+				'org_country'     => 'seopress_local_business_address_country',
+				'org_latitude'    => 'seopress_local_business_lat',
+				'org_longitude'   => 'seopress_local_business_lon',
+				'org_phone'       => 'seopress_local_business_phone',
+				'org_price_range' => 'seopress_local_business_price_range',
+				'news_name'       => 'seopress_news_name',
+				'gsc_property'    => 'seopress_gsc_site_url',
+			)
+		);
+		foreach ( $pro_copy as $id => $value ) {
+			if ( '' !== $value && '' === ( $found[ $id ] ?? '' ) ) {
+				$found[ $id ] = $value;
+			}
+		}
+		if ( ! empty( $pro['seopress_news_enable'] ) ) {
+			$found['news_enabled'] = true;
+		}
+		if ( ! empty( $pro['seopress_robots_enable'] ) && '' !== self::text( $pro['seopress_robots_file'] ?? '' ) ) {
+			$found['robots_extra'] = self::text( $pro['seopress_robots_file'] );
+		}
+		if ( ! empty( $pro['seopress_404_disable_automatic_redirects'] ) ) {
+			$found['redirect_on_move'] = false;
+		}
+
+		if ( array_key_exists( 'seopress_xml_sitemap_general_enable', $sitemap ) && empty( $sitemap['seopress_xml_sitemap_general_enable'] ) ) {
+			$found['sitemap_enabled'] = false;
+		}
+		if ( ! empty( $sitemap['seopress_xml_sitemap_author_enable'] ) ) {
+			$found['sitemap_authors'] = true;
+		}
+		if ( array_key_exists( 'seopress_xml_sitemap_img_enable', $sitemap ) && empty( $sitemap['seopress_xml_sitemap_img_enable'] ) ) {
+			$found['sitemap_media'] = false;
+		}
+		if ( '0' === (string) ( $toggle['toggle-social'] ?? '' ) ) {
+			$found['social_enabled'] = false;
+		}
+		if ( '0' === (string) ( $toggle['toggle-rich-snippets'] ?? '' ) ) {
+			$found['schema_enabled'] = false;
+		}
+		if ( '0' === (string) ( $toggle['toggle-xml-sitemap'] ?? '' ) ) {
+			$found['sitemap_enabled'] = false;
+		}
+		// SEOPress submits nothing while the feature itself is off.
+		if ( '1' === (string) ( $toggle['toggle-instant-indexing'] ?? '' ) && ! empty( self::group( $indexing, 'engines' )['bing'] ) ) {
+			$found['indexnow_enabled'] = true;
+		}
+
 		$families = array(
 			'pt'      => 'seopress_titles_single_titles',
 			'tax'     => 'seopress_titles_tax_titles',
@@ -175,27 +239,41 @@ final class SettingsMap {
 			}
 		}
 		foreach ( self::group( $social, 'seopress_social_facebook_img_cpt' ) as $name => $row ) {
-			$found[ "pt_{$name}_image" ] = self::text( $row['url'] ?? '' );
+			if ( is_array( $row ) ) {
+				// SEOPress stores CPT archive share images here; fall back to pt_ for post.
+				$prefix                        = 'post' === $name ? 'pt' : 'archive';
+				$found[ "{$prefix}_{$name}_image" ] = self::text( $row['url'] ?? '' );
+			}
 		}
 
-		if ( ! empty( $titles['seopress_titles_archives_author_noindex'] ) ) {
+		if ( ! empty( $titles['seopress_titles_archives_author_noindex'] ) || ! empty( $titles['seopress_titles_archives_author_disable'] ) ) {
 			$found['author_index'] = false;
 		}
-		if ( ! empty( $titles['seopress_titles_archives_date_noindex'] ) ) {
+		if ( ! empty( $titles['seopress_titles_archives_date_noindex'] ) || ! empty( $titles['seopress_titles_archives_date_disable'] ) ) {
 			$found['date_index'] = false;
 		}
-		if ( ! empty( $advanced['seopress_advanced_advanced_category_url'] ) ) {
-			$found['strip_category_base'] = true;
+		$switches = array(
+			'strip_category_base'    => 'seopress_advanced_advanced_category_url',
+			'strip_product_cat_base' => 'seopress_advanced_advanced_product_cat_url',
+			'strip_replytocom'       => 'seopress_advanced_advanced_replytocom',
+		);
+		foreach ( $switches as $id => $key ) {
+			if ( ! empty( $advanced[ $key ] ) ) {
+				$found[ $id ] = true;
+			}
 		}
 
-		$found['org_type']     = self::org_type( self::text( $social['seopress_social_knowledge_type'] ?? '' ) );
+		$local_type            = self::text( $pro['seopress_local_business_type'] ?? '' );
+		$knowledge_type        = self::text( $social['seopress_social_knowledge_type'] ?? '' );
+		$found['org_type']     = self::org_type( '' !== $local_type && 'none' !== strtolower( $local_type ) ? $local_type : $knowledge_type );
 		$found['twitter_site'] = self::handle( $social['seopress_social_accounts_twitter'] ?? '' );
 		$card                  = self::text( $social['seopress_social_twitter_card_img_size'] ?? '' );
-		$found['twitter_card'] = '' === $card ? '' : ( 'large' === $card ? 'summary_large_image' : 'summary' );
+		$found['twitter_card'] = '' === $card ? '' : ( in_array( $card, array( 'large', 'summary_large_image' ), true ) ? 'summary_large_image' : 'summary' );
+		$twitter_url           = '' !== $found['twitter_site'] ? 'https://x.com/' . ltrim( $found['twitter_site'], '@' ) : '';
 		$found['org_same_as']  = self::profiles(
 			array(
 				$social['seopress_social_accounts_facebook'] ?? '',
-				$social['seopress_social_accounts_twitter'] ?? '',
+				$twitter_url,
 				$social['seopress_social_accounts_pinterest'] ?? '',
 				$social['seopress_social_accounts_instagram'] ?? '',
 				$social['seopress_social_accounts_youtube'] ?? '',
@@ -376,8 +454,12 @@ final class SettingsMap {
 				$family = '' === $part[3] ? $part[1] : 'archive';
 
 				$found[ "{$family}_{$part[2]}_{$fields[ $part[4] ]}" ] = self::text( $value );
-			} elseif ( 'on' === $value && preg_match( '/^((?:pt|tax)_.+)_custom_robots$/', (string) $key, $part ) && self::hidden( $titles, "{$part[1]}_robots" ) ) {
-				$found[ "{$part[1]}_index" ] = false;
+			} elseif ( 'on' === $value && preg_match( '/^(pt|tax)_(.+?)(_archive)?_custom_robots$/', (string) $key, $part ) ) {
+				$archive = $part[3] ?? '';
+				if ( self::hidden( $titles, "{$part[1]}_{$part[2]}{$archive}_robots" ) ) {
+					$family                                = '' === $archive ? $part[1] : 'archive';
+					$found[ "{$family}_{$part[2]}_index" ] = false;
+				}
 			}
 		}
 
@@ -396,7 +478,7 @@ final class SettingsMap {
 		} elseif ( 'company' === ( $titles['knowledgegraph_type'] ?? '' ) ) {
 			$found['org_type'] = self::org_type( self::text( $titles['local_business_type'] ?? '' ) ?: 'Organization' );
 		}
-		if ( empty( $found['org_phone'] ) ) {
+		if ( empty( $found['org_phone'] ) && is_array( $titles['phone_numbers'][0] ?? null ) ) {
 			$found['org_phone'] = self::text( $titles['phone_numbers'][0]['number'] ?? '' );
 		}
 		$extra = array(
@@ -404,6 +486,9 @@ final class SettingsMap {
 			'taxID'     => 'org_tax_id',
 		);
 		foreach ( self::group( $titles, 'additional_info' ) as $row ) {
+			if ( ! is_array( $row ) ) {
+				continue;
+			}
 			$id = $extra[ $row['type'] ?? '' ] ?? null;
 			if ( null !== $id ) {
 				$found[ $id ] = self::text( $row['value'] ?? '' );
@@ -459,7 +544,7 @@ final class SettingsMap {
 	 */
 	private static function org_type( string $type ): string {
 		return match ( true ) {
-			'' === $type || 'none' === $type               => '',
+			'' === $type || 'none' === strtolower( $type ) => '',
 			in_array( $type, self::ORG_TYPES, true )       => $type,
 			in_array( $type, self::NOT_LOCAL, true )       => 'Organization',
 			str_ends_with( $type, 'Restaurant' ) || in_array( $type, self::EATERIES, true ) => 'Restaurant',
@@ -472,9 +557,17 @@ final class SettingsMap {
 	 * An X account as "@name", from a handle or a profile address.
 	 */
 	private static function handle( mixed $value ): string {
-		$name = ltrim( basename( self::text( $value ) ), '@' );
+		$raw = self::text( $value );
+		if ( '' === $raw ) {
+			return '';
+		}
+		if ( preg_match( '#^https?://#i', $raw ) ) {
+			$path = trim( (string) parse_url( $raw, PHP_URL_PATH ), '/' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url
+			$raw  = explode( '/', $path )[0] ?? '';
+		}
+		$name = ltrim( trim( $raw ), '@' );
 
-		return '' === $name ? '' : "@{$name}";
+		return preg_match( '/^[A-Za-z0-9_]{1,15}$/', $name ) ? "@{$name}" : '';
 	}
 
 	/**

@@ -4,7 +4,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-docker run --rm -v "$PWD/..:/p:ro" -w /p php:8.3-cli php tests/domain.php
+for version in 8.1 8.3; do
+	docker run --rm -v "$PWD/..:/p:ro" -w /p "php:$version-cli" sh -c 'if find . -name "*.php" -not -path "./.git/*" -print0 | xargs -0 -n1 php -l | grep -v "^No syntax"; then exit 1; fi; php tests/domain.php'
+done
 
 compose() { docker compose -f compose.yml "$@"; }
 wp() { compose run --rm -T cli wp "$@"; }

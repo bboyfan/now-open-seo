@@ -11,7 +11,7 @@ final class Database {
 
 	public const DAILY_EVENT = 'now_open_seo_daily';
 
-	private const VERSION = '1';
+	private const VERSION = '2';
 	private const OPTION  = 'now_open_seo_db_version';
 
 	public static function redirects(): string {
@@ -30,12 +30,25 @@ final class Database {
 	 * Runs on every load; also covers new sites of a network and updates.
 	 */
 	public static function maybe_install(): void {
-		if ( self::VERSION !== get_option( self::OPTION ) ) {
+		if ( self::VERSION !== (string) get_option( self::OPTION ) ) {
 			self::install();
 		}
 	}
 
-	public static function install(): void {
+	public static function install( bool $network_wide = false ): void {
+		if ( $network_wide && is_multisite() ) {
+			foreach ( get_sites( array( 'fields' => 'ids', 'deleted' => 0, 'number' => 0 ) ) as $site_id ) { // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+				switch_to_blog( (int) $site_id );
+				self::install_site();
+				restore_current_blog();
+			}
+
+			return;
+		}
+		self::install_site();
+	}
+
+	private static function install_site(): void {
 		global $wpdb;
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
@@ -57,7 +70,8 @@ final class Database {
 			created_at datetime NOT NULL,
 			PRIMARY KEY  (id),
 			UNIQUE KEY source_match (source_hash,match_type),
-			KEY match_type (match_type)
+			KEY match_type (match_type),
+			KEY enabled_match (enabled,match_type)
 			) {$charset};"
 		);
 		dbDelta(
@@ -71,7 +85,8 @@ final class Database {
 			last_seen datetime NOT NULL,
 			PRIMARY KEY  (id),
 			UNIQUE KEY path_hash (path_hash),
-			KEY last_seen (last_seen)
+			KEY last_seen (last_seen),
+			KEY hits_seen (hits,last_seen)
 			) {$charset};"
 		);
 		if ( ! wp_next_scheduled( self::DAILY_EVENT ) ) {

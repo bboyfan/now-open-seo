@@ -37,6 +37,32 @@ final class SeoOverrides {
 	);
 
 	/**
+	 * Fields whose values may contain `%%variables%%`.
+	 */
+	public const TEMPLATED = array(
+		'title',
+		'description',
+		'og_title',
+		'og_description',
+		'twitter_title',
+		'twitter_description',
+	);
+
+	public const SCHEMA_TYPES = array(
+		'WebPage',
+		'AboutPage',
+		'ContactPage',
+		'FAQPage',
+		'Article',
+		'BlogPosting',
+		'NewsArticle',
+		'TechArticle',
+		'None',
+	);
+
+	public const IMAGE_PREVIEWS = array( 'none', 'standard', 'large' );
+
+	/**
 	 * Flags can only restrict. `false` blocks; anything else means "inherit",
 	 * so a page can never opt out of a stricter site-wide rule.
 	 */
@@ -46,6 +72,33 @@ final class SeoOverrides {
 		'robots_snippet',
 		'robots_imageindex',
 	);
+
+	/**
+	 * Validate a max-snippet or max-video-preview value (-1 means no limit).
+	 */
+	public static function valid_limit( string $value ): ?string {
+		$value = trim( $value );
+
+		return 1 === preg_match( '/^(?:-1|\d{1,6})$/', $value ) ? (string) (int) $value : null;
+	}
+
+	/**
+	 * Validate a robots unavailable_after value: YYYY-MM-DD or ISO 8601 datetime with timezone.
+	 */
+	public static function valid_unavailable_after( string $value ): ?string {
+		$value = trim( $value );
+		if ( preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', $value, $date ) ) {
+			return checkdate( (int) $date[2], (int) $date[3], (int) $date[1] ) ? $date[0] : null;
+		}
+		if ( preg_match( '/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?(Z|[+-]\d{2}:\d{2})$/', $value, $dt ) ) {
+			$valid_date = checkdate( (int) $dt[2], (int) $dt[3], (int) $dt[1] );
+			$valid_time = (int) $dt[4] < 24 && (int) $dt[5] < 60 && ( '' === $dt[6] || (int) $dt[6] < 60 );
+
+			return $valid_date && $valid_time ? $dt[0] : null;
+		}
+
+		return null;
+	}
 
 	/**
 	 * @param array<string,string|false> $values Normalized non-empty values.
@@ -92,9 +145,9 @@ final class SeoOverrides {
 	 * @return string[]
 	 */
 	public function keywords(): array {
-		$parts = preg_split( '/[,，、\n]+/u', $this->text( 'focus_keywords' ) ?? '' );
+		$parts = preg_split( '/[,，、\n]+/u', Text::utf8( $this->text( 'focus_keywords' ) ?? '' ) );
 
-		return array_values( array_unique( array_filter( array_map( 'trim', $parts ), 'strlen' ) ) );
+		return is_array( $parts ) ? array_values( array_unique( array_filter( array_map( 'trim', $parts ), 'strlen' ) ) ) : array();
 	}
 
 	/**

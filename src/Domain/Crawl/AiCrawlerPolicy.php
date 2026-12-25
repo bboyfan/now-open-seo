@@ -13,9 +13,9 @@ defined( 'ABSPATH' ) || exit;
  */
 final class AiCrawlerPolicy {
 
-	private const SEARCH = array( 'OAI-SearchBot', 'ChatGPT-User', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User' );
+	private const SEARCH = array( 'OAI-SearchBot', 'ChatGPT-User', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'Meta-ExternalFetcher', 'MistralAI-User' );
 
-	private const TRAINING = array( 'GPTBot', 'ClaudeBot', 'Google-Extended', 'Applebot-Extended', 'CCBot', 'Meta-ExternalAgent', 'Bytespider' );
+	private const TRAINING = array( 'GPTBot', 'ClaudeBot', 'Google-Extended', 'Applebot-Extended', 'CCBot', 'Meta-ExternalAgent', 'Bytespider', 'Amazonbot' );
 
 	/**
 	 * Only blocked groups are written: allowed crawlers already follow `User-agent: *`.

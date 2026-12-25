@@ -240,7 +240,7 @@ $same(
 			'search_title'             => '%%search%%',
 			'org_type'                 => 'Store',
 			'org_name'                 => 'Tea & Co',
-			'org_same_as'              => "https://facebook.com/tea\nhttps://a.test/one\nhttps://a.test/two",
+			'org_same_as'              => "https://facebook.com/tea\nhttps://x.com/teaco\nhttps://a.test/one\nhttps://a.test/two",
 			'twitter_site'             => '@teaco',
 			'twitter_card'             => 'summary_large_image',
 			'pt_post_image'            => 'https://a.test/post.jpg',
@@ -288,7 +288,7 @@ $same(
 			'separator'             => '|',
 			'pt_page_title'         => '%%title%% only',
 			'pt_post_index'         => false,
-			'archive_product_title' => '%%post_type%% list',
+			'archive_product_title' => '%%post_type_plural%% list',
 			'tax_post_tag_index'    => false,
 			'date_index'            => false,
 			'org_type'              => 'Organization',
@@ -378,6 +378,49 @@ $same(
 	),
 	'Rank Math settings'
 );
+
+// Phase 1-3 regression tests.
+$same( 'one two…', Text::truncate( 'one two three', 8 ), 'truncate never exceeds limit on Latin word boundary' );
+$same( 4, Text::width( 'ー＄' ), 'width counts katakana prolonged sound mark and fullwidth symbols as 2' );
+$same( 1, preg_match( '//u', Text::utf8( "o\xFFk" ) ), 'utf8 scrubs invalid byte sequences into valid UTF-8' );
+$same( 'http://nonsense', Url::http( 'http://nonsense' ), 'single-label hosts are valid site addresses' );
+$same( 'http://localhost:8080/a', Url::http( 'http://localhost:8080/a' ), 'allow localhost with port' );
+$same( 'https://a.test', Url::origin( 'https://a.test:443/shop/' ), 'origin strips default HTTPS port' );
+$same( '/shop/tea?a=1', Url::relative( 'https://a.test/shop/tea?a=1', 'https://a.test/' ), 'relative extracts own path and query' );
+$same( null, Url::relative( 'https://b.test/tea', 'https://a.test/' ), 'relative ignores foreign origin' );
+$same( array( '-1', '0', null ), array( SeoOverrides::valid_limit( '-1' ), SeoOverrides::valid_limit( '0' ), SeoOverrides::valid_limit( '-2' ) ), 'valid_limit accepts -1 and non-negative integers' );
+$same( array( '2027-01-31', '2027-01-31T23:59:59+08:00', null ), array( SeoOverrides::valid_unavailable_after( '2027-01-31' ), SeoOverrides::valid_unavailable_after( '2027-01-31T23:59:59+08:00' ), SeoOverrides::valid_unavailable_after( '2027-01-31T23:59:59' ) ), 'valid_unavailable_after accepts date and ISO 8601 with timezone' );
+$same( array(), SeoResolver::resolve( $page, $site, SeoOverrides::from_array( array( 'robots_index' => false, 'max_snippet' => '50' ) ) )->limits, 'noindex clears snippet limits' );
+$same( 'none', SeoResolver::resolve( new PageFacts( 'Missing', '', '' ), $site, SeoOverrides::from_array( array() ) )->sources['canonical'], 'empty canonical reports none' );
+$same( 'T S', TitleTemplate::render( '%%title%% %%sep%% %%sitename%%', $values, '' ), 'empty separator leaves no broken spacing' );
+$same( 'loop', $rule( '/a#sec', '/a' )->error(), 'fragment does not hide redirect loop' );
+$same( 'source_invalid', $rule( '/a?x=1', '/b', 'prefix' )->error(), 'prefix source rejects query string' );
+$same( 'invalid', $rule( '/a', '//evil.test/x' )->error(), 'redirect rejects protocol-relative target' );
+$same( 'invalid', $rule( '/a', 'javascript:alert(1)' )->error(), 'redirect rejects javascript target' );
+$same( '/item/10/$50', $rule( '^/p/(\d+)/(\d+)/(\d+)/(\d+)/(\d+)/(\d+)/(\d+)/(\d+)/(\d+)/(\d+)$', '/item/$10/$50', 'regex' )->resolve( '/p/1/2/3/4/5/6/7/8/9/10' ), 'regex $10 works without eating literal $50' );
+$same( '/b/child?x=1#top', $rule( '/a', '/b?x=1#top', 'prefix' )->resolve( '/a/child' ), 'prefix inserts remainder before target query and fragment' );
+$same( 'https://a.test/?p=123#webpage', Entities::id( 'https://a.test/?p=123', 'webpage' ), 'entity ID preserves query string' );
+$policy = Entities::return_policy( 'https://a.test/', array( 'link' => 'https://a.test/returns/', 'country' => 'TW', 'category' => 'finite', 'days' => '7', 'method' => 'mail', 'fees' => 'free', 'refund' => 'full' ) );
+$same( array( 'MerchantReturnPolicy', 'TW', 7, 'https://schema.org/FreeReturn' ), array( $policy['@type'], $policy['applicableCountry'], $policy['merchantReturnDays'], $policy['returnFees'] ), 'structured MerchantReturnPolicy' );
+$same( 'Product', ProductEntity::build( new Product( '1', 'Empty', 'https://a.test/e/', 'TWD', array(), true ) )['@type'], '0-variant ProductGroup degrades to Product' );
+$same( false, isset( ProductEntity::build( new Product( '1', 'Shirt', 'https://a.test/s/', 'TWD', array( $variant( '1' ) ), reviews: array( array( 'author' => '', 'rating' => 5, 'body' => 'Nice', 'date' => '2026-01-01' ) ) ) )['review'] ), 'skip reviews without author' );
+$same( array( array( '@type' => 'OpeningHoursSpecification', 'dayOfWeek' => array( 'Monday' ), 'opens' => '18:00:00', 'closes' => '03:00:00' ) ), OpeningHours::parse( 'Mo 18:00-03:00' ), 'hours past midnight stay on the day they start' );
+$same( array( 1, '23:59:00' ), array( count( OpeningHours::parse( 'Mo-Fr 18:00-00:00' ) ), OpeningHours::parse( 'Mo-Fr 18:00-00:00' )[0]['closes'] ), '00:00 closing maps to 23:59:00 without next-day zero node' );
+$same( array( null, null ), array( OpeningHours::parse( 'monkey 09:00-18:00' ), OpeningHours::parse( 'Mo 09:00-09:00' ) ), 'reject unknown day words and equal open/close times' );
+$same( array( '00:00:00', '00:00:00' ), array( OpeningHours::parse( 'Su 00:00-00:00' )[0]['opens'], OpeningHours::parse( 'Su 00:00-00:00' )[0]['closes'] ), '00:00-00:00 is a closed day' );
+$same( 'Thursday', OpeningHours::parse( "禮拜四\u{3000}10:00-18:00" )[0]['dayOfWeek'][0], 'parse 禮拜 and fullwidth space' );
+$same( null, JsonLd::parse( '{"@graph":[]}' ), 'reject empty custom JSON-LD graph' );
+$same( array( false, false ), array( Gtin::is_valid( '01234565' ), Gtin::is_valid( '20000004' ) ), 'reject GTIN-8 restricted prefixes' );
+$same( true, str_contains( $reviews, '<collection_method>unsolicited</collection_method>' ), 'reviews feed defaults to unsolicited' );
+$same( array( array( 'thumbnail' => 'https://a.test/p.jpg', 'content' => 'https://a.test/v.mp4', 'player' => null ) ), PageMedia::videos( '<video src="/v.mp4" poster="/p.jpg" />', $origin ), 'self-closing video tag extracted' );
+$same( array( 'https://a.test/live.jpg' ), PageMedia::images( '<img data-x="1"src="/live.jpg">', $origin ), 'adjacent attributes without whitespace still match' );
+$same( array( $youtube ), PageMedia::videos( "<p>\nhttps://www.youtube.com/live/dQw4w9WgXc_\n</p>", $origin ), 'YouTube live URL extracted' );
+$same( array( 'archive_product_index' => false, 'date_title' => '%%title%% %%sep%% %%sitename%%' ), $settings( 'rankmath', array( 'rank-math-options-titles' => array( 'pt_product_archive_custom_robots' => 'on', 'pt_product_archive_robots' => array( 'noindex' ), 'date_archive_title' => '%date% %sep% %sitename%' ) ) ), 'Rank Math archive robots and date_title variable' );
+
+// Each file adds the checks of one area and shares the helpers above.
+foreach ( glob( __DIR__ . '/domain/*.php' ) as $part ) {
+	require $part;
+}
 
 echo 0 === $failures ? "OK, {$count} checks\n" : "{$failures} of {$count} checks failed\n";
 exit( 0 === $failures ? 0 : 1 );

@@ -40,7 +40,17 @@ final class GoogleClient {
 			$args['headers']['Content-Length'] = '0';
 		}
 
-		return self::send( $url, $args );
+		$result = self::send( $url, $args );
+		if ( is_wp_error( $result ) && 'gsc_unauthorized' === $result->get_error_code() ) {
+			delete_transient( self::token_key( $account ) );
+			$fresh = self::access_token( $account );
+			if ( ! is_wp_error( $fresh ) ) {
+				$args['headers']['Authorization'] = 'Bearer ' . $fresh;
+				$result                           = self::send( $url, $args );
+			}
+		}
+
+		return $result;
 	}
 
 	/**
@@ -62,13 +72,17 @@ final class GoogleClient {
 		if ( is_string( $token ) && '' !== $token ) {
 			return $token;
 		}
+		$assertion = ServiceAccount::assertion( $account, self::SCOPE, time() );
+		if ( '' === $assertion ) {
+			return self::error( 'gsc_unauthorized' );
+		}
 		$response = self::send(
 			ServiceAccount::TOKEN_URL,
 			array(
 				'method' => 'POST',
 				'body'   => array(
 					'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-					'assertion'  => ServiceAccount::assertion( $account, self::SCOPE, time() ),
+					'assertion'  => $assertion,
 				),
 			)
 		);

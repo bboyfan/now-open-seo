@@ -5,9 +5,11 @@
 
 namespace NowOpenSeo\Feature;
 
+use NowOpenSeo\Data\PageContext;
 use NowOpenSeo\Data\RedirectStore;
 use NowOpenSeo\Data\Settings;
 use NowOpenSeo\Domain\Redirect\RedirectRule;
+use NowOpenSeo\Domain\Url;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -45,7 +47,7 @@ final class Redirects {
 				return;
 			}
 			$url = str_starts_with( $target, '/' ) ? home_url( $target ) : $target;
-			if ( home_url( $path . ( '' === $query ? '' : '?' . $query ) ) === $url ) {
+			if ( self::is_same_destination( $path, $query, $url ) ) {
 				continue;
 			}
 			RedirectStore::record_hit( $rule->id );
@@ -53,6 +55,20 @@ final class Redirects {
 			wp_redirect( $url, $rule->status, 'NOW Open SEO' ); // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect
 			exit;
 		}
+	}
+
+	/**
+	 * Prevent self-redirect loops. Only percent-encoding may differ: a redirect
+	 * that changes the case or the trailing slash goes somewhere else.
+	 */
+	private static function is_same_destination( string $path, string $query, string $target_url ): bool {
+		$rel = Url::relative( $target_url, home_url( '/' ) );
+		if ( null === $rel ) {
+			return false;
+		}
+		list( $target_path, $target_query ) = array_pad( explode( '?', explode( '#', $rel, 2 )[0], 2 ), 2, '' );
+
+		return rawurldecode( $target_path ) === rawurldecode( $path ) && rawurldecode( $target_query ) === rawurldecode( $query );
 	}
 
 	public static function is_gone(): bool {
@@ -84,6 +100,7 @@ final class Redirects {
 		global $wp_query;
 		self::$gone = true;
 		$wp_query->set_404();
+		PageContext::reset();
 		// WordPress would otherwise redirect to a page with a similar address.
 		remove_action( 'template_redirect', 'wp_old_slug_redirect' );
 		remove_action( 'template_redirect', 'redirect_canonical' );

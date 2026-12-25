@@ -7,11 +7,13 @@ namespace NowOpenSeo\Integration\Import;
 
 use NowOpenSeo\Data\ContentTypes;
 use NowOpenSeo\Data\RedirectStore;
+use NowOpenSeo\Data\Sanitize;
 use NowOpenSeo\Data\SeoMetaStore;
 use NowOpenSeo\Data\Settings;
 use NowOpenSeo\Domain\Import\FieldMap;
 use NowOpenSeo\Domain\Import\SettingsMap;
 use NowOpenSeo\Domain\Redirect\RedirectRule;
+use NowOpenSeo\Domain\Url;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -49,16 +51,21 @@ final class ImportRunner {
 			'seopress' => new SeoPress(),
 			'yoast'    => new Yoast(),
 			'rankmath' => new RankMath(),
+			default    => null,
 		};
 		$result = array(
 			'cursor'    => $cursor,
-			'done'      => false,
+			'done'      => true,
 			'posts'     => 0,
 			'terms'     => 0,
 			'redirects' => 0,
 			'settings'  => 0,
 			'skipped'   => 0,
 		);
+		if ( null === $reader ) {
+			return $result;
+		}
+		$result['done'] = false;
 
 		if ( 0 === $cursor ) {
 			$result['settings'] = self::settings( $reader );
@@ -70,12 +77,53 @@ final class ImportRunner {
 
 		$posts = $reader->posts( $cursor, $limit );
 		foreach ( $posts as $id => $meta ) {
-			$result['posts'] += (int) self::fill( 'post', $id, $source, $meta );
+			$filled           = self::fill( 'post', $id, $source, $meta );
+			$barcode          = 'seopress' === $source && self::fill_seopress_product_ids( $id, $meta );
+			$result['posts'] += (int) ( $filled || $barcode );
 		}
 		$result['cursor'] = array_key_last( $posts ) ?? $cursor;
 		$result['done']   = count( $posts ) < $limit;
 
 		return $result;
+	}
+
+	/**
+	 * Copy SEOPress Pro WooCommerce barcode fields (MPN / GTIN) when empty.
+	 *
+	 * @param array<string,mixed> $meta Stored SEOPress product/variation meta.
+	 */
+	private static function fill_seopress_product_ids( int $post_id, array $meta ): bool {
+		$type  = strtolower( Sanitize::line( $meta['sp_wc_barcode_type_field'] ?? $meta['seopress_global_ids'] ?? '' ) );
+		$value = Sanitize::line( $meta['sp_wc_barcode_field'] ?? $meta['seopress_barcode'] ?? '' );
+		if ( '' === $value || 'none' === $type ) {
+			return false;
+		}
+		if ( 'mpn' === $type ) {
+			if ( '' === (string) get_post_meta( $post_id, \NowOpenSeo\Integration\WooCommerce\ProductFields::MPN, true ) ) {
+				update_post_meta( $post_id, \NowOpenSeo\Integration\WooCommerce\ProductFields::MPN, $value );
+
+				return true;
+			}
+
+			return false;
+		}
+		// Through WooCommerce, which keeps its lookup table current and refuses duplicates.
+		$product = function_exists( 'wc_get_product' ) ? wc_get_product( $post_id ) : null;
+		if ( ! $product || ! method_exists( $product, 'set_global_unique_id' ) || '' !== (string) $product->get_global_unique_id( 'edit' ) ) {
+			return false;
+		}
+		try {
+			$product->set_global_unique_id( $value );
+		} catch ( \WC_Data_Exception ) {
+			return false;
+		}
+		// WooCommerce drops the characters a barcode cannot have, which may leave nothing.
+		if ( '' === (string) $product->get_global_unique_id( 'edit' ) ) {
+			return false;
+		}
+		$product->save();
+
+		return true;
 	}
 
 	/**
@@ -132,6 +180,9 @@ final class ImportRunner {
 	private static function fill( string $type, int $id, string $source, array $meta ): bool {
 		// Sanitized first, so a value the store would drop is not counted.
 		$incoming = SeoMetaStore::draft( $type, $id, FieldMap::overrides( $source, $meta ) )->to_array();
+		if ( isset( $incoming['canonical'] ) && null === Url::http( $incoming['canonical'] ) ) {
+			unset( $incoming['canonical'] );
+		}
 		$patch    = array_diff_key( $incoming, SeoMetaStore::get( $type, $id )->to_array() );
 		if ( $patch ) {
 			SeoMetaStore::save( $type, $id, $patch );

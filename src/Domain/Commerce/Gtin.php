@@ -25,7 +25,7 @@ final class Gtin {
 			return false;
 		}
 		if ( 8 === strlen( $value ) ) {
-			return true;
+			return ! str_starts_with( $value, '0' ) && ! str_starts_with( $value, '2' );
 		}
 		$prefix = (int) substr( str_pad( $value, 14, '0', STR_PAD_LEFT ), 1, 3 );
 

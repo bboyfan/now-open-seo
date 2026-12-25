@@ -38,7 +38,9 @@ final class SeoResolver {
 
 		$canonical_override  = $overrides->text( 'canonical' );
 		$canonical           = Url::http( $canonical_override );
-		$picked['canonical'] = null === $canonical ? array( $page->url, 'page' ) : array( $canonical, 'override' );
+		$picked['canonical'] = null !== $canonical
+			? array( $canonical, 'override' )
+			: array( $page->url, '' === $page->url ? 'none' : 'page' );
 
 		$robots = array(
 			'index'      => $page->indexable && $site->indexable && $overrides->allows( 'robots_index' ),
@@ -47,7 +49,7 @@ final class SeoResolver {
 			'imageindex' => $overrides->allows( 'robots_imageindex' ),
 		);
 
-		$limits = array_filter(
+		$limits = $robots['index'] ? array_filter(
 			array(
 				'max-snippet'       => $robots['snippet'] ? $overrides->text( 'max_snippet' ) : null,
 				'max-image-preview' => $robots['imageindex'] ? $overrides->text( 'max_image_preview' ) : null,
@@ -55,7 +57,7 @@ final class SeoResolver {
 				'unavailable_after' => $overrides->text( 'unavailable_after' ),
 			),
 			'is_string'
-		);
+		) : array();
 
 		$warnings = array_keys(
 			array_filter(

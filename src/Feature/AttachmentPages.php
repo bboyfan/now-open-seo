@@ -24,8 +24,11 @@ final class AttachmentPages {
 		if ( ! is_attachment() || ! Settings::enabled( 'attachment_redirect' ) ) {
 			return;
 		}
-		$file   = get_queried_object();
-		$parent = $file->post_parent && is_post_publicly_viewable( $file->post_parent ) ? get_permalink( $file->post_parent ) : false;
+		$file = get_queried_object();
+		if ( ! $file instanceof \WP_Post ) {
+			return;
+		}
+		$parent = $file->post_parent && $file->post_parent !== $file->ID && is_post_publicly_viewable( $file->post_parent ) ? get_permalink( $file->post_parent ) : false;
 		$url    = $parent ?: wp_get_attachment_url( $file->ID );
 		if ( $url ) {
 			// The file may be stored on another host.

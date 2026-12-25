@@ -7,6 +7,7 @@ namespace NowOpenSeo\Feature;
 
 use NowOpenSeo\Data\ContentTypes;
 use NowOpenSeo\Data\PageContext;
+use NowOpenSeo\Data\PostContent;
 use NowOpenSeo\Data\SeoMetaStore;
 use NowOpenSeo\Data\SeoReader;
 use NowOpenSeo\Domain\Analysis\ContentAnalyzer;
@@ -21,7 +22,7 @@ final class ContentAudit {
 	/**
 	 * @return array{items:array<int,array<string,mixed>>,total:int} Items as described by describe().
 	 */
-	public static function page( int $page, int $per_page, string $post_type = '' ): array {
+	public static function page( int $page, int $per_page, string $post_type = '', string $search = '' ): array {
 		$types = array_keys( ContentTypes::post_types() );
 		if ( '' !== $post_type ) {
 			$types = array_intersect( $types, array( $post_type ) );
@@ -36,7 +37,9 @@ final class ContentAudit {
 		$query = new \WP_Query(
 			array(
 				'post_type'           => $types,
+				's'                   => $search,
 				'post_status'         => 'publish',
+				'has_password'        => false,
 				'posts_per_page'      => $per_page,
 				'paged'               => $page,
 				'orderby'             => 'ID',
@@ -57,10 +60,15 @@ final class ContentAudit {
 	 *
 	 * @return array{items:array<int,array<string,mixed>>,total:int}
 	 */
-	public static function terms( int $page, int $per_page ): array {
+	public static function terms( int $page, int $per_page, string $taxonomy = '', string $search = '' ): array {
+		$taxonomies = array_keys( ContentTypes::taxonomies() );
+		if ( '' !== $taxonomy ) {
+			$taxonomies = array_values( array_intersect( $taxonomies, array( $taxonomy ) ) );
+		}
 		$query = array(
-			'taxonomy'   => array_keys( ContentTypes::taxonomies() ),
+			'taxonomy'   => $taxonomies,
 			'hide_empty' => true,
+			'search'     => $search,
 		);
 		if ( array() === $query['taxonomy'] ) {
 			return array(
@@ -75,27 +83,43 @@ final class ContentAudit {
 				'offset'  => ( $page - 1 ) * $per_page,
 			)
 		);
+		if ( ! is_array( $terms ) ) {
+			return array(
+				'items' => array(),
+				'total' => 0,
+			);
+		}
+		$term_ids = wp_list_pluck( $terms, 'term_id' );
+		if ( $term_ids ) {
+			update_meta_cache( 'term', $term_ids );
+			$thumb_ids = array_values( array_unique( array_filter( array_map( static fn( int $id ): int => (int) get_term_meta( $id, 'thumbnail_id', true ), $term_ids ) ) ) );
+			if ( $thumb_ids ) {
+				_prime_post_caches( $thumb_ids, false );
+			}
+		}
+
+		$total = wp_count_terms( $query );
 
 		return array(
 			'items' => array_map( static fn( \WP_Term $term ): array => self::describe( PageContext::for_term( $term ) ), array_values( $terms ) ),
-			'total' => (int) wp_count_terms( $query ),
+			'total' => is_wp_error( $total ) ? 0 : (int) $total,
 		);
 	}
 
 	/**
-	 * @return array{id:int,kind:string,type:string,name:string,url:string,title:string,description:string,score:?int,issues:string[],warnings:string[]}
+	 * @return array{id:int,kind:string,type:string,name:string,url:string,title:string,description:string,score:?int,issues:string[],warnings:string[],values:object}
 	 */
 	public static function describe( PageContext $context ): array {
 		$overrides = SeoMetaStore::get( $context->object_type(), $context->object_id() );
 		$seo       = SeoReader::read( $context, $overrides );
-		$analysis  = $context->post ? PostAnalysis::of( $context->post->post_content, $seo, $overrides ) : null;
+		$analysis  = $context->post ? PostAnalysis::of( PostContent::html( $context->post, current_user_can( 'edit_post', $context->post->ID ) ), $seo, $overrides ) : null;
 		$name      = $context->post ? get_the_title( $context->post ) : $context->term->name;
 
 		return array(
 			'id'          => $context->object_id(),
 			'kind'        => $context->object_type(),
 			'type'        => $context->post->post_type ?? $context->term->taxonomy,
-			'name'        => html_entity_decode( $name, ENT_QUOTES, 'UTF-8' ),
+			'name'        => html_entity_decode( $name, ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
 			'url'         => (string) $seo->canonical,
 			'title'       => $seo->title,
 			'description' => $seo->description,
@@ -105,6 +129,7 @@ final class ContentAudit {
 				? array( 'hidden' )
 				: self::issues( $analysis['checks'] ?? ContentAnalyzer::lengths( $seo->title, $seo->description ), $seo->warnings ),
 			'warnings'    => $seo->warnings,
+			'values'      => (object) $overrides->to_array(),
 		);
 	}
 

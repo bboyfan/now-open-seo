@@ -28,7 +28,8 @@ final class GoogleMerchantFeed {
 	 * @return string[] Reason codes; empty when the variant is eligible.
 	 */
 	public static function issues( Product $product, Variant $variant ): array {
-		$issues = FeedChannel::issues( $product, $variant, self::LIMITS['id'] );
+		// Custom goods with identifier_exists=no are eligible without a brand on Google Merchant Center.
+		$issues = FeedChannel::issues( $product, $variant, self::LIMITS['id'], ! $product->no_identifier );
 		// Google requires the date a backordered item ships, which is unknown.
 		if ( 'backorder' === $variant->availability ) {
 			$issues[] = 'backorder_date_missing';

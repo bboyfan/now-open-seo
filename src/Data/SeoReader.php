@@ -19,13 +19,26 @@ defined( 'ABSPATH' ) || exit;
  */
 final class SeoReader {
 
-	private const TEMPLATED = array( 'title', 'description', 'og_title', 'og_description', 'twitter_title', 'twitter_description' );
+	/**
+	 * @var array<int,ResolvedSeo>
+	 */
+	private static array $cache = array();
 
 	public static function current(): ResolvedSeo {
-		static $current = null;
-		$current      ??= self::read( PageContext::current() );
+		$blog = get_current_blog_id();
+		if ( isset( self::$cache[ $blog ] ) ) {
+			return self::$cache[ $blog ];
+		}
+		$resolved = self::read( PageContext::current() );
+		if ( did_action( 'wp' ) ) {
+			self::$cache[ $blog ] = $resolved;
+		}
 
-		return $current;
+		return $resolved;
+	}
+
+	public static function reset(): void {
+		self::$cache = array();
 	}
 
 	/**
@@ -34,10 +47,24 @@ final class SeoReader {
 	 */
 	public static function read( PageContext $context, ?SeoOverrides $overrides = null, ?array $draft = null ): ResolvedSeo {
 		$overrides ??= SeoMetaStore::get( $context->object_type(), $context->object_id() );
-		$overrides   = $overrides->map( static fn( string $text ): string => TemplateVariables::render( $text, $context, $draft ), self::TEMPLATED );
+		$overrides   = $overrides->map( static fn( string $text ): string => TemplateVariables::render( $text, $context, $draft ), SeoOverrides::TEMPLATED );
+		$hidden      = array();
 		if ( $context->page > 1 ) {
 			// Page 2 of a list is its own page; a manual canonical describes page 1.
-			$overrides = SeoOverrides::from_array( array_diff_key( $overrides->to_array(), array( 'canonical' => 1 ) ) );
+			$hidden['canonical'] = 1;
+		}
+		if ( $context->post && '' !== $context->post->post_password ) {
+			// Password-protected posts never expose manual descriptions or share images.
+			$hidden += array(
+				'description'         => 1,
+				'og_description'      => 1,
+				'og_image'            => 1,
+				'twitter_description' => 1,
+				'twitter_image'       => 1,
+			);
+		}
+		if ( $hidden ) {
+			$overrides = SeoOverrides::from_array( array_diff_key( $overrides->to_array(), $hidden ) );
 		}
 
 		$resolved = SeoResolver::resolve( self::facts( $context, $draft ), self::defaults( Settings::text( self::settings_prefix( $context ) . '_image' ) ), $overrides );
@@ -55,10 +82,12 @@ final class SeoReader {
 	 * @param string $image Share image of a content type, used before the site's own.
 	 */
 	public static function defaults( string $image = '' ): SiteDefaults {
+		$fallback = $image ?: ( Settings::text( 'default_image' ) ?: get_site_icon_url( 512 ) );
+
 		return new SiteDefaults(
-			site_name: html_entity_decode( get_bloginfo( 'name' ), ENT_QUOTES, 'UTF-8' ),
+			site_name: html_entity_decode( get_bloginfo( 'name' ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
 			origin: home_url( '/' ),
-			image: $image ?: Settings::text( 'default_image' ),
+			image: (string) $fallback,
 			indexable: (bool) get_option( 'blog_public' ),
 			followable: (bool) get_option( 'blog_public' )
 		);
@@ -93,11 +122,15 @@ final class SeoReader {
 	}
 
 	private static function is_indexable( PageContext $context ): bool {
+		if ( $context->listing && $context->page > 1 && Settings::enabled( 'paged_noindex' ) ) {
+			return false;
+		}
+
 		return match ( $context->kind ) {
 			'home'               => true,
 			'search', 'notfound' => false,
 			'other'              => true,
-			'post'               => '' === $context->post->post_password && ( $context->front || Settings::enabled( 'pt_' . $context->post_type . '_index' ) ),
+			'post'               => '' === $context->post->post_password && ( $context->front || ( isset( ContentTypes::post_types()[ $context->post_type ] ) && Settings::enabled( 'pt_' . $context->post_type . '_index' ) ) ),
 			default              => Settings::enabled( self::settings_prefix( $context ) . '_index' ),
 		};
 	}
@@ -151,14 +184,17 @@ final class SeoReader {
 		$image = null;
 		if ( $context->post && '' === $context->post->post_password ) {
 			$image = get_the_post_thumbnail_url( $context->post, 'full' ) ?: null;
-			if ( null === $image && preg_match( '/<img\b[^>]*\ssrc=["\']([^"\']+)["\']/i', $draft['content'] ?? $context->post->post_content, $found ) ) {
-				$image = html_entity_decode( $found[1] );
+			if ( null === $image ) {
+				$images = isset( $draft['content'] )
+					? \NowOpenSeo\Domain\Crawl\PageMedia::images( (string) $draft['content'], home_url( '/' ) )
+					: PostContent::images( $context->post, home_url( '/' ) );
+				$image  = $images[0] ?? null;
 			}
 		}
 
 		if ( $context->term ) {
-			// WooCommerce and others keep a term's picture in this field.
-			$image = wp_get_attachment_image_url( (int) get_term_meta( $context->term->term_id, 'thumbnail_id', true ), 'full' ) ?: self::newest_image( $context->term );
+			$thumb = (int) get_term_meta( $context->term->term_id, 'thumbnail_id', true );
+			$image = ( $thumb ? wp_get_attachment_image_url( $thumb, 'full' ) : null ) ?: self::newest_image( $context->term );
 		}
 
 		/**
@@ -174,9 +210,17 @@ final class SeoReader {
 	 * Picture of the newest item in a term.
 	 */
 	private static function newest_image( \WP_Term $term ): ?string {
+		$taxonomy = get_taxonomy( $term->taxonomy );
+		if ( ! $taxonomy ) {
+			return null;
+		}
+		$types = array_values( array_intersect( (array) $taxonomy->object_type, array_keys( ContentTypes::post_types() ) ) );
+		if ( array() === $types ) {
+			return null;
+		}
 		$newest = get_posts(
 			array(
-				'post_type'    => get_taxonomy( $term->taxonomy )->object_type,
+				'post_type'    => $types,
 				'numberposts'  => 1,
 				'has_password' => false,
 				'fields'       => 'ids',

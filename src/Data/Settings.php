@@ -5,6 +5,8 @@
 
 namespace NowOpenSeo\Data;
 
+use NowOpenSeo\Domain\Meta\SeoOverrides;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -14,6 +16,8 @@ defined( 'ABSPATH' ) || exit;
 final class Settings {
 
 	public const OPTION = 'now_open_seo_settings';
+
+	public const ORG_TYPES = array( 'Organization', 'OnlineStore', 'LocalBusiness', 'Store', 'Restaurant', 'Person' );
 
 	private const DEFAULTS = array(
 		'separator'               => '–',
@@ -27,6 +31,7 @@ final class Settings {
 		'date_index'              => false,
 		'search_title'            => '%%search%% %%page%% %%sep%% %%sitename%%',
 		'notfound_title'          => '%%title%% %%sep%% %%sitename%%',
+		'paged_noindex'           => false,
 		'social_enabled'          => true,
 		'twitter_card'            => 'summary_large_image',
 		'twitter_site'            => '',
@@ -34,6 +39,8 @@ final class Settings {
 		'schema_enabled'          => true,
 		'org_type'                => 'Organization',
 		'org_name'                => '',
+		'org_alternate_name'      => '',
+		'org_description'         => '',
 		'org_legal_name'          => '',
 		'org_logo'                => '',
 		'org_email'               => '',
@@ -44,6 +51,7 @@ final class Settings {
 		'org_postal_code'         => '',
 		'org_country'             => '',
 		'org_tax_id'              => '',
+		'org_iso6523'             => '',
 		'org_price_range'         => '',
 		'org_opening_hours'       => '',
 		'org_latitude'            => '',
@@ -63,6 +71,10 @@ final class Settings {
 		'redirect_on_move'        => true,
 		'attachment_redirect'     => true,
 		'strip_category_base'     => false,
+		'strip_tag_base'          => false,
+		'strip_product_cat_base'  => false,
+		'strip_product_tag_base'  => false,
+		'strip_replytocom'        => false,
 		// Parameters added by ads, newsletters and social networks; * matches any ending.
 		'redirect_ignored_params' => "utm_*\ngclid\ngbraid\nwbraid\nfbclid\nmsclkid\nttclid\nmc_cid\nmc_eid",
 		'log_404'                 => true,
@@ -75,6 +87,16 @@ final class Settings {
 		'verify_pinterest'        => '',
 		'verify_facebook'         => '',
 		'return_policy_url'       => '',
+		'return_policy_country'   => '',
+		'return_policy_category'  => '',
+		'return_policy_days'      => '',
+		'return_policy_method'    => '',
+		'return_policy_fees'      => '',
+		'return_policy_refund'    => '',
+		'handling_days_min'       => '',
+		'handling_days_max'       => '',
+		'transit_days_min'        => '',
+		'transit_days_max'        => '',
 		'feed_google'             => false,
 		'feed_meta'               => false,
 		'feed_reviews'            => false,
@@ -87,11 +109,17 @@ final class Settings {
 
 	private const MULTILINE = array( 'org_same_as', 'robots_extra', 'llms_intro', 'org_opening_hours', 'redirect_ignored_params' );
 
+	private const DAYS = array( 'handling_days_min', 'handling_days_max', 'transit_days_min', 'transit_days_max' );
+
 	private const CHOICES = array(
-		'twitter_card'   => array( 'summary_large_image', 'summary' ),
-		'org_type'       => array( 'Organization', 'OnlineStore', 'LocalBusiness', 'Store', 'Restaurant', 'Person' ),
-		'feed_condition' => array( '', 'new', 'refurbished', 'used' ),
-		'mcp_access'     => array( 'off', 'read', 'write' ),
+		'twitter_card'           => array( 'summary_large_image', 'summary' ),
+		'org_type'               => self::ORG_TYPES,
+		'feed_condition'         => array( '', 'new', 'refurbished', 'used' ),
+		'mcp_access'             => array( 'off', 'read', 'write' ),
+		'return_policy_category' => array( '', 'finite', 'unlimited', 'not_permitted' ),
+		'return_policy_method'   => array( '', 'mail', 'in_store', 'kiosk' ),
+		'return_policy_fees'     => array( '', 'free', 'customer_shipping' ),
+		'return_policy_refund'   => array( '', 'full', 'credit', 'exchange' ),
 	);
 
 	/**
@@ -102,7 +130,7 @@ final class Settings {
 		if ( isset( self::DEFAULTS[ $id ] ) ) {
 			return self::DEFAULTS[ $id ];
 		}
-		if ( ! preg_match( '/^(pt|tax|archive)_(.+)_(title|description|index|schema|image)$/', $id, $part ) ) {
+		if ( ! preg_match( '/^(pt|tax|archive)_([a-z0-9_-]+)_(title|description|index|schema|image)$/', $id, $part ) ) {
 			return null;
 		}
 
@@ -133,12 +161,13 @@ final class Settings {
 	}
 
 	/**
-	 * Merge changes into the stored option.
+	 * Merge changes into the stored option. Always sanitizes and merges even if
+	 * called before `init` registers the option's sanitize callback.
 	 *
 	 * @param array<string,mixed> $changes Values keyed by setting ID.
 	 */
 	public static function update( array $changes ): void {
-		update_option( self::OPTION, $changes );
+		update_option( self::OPTION, self::sanitize( $changes ) );
 	}
 
 	/**
@@ -155,28 +184,62 @@ final class Settings {
 			return $stored;
 		}
 		foreach ( $input as $id => $value ) {
-			$default = self::default( (string) $id );
+			$id      = (string) $id;
+			$default = self::default( $id );
 			if ( null === $default ) {
 				continue;
 			}
 			$stored[ $id ] = match ( true ) {
-				is_bool( $default )               => rest_sanitize_boolean( is_scalar( $value ) ? $value : false ),
-				isset( self::CHOICES[ $id ] )     => in_array( $value, self::CHOICES[ $id ], true ) ? $value : $default,
-				in_array( $id, self::URLS, true ) || str_ends_with( (string) $id, '_image' ) => Sanitize::url( $value ),
-				'log_404_days' === $id            => (string) min( 365, max( 1, (int) $value ) ),
-				str_starts_with( $id, 'verify_' ) => self::verification_token( $value ),
-				in_array( $id, self::MULTILINE, true ) => Sanitize::lines( $value ),
-				default                           => Sanitize::line( $value ),
+				is_bool( $default )                                                     => rest_sanitize_boolean( is_scalar( $value ) ? $value : false ),
+				isset( self::CHOICES[ $id ] )                                           => in_array( $value, self::CHOICES[ $id ], true ) ? $value : $default,
+				str_ends_with( $id, '_schema' )                                         => in_array( $value, SeoOverrides::SCHEMA_TYPES, true ) ? (string) $value : (string) $default,
+				in_array( $id, self::URLS, true ) || str_ends_with( $id, '_image' )     => Sanitize::url( $value ),
+				'log_404_days' === $id                                                  => is_numeric( $value ) && (int) $value > 0 ? (string) min( 365, (int) $value ) : (string) $default,
+				'return_policy_days' === $id                                            => is_numeric( $value ) && (int) $value > 0 ? (string) min( 365, (int) $value ) : '',
+				in_array( $id, self::DAYS, true )                                       => is_numeric( $value ) && (int) $value >= 0 ? (string) min( 365, (int) $value ) : '',
+				'return_policy_country' === $id || 'org_country' === $id                => self::country_code( $value, 'org_country' === $id ),
+				'twitter_site' === $id                                                  => self::twitter_handle( $value ),
+				'separator' === $id                                                     => mb_substr( Sanitize::line( $value ), 0, 5, 'UTF-8' ),
+				str_starts_with( $id, 'verify_' )                                       => self::verification_token( $value ),
+				in_array( $id, self::MULTILINE, true )                                  => Sanitize::lines( $value ),
+				default                                                                 => Sanitize::line( $value ),
 			};
 		}
 
 		return $stored;
 	}
 
+	private static function country_code( mixed $value, bool $allow_freeform ): string {
+		$clean = Sanitize::line( $value );
+		if ( '' === $clean ) {
+			return '';
+		}
+		$upper = strtoupper( $clean );
+		if ( 1 === preg_match( '/^[A-Z]{2}$/', $upper ) ) {
+			return $upper;
+		}
+
+		return $allow_freeform ? $clean : '';
+	}
+
+	private static function twitter_handle( mixed $value ): string {
+		$clean = Sanitize::line( $value );
+		if ( '' === $clean ) {
+			return '';
+		}
+		if ( preg_match( '#^https?://#i', $clean ) ) {
+			$path  = trim( (string) wp_parse_url( $clean, PHP_URL_PATH ), '/' );
+			$clean = explode( '/', $path )[0] ?? '';
+		}
+		$handle = ltrim( trim( $clean ), '@' );
+
+		return preg_match( '/^[A-Za-z0-9_]{1,15}$/', $handle ) ? '@' . $handle : '';
+	}
+
 	private static function value( string $id ): string|bool {
 		$stored = get_option( self::OPTION );
 
-		return $stored[ $id ] ?? self::default( $id ) ?? '';
+		return is_array( $stored ) && array_key_exists( $id, $stored ) ? $stored[ $id ] : ( self::default( $id ) ?? '' );
 	}
 
 	/**

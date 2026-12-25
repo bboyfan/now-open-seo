@@ -5,6 +5,7 @@
 
 namespace NowOpenSeo\Integration\WooCommerce;
 
+use NowOpenSeo\Data\Settings;
 use NowOpenSeo\Domain\Schema\Entities;
 use NowOpenSeo\Domain\Text;
 
@@ -20,7 +21,9 @@ final class ShippingServices {
 	 * @return array<int,array<string,mixed>>
 	 */
 	public static function nodes( string $home ): array {
-		$nodes = array();
+		$nodes    = array();
+		$handling = self::days( 'handling' );
+		$transit  = self::days( 'transit' );
 		foreach ( self::zone_services() as $service ) {
 			$node = Entities::shipping_service(
 				$home,
@@ -28,6 +31,8 @@ final class ShippingServices {
 					'id'       => $service['id'] . '-' . strtolower( $service['country'] ),
 					'currency' => get_woocommerce_currency(),
 					'decimals' => wc_get_price_decimals(),
+					'handling' => $handling,
+					'transit'  => $transit,
 				) + $service
 			);
 			if ( null !== $node ) {
@@ -36,6 +41,21 @@ final class ShippingServices {
 		}
 
 		return $nodes;
+	}
+
+	/**
+	 * @param string $kind handling or transit.
+	 * @return ?array{0:int,1:int} Minimum and maximum days, or null without a maximum: a minimum alone
+	 *                             promises no latest date. A blank minimum is 0.
+	 */
+	private static function days( string $kind ): ?array {
+		$max = Settings::text( $kind . '_days_max' );
+		if ( '' === $max ) {
+			return null;
+		}
+		$days = array( (int) Settings::text( $kind . '_days_min' ), (int) $max );
+
+		return array( min( $days ), max( $days ) );
 	}
 
 	/**
@@ -60,22 +80,37 @@ final class ShippingServices {
 	}
 
 	/**
-	 * Every usable service once for each country of its zone.
+	 * Every usable service once for each country (first matching zone wins,
+	 * matching WooCommerce's zone resolution).
 	 *
-	 * @return \Generator<int,array{country:string,id:string,name:string,pickup:bool,rate:float,free_from:?float}>
+	 * @return array<int,array{country:string,id:string,name:string,pickup:bool,rate:float,free_from:?float}>
 	 */
-	private static function zone_services(): \Generator {
+	private static function zone_services(): array {
+		$all     = array();
+		$claimed = array();
 		foreach ( \WC_Shipping_Zones::get_zones() as $zone ) {
 			$countries = self::countries( $zone['zone_locations'] );
 			if ( ! $countries ) {
 				continue;
 			}
-			foreach ( self::services( $zone['shipping_methods'] ) as $service ) {
-				foreach ( $countries as $country ) {
-					yield array( 'country' => $country ) + $service;
+			foreach ( $countries as $country ) {
+				if ( isset( $claimed[ $country ] ) ) {
+					continue;
+				}
+				$claimed[ $country ] = true;
+				foreach ( self::services( $zone['shipping_methods'], $country ) as $service ) {
+					$all[] = array( 'country' => $country ) + $service;
 				}
 			}
 		}
+
+		/**
+		 * Filters shipping services published to JSON-LD and Google Merchant feeds
+		 * (for third-party carriers such as Taiwan CVS pickup plugins).
+		 *
+		 * @param array<int,array{country:string,id:string,name:string,pickup:bool,rate:float,free_from:?float}> $all Services.
+		 */
+		return (array) apply_filters( 'now_open_seo_shipping_services', $all );
 	}
 
 	/**
@@ -98,12 +133,15 @@ final class ShippingServices {
 
 	/**
 	 * @param \WC_Shipping_Method[] $methods Methods of one zone.
+	 * @param string                $country Two-letter destination country code for base shipping tax lookup.
 	 * @return array<int,array{id:string,name:string,pickup:bool,rate:float,free_from:?float}>
 	 */
-	private static function services( array $methods ): array {
-		$services   = array();
-		$flat       = array();
-		$thresholds = array();
+	private static function services( array $methods, string $country ): array {
+		$services     = array();
+		$flat         = array();
+		$thresholds   = array();
+		$include_tax  = wc_tax_enabled() && 'incl' === get_option( 'woocommerce_tax_display_shop' );
+		$tax_rates    = null;
 		foreach ( $methods as $method ) {
 			if ( 'yes' !== $method->enabled ) {
 				continue;
@@ -113,20 +151,35 @@ final class ShippingServices {
 				$flat[] = $method->instance_id;
 				$rate   = self::flat_cost( $method );
 			} elseif ( 'free_shipping' === $method->id ) {
-				$requires = $method->get_option( 'requires' );
-				$minimum  = 'min_amount' === $requires ? self::number( $method->get_option( 'min_amount' ) ) : null;
+				$requires = (string) $method->get_option( 'requires' );
+				$minimum  = in_array( $requires, array( 'min_amount', 'either' ), true ) ? self::number( $method->get_option( 'min_amount' ) ) : null;
 				if ( '' === $requires || ( null !== $minimum && $minimum <= 0 ) ) {
 					$rate = 0.0;
 				} elseif ( null !== $minimum ) {
-					// On its own a threshold cannot be expressed; it joins the flat rate below.
+					// On its own a threshold cannot be expressed; it joins flat rates below.
 					$thresholds[] = $minimum;
 				}
 			} elseif ( 'local_pickup' === $method->id ) {
 				$cost = trim( (string) $method->get_option( 'cost' ) );
 				$rate = '' === $cost ? 0.0 : self::number( $cost );
 			}
-			// A taxed cost is not what the buyer pays, and the tax depends on the address.
-			if ( null !== $rate && ! ( $rate > 0 && $method->is_taxable() ) ) {
+			if ( null !== $rate ) {
+				// Use destination-country shipping rates without reading visitor cart or geolocation.
+				// Not is_taxable(): that also asks whether this visitor is VAT exempt.
+				if ( $rate > 0 && $include_tax && 'taxable' === $method->tax_status ) {
+					if ( null === $tax_rates ) {
+						$shipping_class = (string) get_option( 'woocommerce_shipping_tax_class', 'inherit' );
+						$tax_rates      = \WC_Tax::find_shipping_rates(
+							array(
+								'country'   => $country,
+								'tax_class' => 'inherit' === $shipping_class ? '' : $shipping_class,
+							)
+						);
+					}
+					if ( $tax_rates ) {
+						$rate += array_sum( \WC_Tax::calc_shipping_tax( $rate, $tax_rates ) );
+					}
+				}
 				$services[ $method->instance_id ] = array(
 					'id'        => (string) $method->instance_id,
 					'name'      => Text::plain( $method->get_title() ),
@@ -136,15 +189,20 @@ final class ShippingServices {
 				);
 			}
 		}
-		if ( 1 === count( $flat ) && 1 === count( $thresholds ) && isset( $services[ $flat[0] ] ) ) {
-			$services[ $flat[0] ]['free_from'] = $thresholds[0];
+		if ( array() !== $flat && array() !== $thresholds ) {
+			$threshold = min( $thresholds );
+			foreach ( $flat as $instance_id ) {
+				if ( isset( $services[ $instance_id ] ) ) {
+					$services[ $instance_id ]['free_from'] = $threshold;
+				}
+			}
 		}
 
 		return $services;
 	}
 
 	/**
-	 * The flat rate, or null when it is a formula or varies by shipping class.
+	 * The flat rate, or null when it is blank, a formula or varies by shipping class.
 	 */
 	private static function flat_cost( \WC_Shipping_Method $method ): ?float {
 		$classes = WC()->shipping()->get_shipping_classes();
@@ -156,13 +214,19 @@ final class ShippingServices {
 				return null;
 			}
 		}
+		$cost = trim( (string) $method->get_option( 'cost' ) );
 
-		return self::number( $method->get_option( 'cost' ) );
+		// WooCommerce offers no rate for a blank cost.
+		return '' === $cost ? null : self::number( $cost );
 	}
 
+	/**
+	 * Stored amounts use a decimal point or the shop's decimal separator, read
+	 * the way WooCommerce evaluates a cost.
+	 */
 	private static function number( mixed $value ): ?float {
-		$value = str_replace( wc_get_price_decimal_separator(), '.', trim( (string) $value ) );
+		$text = str_replace( array( wc_get_price_decimal_separator(), ',' ), '.', trim( (string) $value ) );
 
-		return is_numeric( $value ) ? (float) $value : null;
+		return is_numeric( $text ) ? (float) $text : null;
 	}
 }

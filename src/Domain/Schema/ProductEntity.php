@@ -17,9 +17,10 @@ defined( 'ABSPATH' ) || exit;
 final class ProductEntity {
 
 	/**
+	 * @param ?array{'@id':string} $return_policy Reference to the shop's MerchantReturnPolicy node.
 	 * @return array<string,mixed>
 	 */
-	public static function build( Product $product ): array {
+	public static function build( Product $product, ?array $return_policy = null ): array {
 		$shared = array(
 			'@id'         => self::id( $product ),
 			'name'        => $product->title,
@@ -32,10 +33,10 @@ final class ProductEntity {
 			'url'         => $product->url,
 		) + self::reviews( $product );
 
-		if ( ! $product->has_variants ) {
+		if ( ! $product->has_variants || array() === $product->variants ) {
 			$variant = $product->variants[0] ?? null;
 
-			return array( '@type' => 'Product' ) + $shared + ( $variant ? self::identifiers( $variant ) + array( 'offers' => self::offer( $product, $variant ) ) : array() );
+			return array( '@type' => 'Product' ) + $shared + ( $variant ? self::identifiers( $variant ) + array( 'offers' => self::offer( $product, $variant, $return_policy ) ) : array() );
 		}
 
 		$varies_by = array();
@@ -51,11 +52,13 @@ final class ProductEntity {
 			'variesBy'       => array_values( $varies_by ),
 			'hasVariant'     => array_map(
 				static fn( Variant $variant ): array => array(
-					'@type'  => 'Product',
-					'@id'    => rtrim( $product->url, '/' ) . '/#variant-' . rawurlencode( $variant->id ),
-					'name'   => $variant->title,
-					'image'  => $variant->images,
-					'offers' => self::offer( $product, $variant ),
+					'@type'               => 'Product',
+					'@id'                 => Entities::id( $product->url, 'variant-' . rawurlencode( $variant->id ) ),
+					'name'                => $variant->title,
+					'url'                 => $variant->url,
+					'inProductGroupWithID' => $product->id,
+					'image'               => $variant->images,
+					'offers'              => self::offer( $product, $variant, $return_policy ),
 				) + self::identifiers( $variant ) + $variant->attributes + array( 'additionalProperty' => self::options( $variant ) ),
 				$product->variants
 			),
@@ -98,9 +101,10 @@ final class ProductEntity {
 	}
 
 	/**
+	 * @param ?array{'@id':string} $return_policy Optional MerchantReturnPolicy reference.
 	 * @return array<string,mixed>|null
 	 */
-	private static function offer( Product $product, Variant $variant ): ?array {
+	private static function offer( Product $product, Variant $variant, ?array $return_policy = null ): ?array {
 		// Merchant listings need a price above zero.
 		if ( null === $variant->price || (float) $variant->price <= 0 ) {
 			return null;
@@ -108,29 +112,30 @@ final class ProductEntity {
 		$discounted = (float) $variant->price < (float) $variant->regular_price;
 
 		return array(
-			'@type'              => 'Offer',
-			'url'                => $variant->url,
-			'price'              => $variant->price,
-			'priceCurrency'      => $product->currency,
-			'priceSpecification' => $discounted ? array(
+			'@type'                   => 'Offer',
+			'url'                     => $variant->url,
+			'price'                   => $variant->price,
+			'priceCurrency'           => $product->currency,
+			'priceSpecification'      => $discounted ? array(
 				'@type'         => 'UnitPriceSpecification',
 				'priceType'     => 'https://schema.org/StrikethroughPrice',
 				'price'         => $variant->regular_price,
 				'priceCurrency' => $product->currency,
 			) : null,
-			'validFrom'          => $discounted ? $variant->sale_starts : null,
-			'priceValidUntil'    => $discounted ? $variant->sale_ends : null,
-			'availability'       => 'https://schema.org/' . match ( $variant->availability ) {
+			'validFrom'               => $discounted ? $variant->sale_starts : null,
+			'priceValidUntil'         => $discounted ? $variant->sale_ends : null,
+			'availability'            => 'https://schema.org/' . match ( $variant->availability ) {
 				'in_stock'  => 'InStock',
 				'backorder' => 'BackOrder',
 				default     => 'OutOfStock',
 			},
-			'itemCondition'      => match ( $product->condition ) {
+			'itemCondition'           => match ( $product->condition ) {
 				'new'         => 'https://schema.org/NewCondition',
 				'refurbished' => 'https://schema.org/RefurbishedCondition',
 				'used'        => 'https://schema.org/UsedCondition',
 				default       => null,
 			},
+			'hasMerchantReturnPolicy' => $return_policy,
 		);
 	}
 
@@ -146,6 +151,7 @@ final class ProductEntity {
 			'bestRating'  => 5,
 			'worstRating' => 1,
 		);
+		$named  = array_values( array_filter( $product->reviews, static fn( array $review ): bool => '' !== trim( (string) ( $review['author'] ?? '' ) ) ) );
 
 		return array(
 			'aggregateRating' => array(
@@ -163,7 +169,7 @@ final class ProductEntity {
 					'reviewBody'    => $review['content'],
 					'reviewRating'  => array( '@type' => 'Rating' ) + $rating( $review['rating'] ),
 				),
-				$product->reviews
+				$named
 			),
 		);
 	}

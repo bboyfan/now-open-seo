@@ -5,6 +5,8 @@
 
 namespace NowOpenSeo\Feature;
 
+use NowOpenSeo\Domain\Xml;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -33,19 +35,28 @@ final class SitemapRenderer extends \WP_Sitemaps_Renderer {
 		}
 
 		$xml = parent::get_sitemap_xml( $url_list );
-		if ( ! $has_media || ! $xml ) {
+		if ( ! $has_media || ! is_string( $xml ) || '' === $xml ) {
 			return $xml;
 		}
 
+		$previous = libxml_use_internal_errors( true );
 		$document = new \DOMDocument();
-		$document->loadXML( $xml );
-		$root = $document->documentElement;
+		$loaded   = $document->loadXML( $xml );
+		libxml_clear_errors();
+		libxml_use_internal_errors( $previous );
+		$root = $loaded ? $document->documentElement : null;
+		if ( ! $root instanceof \DOMElement ) {
+			return $xml;
+		}
 		$root->setAttributeNS( 'http://www.w3.org/2000/xmlns/', 'xmlns:image', self::IMAGE_NS );
 		$root->setAttributeNS( 'http://www.w3.org/2000/xmlns/', 'xmlns:video', self::VIDEO_NS );
 
-		// The parent writes one `url` element per entry, in the same order.
-		$url = $root->firstChild;
-		foreach ( $media as list( $images, $videos ) ) {
+		$nodes = $document->getElementsByTagName( 'url' );
+		foreach ( $media as $index => list( $images, $videos ) ) {
+			$url = $nodes->item( $index );
+			if ( ! $url instanceof \DOMElement ) {
+				break;
+			}
 			foreach ( $images as $image ) {
 				$node = $url->appendChild( $document->createElementNS( self::IMAGE_NS, 'image:image' ) );
 				self::text( $node, self::IMAGE_NS, 'image:loc', $image );
@@ -59,7 +70,6 @@ final class SitemapRenderer extends \WP_Sitemaps_Renderer {
 				self::text( $node, self::VIDEO_NS, 'video:content_loc', $video['content'] ?? null );
 				self::text( $node, self::VIDEO_NS, 'video:player_loc', $video['player'] ?? null );
 			}
-			$url = $url->nextSibling;
 		}
 
 		return $document->saveXML();
@@ -67,8 +77,7 @@ final class SitemapRenderer extends \WP_Sitemaps_Renderer {
 
 	private static function text( \DOMNode $parent, string $namespace, string $name, ?string $value ): void {
 		if ( null !== $value ) {
-			// A single control character, which XML forbids, would break the whole file.
-			$parent->appendChild( $parent->ownerDocument->createElementNS( $namespace, $name ) )->textContent = preg_replace( '/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', $value );
+			$parent->appendChild( $parent->ownerDocument->createElementNS( $namespace, $name ) )->textContent = Xml::clean( $value );
 		}
 	}
 }

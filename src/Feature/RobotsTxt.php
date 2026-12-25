@@ -23,10 +23,15 @@ final class RobotsTxt {
 		if ( ! $public ) {
 			return $output;
 		}
+		$extra = trim( Settings::text( 'robots_extra' ) );
+		// Ensure bare Disallow/Allow lines belong to User-agent: * rather than an AI bot group or Sitemap block.
+		if ( '' !== $extra && ! preg_match( '/^(?:user-agent|sitemap)\s*:/i', $extra ) ) {
+			$extra = "User-agent: *\n" . $extra;
+		}
 		$parts = array(
 			trim( $output ),
+			$extra,
 			trim( AiCrawlerPolicy::robots_rules( Settings::enabled( 'ai_search' ), Settings::enabled( 'ai_training' ) ) ),
-			Settings::text( 'robots_extra' ),
 			NewsSitemap::is_enabled() ? 'Sitemap: ' . home_url( NewsSitemap::PATH ) : '',
 		);
 

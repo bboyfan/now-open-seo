@@ -27,22 +27,27 @@ final class ContentAnalyzer {
 	 * @return array{score:int,checks:array<int,array{id:string,status:string,values:array<int,int|string>}>}
 	 */
 	public static function analyze( ResolvedSeo $seo, string $html, array $keywords, string $home, array $image_sizes = array() ): array {
-		$text   = Text::plain( $html );
+		$clean  = self::strip_noise( $html );
+		$text   = Text::plain( $clean );
 		$words  = Text::word_count( $text );
 		$checks = array(
 			...self::lengths( $seo->title, $seo->description ),
 			self::check( 'content_length', $words >= 300 ? 'good' : ( $words >= 120 ? 'warn' : 'bad' ), $words ),
 			self::check( 'indexable', $seo->robots['index'] ? 'good' : 'bad' ),
 			self::check( 'social_image', null === $seo->og['image'] ? 'warn' : 'good' ),
-			self::headings( $html, $words ),
-			self::images( $html ),
-			...self::links( $html, $home, $words ),
+			self::headings( $clean, $words ),
+			self::images( $clean ),
+			...self::links( $clean, $home, $words ),
 		);
 		if ( $image_sizes ) {
 			$heavy    = count( array_filter( $image_sizes, static fn( int $bytes ): bool => $bytes > self::IMAGE_BYTES ) );
 			$checks[] = self::check( 'image_weight', $heavy > 0 ? 'warn' : 'good', $heavy, self::IMAGE_BYTES / 1024 );
 		}
-		preg_match_all( '#<h[23]\b[^>]*>(.*?)</h[23]>#is', $html, $subheadings );
+		preg_match_all( '#<h[23]\b[^>]*>(.*?)</h[23]>#is', $clean, $subheadings );
+		$url_path  = (string) parse_url( $seo->canonical, PHP_URL_PATH ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url
+		$url_query = (string) parse_url( $seo->canonical, PHP_URL_QUERY ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url
+		$url_slug  = str_replace( array( '-', '_' ), ' ', rawurldecode( $url_path . ( '' === $url_query ? '' : ' ' . $url_query ) ) );
+		$intro     = implode( '', array_slice( preg_split( '//u', Text::utf8( $text ), -1, PREG_SPLIT_NO_EMPTY ) ?: array(), 0, 300 ) );
 
 		foreach ( $keywords as $index => $keyword ) {
 			$uses     = self::uses( $text, $keyword );
@@ -54,8 +59,8 @@ final class ContentAnalyzer {
 				if ( $subheadings[1] ) {
 					$checks[] = self::check( 'keyword_subheading', self::uses( Text::plain( implode( ' ', $subheadings[1] ) ), $keyword ) ? 'good' : 'warn', $keyword );
 				}
-				$checks[] = self::check( 'keyword_url', self::uses( str_replace( array( '-', '_' ), ' ', rawurldecode( $seo->canonical ) ), str_replace( '-', ' ', $keyword ) ) ? 'good' : 'warn', $keyword );
-				$checks[] = self::check( 'keyword_intro', self::uses( implode( '', array_slice( preg_split( '//u', $text, -1, PREG_SPLIT_NO_EMPTY ), 0, 300 ) ), $keyword ) ? 'good' : 'warn', $keyword );
+				$checks[] = self::check( 'keyword_url', self::uses( $url_slug, str_replace( array( '-', '_' ), ' ', $keyword ) ) ? 'good' : 'warn', $keyword );
+				$checks[] = self::check( 'keyword_intro', self::uses( $intro, $keyword ) ? 'good' : 'warn', $keyword );
 			}
 		}
 		if ( array() === $keywords ) {
@@ -119,13 +124,29 @@ final class ContentAnalyzer {
 		return self::check( 'headings', array() === $levels && $words >= 300 ? 'warn' : 'good', count( $levels ) );
 	}
 
+	private static function strip_noise( string $html ): string {
+		$html = Text::utf8( $html );
+
+		return preg_replace( '#<!--.*?-->|<(script|style)\b[^>]*>.*?</\1\s*>#is', ' ', $html ) ?? '';
+	}
+
 	/**
 	 * @return array{id:string,status:string,values:array<int,int|string>}
 	 */
 	private static function images( string $html ): array {
-		preg_match_all( '/<img\b[^>]*>/i', $html, $images );
+		preg_match_all( '#<img(?=[\s/>])(?:[^>"\']++|"[^"]*+"|\'[^\']*+\')*+>#i', $html, $images );
 		// An explicit alt="" marks a decorative image and is valid.
-		$missing = count( array_filter( $images[0], static fn( string $tag ): bool => ! preg_match( '/\salt\s*=/i', $tag ) ) );
+		$missing = count(
+			array_filter(
+				$images[0],
+				static function ( string $tag ): bool {
+					$body = preg_replace( '#^<img|/?>\s*$#i', '', trim( $tag ) ) ?? '';
+					preg_match_all( '#([^\s/=<>"\']++)(?:\s*+=\s*+(?:"[^"]*+"|\'[^\']*+\'|[^\s>"\']++))?#', $body, $attrs );
+
+					return ! in_array( 'alt', array_map( 'strtolower', $attrs[1] ), true );
+				}
+			)
+		);
 
 		return self::check( 'image_alt', $missing > 0 ? 'bad' : 'good', $missing, count( $images[0] ) );
 	}
@@ -135,13 +156,17 @@ final class ContentAnalyzer {
 	 */
 	private static function links( string $html, string $home, int $words ): array {
 		preg_match_all( '/<a\b[^>]*\shref\s*=\s*["\']([^"\'#][^"\']*)["\']/i', $html, $found );
-		$host     = parse_url( $home, PHP_URL_HOST ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url
+		$host     = strtolower( (string) parse_url( $home, PHP_URL_HOST ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url
 		$internal = 0;
 		$external = 0;
-		foreach ( $found[1] as $href ) {
-			$link_host = parse_url( html_entity_decode( $href ), PHP_URL_HOST ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url
-			if ( ! $link_host || $link_host === $host ) {
-				$internal += preg_match( '/^(mailto|tel|javascript):/i', $href ) ? 0 : 1;
+		foreach ( $found[1] as $raw_href ) {
+			$href = trim( html_entity_decode( $raw_href, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+			if ( '' === $href || preg_match( '/^(mailto|tel|javascript|sms|data):/i', $href ) ) {
+				continue;
+			}
+			$link_host = strtolower( (string) parse_url( $href, PHP_URL_HOST ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url
+			if ( '' === $link_host || $link_host === $host ) {
+				++$internal;
 			} else {
 				++$external;
 			}
@@ -154,10 +179,21 @@ final class ContentAnalyzer {
 	}
 
 	private static function uses( string $text, string $keyword ): int {
-		$keyword = preg_quote( Text::lower( $keyword ), '/' );
-		// Latin keywords match whole words; CJK text has no word boundaries.
-		$pattern = preg_match( '/^[\p{Latin}\p{N}\s\-\\\\]+$/u', $keyword ) ? '/(?<![\p{Latin}\p{N}])' . $keyword . '(?![\p{Latin}\p{N}])/u' : '/' . $keyword . '/u';
+		$lower = trim( Text::lower( Text::utf8( $keyword ) ) );
+		if ( '' === $lower ) {
+			return 0;
+		}
+		$quoted = preg_quote( $lower, '/' );
+		// Alphabetic/numeric Latin keywords match whole words at their outer edges; CJK has no word boundaries.
+		$has_latin = 1 === preg_match( '/[\p{Latin}\p{N}]/u', $lower ) && 0 === preg_match( '/[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}]/u', $lower );
+		if ( $has_latin ) {
+			$start   = 1 === preg_match( '/^[\p{Latin}\p{N}]/u', $lower ) ? '(?<![\p{Latin}\p{N}])' : '';
+			$end     = 1 === preg_match( '/[\p{Latin}\p{N}]$/u', $lower ) ? '(?![\p{Latin}\p{N}])' : '';
+			$pattern = '/' . $start . $quoted . $end . '/u';
+		} else {
+			$pattern = '/' . $quoted . '/u';
+		}
 
-		return (int) preg_match_all( $pattern, Text::lower( $text ) );
+		return (int) preg_match_all( $pattern, Text::lower( Text::utf8( $text ) ) );
 	}
 }

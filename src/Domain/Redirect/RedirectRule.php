@@ -28,11 +28,12 @@ final class RedirectRule {
 
 	/**
 	 * Canonical form of a path for storage and comparison: decoded, lower case,
-	 * one leading slash, no trailing slash. A query string is kept.
+	 * one leading slash, no trailing slash. A query string is kept; fragments are dropped.
 	 */
 	public static function normalize_path( string $path ): string {
-		list( $path, $query ) = array_pad( explode( '?', trim( $path ), 2 ), 2, '' );
-		$path                 = '/' . trim( Text::lower( rawurldecode( $path ) ), '/' );
+		$path                 = explode( '#', trim( $path ), 2 )[0];
+		list( $path, $query ) = array_pad( explode( '?', $path, 2 ), 2, '' );
+		$path                 = '/' . trim( Text::lower( Text::utf8( rawurldecode( $path ) ) ), '/' );
 
 		return '' === $query ? $path : $path . '?' . $query;
 	}
@@ -44,18 +45,31 @@ final class RedirectRule {
 		if ( ! in_array( $this->match, self::MATCHES, true ) || ! in_array( $this->status, self::STATUSES, true ) ) {
 			return 'invalid';
 		}
-		if ( '' === trim( $this->source ) || ( 'exact' !== $this->match && in_array( trim( $this->source ), array( '/', '.*', '^' ), true ) ) ) {
+		$raw_source = trim( $this->source );
+		if ( '' === $raw_source || preg_match( '/[\x00-\x1f\x7f]/', $raw_source ) ) {
 			return 'source_invalid';
 		}
-		if ( 'regex' === $this->match && false === @preg_match( self::pattern( $this->source ), '' ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Validates a pattern typed by the administrator.
+		if ( 'exact' !== $this->match && in_array( $raw_source, array( '/', '.*', '^', '^/', '^.*', '.+', '^.+', '.*$', '^/.*' ), true ) ) {
+			return 'source_invalid';
+		}
+		if ( 'prefix' === $this->match && str_contains( $raw_source, '?' ) ) {
+			return 'source_invalid';
+		}
+		if ( 'regex' === $this->match && false === @preg_match( self::pattern( $raw_source ), '' ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Validates a pattern typed by the administrator.
 			return 'regex_invalid';
 		}
 		if ( $this->status < 400 ) {
-			if ( '' === trim( $this->target ) ) {
+			$raw_target = trim( $this->target );
+			if ( '' === $raw_target ) {
 				return 'target_missing';
 			}
-			$source = self::normalize_path( $this->source );
-			$target = self::normalize_path( $this->target );
+			// A regular expression may take the start of the target from a captured group.
+			$starts = 'regex' === $this->match ? '#^(?:/|\$|https?://)#i' : '#^(?:/|https?://)#i';
+			if ( preg_match( '/[\x00-\x20\x7f]/', $raw_target ) || str_starts_with( $raw_target, '//' ) || ! preg_match( $starts, $raw_target ) ) {
+				return 'invalid';
+			}
+			$source = self::normalize_path( $raw_source );
+			$target = self::normalize_path( $raw_target );
 			// A prefix rule would also catch its own target below the source.
 			if ( ( 'regex' !== $this->match && $source === $target ) || ( 'prefix' === $this->match && str_starts_with( $target, $source . '/' ) ) ) {
 				return 'loop';
@@ -109,19 +123,35 @@ final class RedirectRule {
 		$target     = $this->target;
 
 		if ( 'regex' === $this->match ) {
-			$decoded = rawurldecode( $path );
-			if ( 1 !== @preg_match( self::pattern( $this->source ), $decoded, $groups ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+			$decoded = Text::utf8( rawurldecode( $path ) );
+			if ( 1 !== @preg_match( self::pattern( $this->source ), $decoded, $groups, PREG_UNMATCHED_AS_NULL ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 				return null;
 			}
-			$target = preg_replace_callback( '/\$(\d)/', static fn( array $part ): string => str_replace( '%2F', '/', rawurlencode( $groups[ (int) $part[1] ] ?? '' ) ), $target ) ?? $target;
+			$target = preg_replace_callback(
+				'/\$(\d+)/',
+				static function ( array $part ) use ( $groups ): string {
+					$index = (int) $part[1];
+					if ( ! array_key_exists( $index, $groups ) ) {
+						return $part[0];
+					}
+
+					return str_replace( '%2F', '/', rawurlencode( (string) $groups[ $index ] ) );
+				},
+				$target
+			) ?? $target;
 		} elseif ( 'prefix' === $this->match ) {
 			if ( $request !== $source && ! str_starts_with( $request, $source . '/' ) ) {
 				return null;
 			}
-			$segments = explode( '/', trim( $path, '/' ) );
-			$rest     = array_slice( $segments, count( explode( '/', trim( $source, '/' ) ) ) );
+			$decoded_path = '/' . trim( Text::utf8( rawurldecode( $path ) ), '/' );
+			$segments     = '' === trim( $decoded_path, '/' ) ? array() : explode( '/', trim( $decoded_path, '/' ) );
+			$prefix_count = '' === trim( $source, '/' ) ? 0 : count( explode( '/', trim( $source, '/' ) ) );
+			$rest         = array_slice( $segments, $prefix_count );
 			if ( array() !== $rest ) {
-				$target = rtrim( $target, '/' ) . '/' . implode( '/', $rest ) . ( str_ends_with( $path, '/' ) ? '/' : '' );
+				$suffix                  = '/' . implode( '/', array_map( 'rawurlencode', $rest ) ) . ( str_ends_with( $path, '/' ) ? '/' : '' );
+				list( $before, $frag )   = array_pad( explode( '#', $target, 2 ), 2, null );
+				list( $base, $t_query )  = array_pad( explode( '?', $before, 2 ), 2, null );
+				$target                  = rtrim( $base, '/' ) . $suffix . ( null === $t_query ? '' : '?' . $t_query ) . ( null === $frag ? '' : '#' . $frag );
 			}
 		} elseif ( $with_query ? self::normalize_path( $path . '?' . $query ) !== $source : $request !== $source ) {
 			return null;
@@ -138,6 +168,12 @@ final class RedirectRule {
 	}
 
 	private static function pattern( string $source ): string {
-		return '~' . str_replace( '~', '\~', $source ) . '~iu';
+		$escaped = preg_replace( '/(?<!\\\\)((?:\\\\\\\\)*)~/', '$1\\~', $source ) ?? $source;
+		// A trailing odd backslash would escape the closing delimiter.
+		if ( preg_match( '/(\\\\+)$/', $escaped, $tail ) && 1 === strlen( $tail[1] ) % 2 ) {
+			$escaped .= '\\';
+		}
+
+		return '~' . $escaped . '~iu';
 	}
 }

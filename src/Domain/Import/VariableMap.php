@@ -29,29 +29,34 @@ final class VariableMap {
 
 	private const VARIABLES = array(
 		'seopress' => array(
-			'sitetitle'             => 'sitename',
-			'tagline'               => 'tagline',
-			'post_title'            => 'title',
-			'term_title'            => 'title',
-			'_category_title'       => 'title',
-			'tag_title'             => 'title',
-			'archive_title'         => 'title',
-			'post_excerpt'          => 'excerpt',
-			'post_content'          => 'excerpt',
-			'wc_single_short_desc'  => 'excerpt',
-			'post_category'         => 'category',
-			'post_tag'              => 'tags',
-			'post_author'           => 'author',
-			'author_bio'            => 'author_bio',
-			'post_date'             => 'date',
-			'post_modified_date'    => 'modified',
-			'current_pagination'    => 'page',
-			'cpt_plural'            => 'post_type',
-			'_category_description' => 'term_description',
-			'tag_description'       => 'term_description',
-			'search_keywords'       => 'search',
-			'wc_single_cat'         => 'tax:product_cat',
-			'wc_single_tag'         => 'tax:product_tag',
+			'sitetitle'               => 'sitename',
+			'tagline'                 => 'tagline',
+			'post_title'              => 'title',
+			'term_title'              => 'title',
+			'_category_title'         => 'title',
+			'tag_title'               => 'title',
+			'archive_title'           => 'title',
+			'archive_date'            => 'title',
+			'post_excerpt'            => 'excerpt',
+			'post_content'            => 'excerpt',
+			'wc_single_short_desc'    => 'excerpt',
+			'wc_single_price'         => 'wc_price',
+			'wc_get_price'            => 'wc_price',
+			'wc_single_price_exc_tax' => 'wc_price_ex_tax',
+			'wc_sku'                  => 'wc_sku',
+			'post_category'           => 'category',
+			'post_tag'                => 'tags',
+			'post_author'             => 'author',
+			'author_bio'              => 'author_bio',
+			'post_date'               => 'date',
+			'post_modified_date'      => 'modified',
+			'current_pagination'      => 'page',
+			'cpt_plural'              => 'post_type_plural',
+			'_category_description'   => 'term_description',
+			'tag_description'         => 'term_description',
+			'search_keywords'         => 'search',
+			'wc_single_cat'           => 'tax:product_cat',
+			'wc_single_tag'           => 'tax:product_tag',
 		),
 		'yoast'    => array(
 			'term_title'           => 'title',
@@ -64,7 +69,7 @@ final class VariableMap {
 			'name'                 => 'author',
 			'user_description'     => 'author_bio',
 			'pt_single'            => 'post_type',
-			'pt_plural'            => 'post_type',
+			'pt_plural'            => 'post_type_plural',
 			'parent_title'         => 'parent',
 			'category_description' => 'term_description',
 			'tag_description'      => 'term_description',
@@ -75,6 +80,7 @@ final class VariableMap {
 			'excerpt_only'           => 'excerpt',
 			'wc_shortdesc'           => 'excerpt',
 			'category'               => 'category',
+			'primary_category'       => 'category',
 			'primary_taxonomy_terms' => 'category',
 			'categories'             => 'tax:category',
 			'tag'                    => 'tags',
@@ -83,7 +89,7 @@ final class VariableMap {
 			'post_author'            => 'author',
 			'user_description'       => 'author_bio',
 			'pt_single'              => 'post_type',
-			'pt_plural'              => 'post_type',
+			'pt_plural'              => 'post_type_plural',
 			'parent_title'           => 'parent',
 			'search_query'           => 'search',
 		),
@@ -117,7 +123,7 @@ final class VariableMap {
 	 */
 	public static function convert( string $source, string $template ): string {
 		$pattern   = 'rankmath' === $source
-			? '/%([a-z][a-z0-9_]*)(?:\(([^()%]*)\))?%/i'
+			? '/(?<!\d)%([a-z][a-z0-9_]*)(?:\(([^()%]*)\))?%/i'
 			: '/%%((?:_cf|_ct|_ucf|cf|ct)_[^%\r\n]+|[a-z0-9_]+)%%/i';
 		$converted = preg_replace_callback(
 			$pattern,
@@ -142,7 +148,9 @@ final class VariableMap {
 		}
 		foreach ( self::PREFIXES[ $source ] ?? array() as $prefix => $group ) {
 			if ( str_starts_with( $lower, $prefix ) ) {
-				return '' === $group ? '' : $group . substr( $variable, strlen( $prefix ) );
+				$arg = trim( substr( $variable, strlen( $prefix ) ) );
+
+				return '' === $group || '' === $arg ? '' : $group . $arg;
 			}
 		}
 

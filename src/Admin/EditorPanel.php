@@ -20,12 +20,27 @@ final class EditorPanel {
 	private const FIELD = 'now_open_seo';
 	private const NONCE = 'now_open_seo_nonce';
 
+	private static bool $enqueued = false;
+
 	public static function register(): void {
 		add_action( 'enqueue_block_editor_assets', array( self::class, 'block_editor' ) );
+		add_action( 'admin_enqueue_scripts', array( self::class, 'classic_assets' ) );
 		add_action( 'add_meta_boxes', array( self::class, 'meta_box' ) );
 		add_action( 'save_post', array( self::class, 'save_post' ) );
 		add_action( 'edited_term', array( self::class, 'save_term' ) );
 		add_action( 'admin_init', array( self::class, 'term_fields' ) );
+	}
+
+	public static function classic_assets( string $hook ): void {
+		$screen = get_current_screen();
+		if ( ! $screen ) {
+			return;
+		}
+		if ( in_array( $hook, array( 'post.php', 'post-new.php' ), true ) && ! $screen->is_block_editor() && isset( ContentTypes::post_types()[ $screen->post_type ] ) ) {
+			self::enqueue();
+		} elseif ( 'term.php' === $hook && isset( ContentTypes::taxonomies()[ $screen->taxonomy ] ) ) {
+			self::enqueue();
+		}
 	}
 
 	public static function block_editor(): void {
@@ -96,6 +111,9 @@ final class EditorPanel {
 		self::enqueue();
 		wp_nonce_field( self::nonce_action( $type, $id ), self::NONCE, false );
 		$values = wp_json_encode( (object) SeoMetaStore::get( $type, $id )->to_array() );
+		if ( ! is_string( $values ) ) {
+			$values = '{}';
+		}
 		printf(
 			'<input type="hidden" name="%1$s" value="%2$s" /><div class="now-open-seo-panel" data-type="%3$s" data-id="%4$d"></div>',
 			esc_attr( self::FIELD ),
@@ -111,6 +129,10 @@ final class EditorPanel {
 	}
 
 	public static function enqueue(): void {
+		if ( self::$enqueued ) {
+			return;
+		}
+		self::$enqueued = true;
 		wp_enqueue_media();
 		wp_enqueue_style( 'now-open-seo-admin', plugins_url( 'assets/admin.css', NOW_OPEN_SEO_FILE ), array( 'wp-components' ), NOW_OPEN_SEO_VERSION );
 		wp_enqueue_script( 'now-open-seo-panel', plugins_url( 'assets/seo-panel.js', NOW_OPEN_SEO_FILE ), array( 'wp-element', 'wp-components', 'wp-api-fetch', 'wp-i18n' ), NOW_OPEN_SEO_VERSION, true );
@@ -119,12 +141,13 @@ final class EditorPanel {
 			'now-open-seo-panel',
 			'window.nowOpenSeoConfig = ' . wp_json_encode(
 				array(
-					'ai'          => AiSuggester::is_available(),
-					'schemaTypes' => SeoMetaStore::SCHEMA_TYPES,
-					'siteName'    => html_entity_decode( get_bloginfo( 'name' ), ENT_QUOTES, 'UTF-8' ),
-					'siteHidden'  => ! get_option( 'blog_public' ),
-					'siteIcon'    => get_site_icon_url( 64 ),
-					'variables'   => TemplateField::variables( 'pt' ) + TemplateField::variables( 'pt', true ),
+					'ai'            => AiSuggester::is_available(),
+					'schemaTypes'   => SeoMetaStore::SCHEMA_TYPES,
+					'siteName'      => html_entity_decode( get_bloginfo( 'name' ), ENT_QUOTES, 'UTF-8' ),
+					'siteHidden'    => ! get_option( 'blog_public' ),
+					'siteIcon'      => get_site_icon_url( 64 ),
+					'variables'     => TemplateField::variables( 'pt' ) + TemplateField::variables( 'pt', true ),
+					'termVariables' => TemplateField::variables( 'tax' ) + TemplateField::variables( 'tax', true ),
 				)
 			) . ';',
 			'before'

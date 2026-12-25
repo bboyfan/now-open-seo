@@ -73,9 +73,21 @@ final class FaqBlocks {
 	}
 
 	/**
+	 * Read static block markup without executing dynamic render callbacks inside wp_head.
+	 *
 	 * @param array<int,array<string,mixed>> $blocks Parsed blocks.
 	 */
 	private static function text( array $blocks ): string {
-		return Text::plain( implode( ' ', array_map( 'render_block', $blocks ) ) );
+		$parts = array();
+		foreach ( $blocks as $block ) {
+			if ( ! empty( $block['innerHTML'] ) ) {
+				$parts[] = $block['innerHTML'];
+			}
+			if ( ! empty( $block['innerBlocks'] ) ) {
+				$parts[] = self::text( $block['innerBlocks'] );
+			}
+		}
+
+		return Text::plain( strip_shortcodes( implode( ' ', $parts ) ) );
 	}
 }

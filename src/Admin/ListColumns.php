@@ -7,6 +7,7 @@ namespace NowOpenSeo\Admin;
 
 use NowOpenSeo\Data\ContentTypes;
 use NowOpenSeo\Data\PageContext;
+use NowOpenSeo\Data\PostContent;
 use NowOpenSeo\Data\SeoMetaStore;
 use NowOpenSeo\Data\SeoReader;
 use NowOpenSeo\Domain\Text;
@@ -34,7 +35,8 @@ final class ListColumns {
 	}
 
 	public static function assets( string $hook ): void {
-		if ( 'edit.php' === $hook ) {
+		$screen = get_current_screen();
+		if ( 'edit.php' === $hook && $screen && isset( ContentTypes::post_types()[ $screen->post_type ] ) ) {
 			wp_enqueue_style( 'now-open-seo-admin', plugins_url( 'assets/admin.css', NOW_OPEN_SEO_FILE ), array(), NOW_OPEN_SEO_VERSION );
 		}
 	}
@@ -57,9 +59,12 @@ final class ListColumns {
 			return;
 		}
 		$post      = get_post( $post_id );
+		if ( ! $post instanceof \WP_Post ) {
+			return;
+		}
 		$overrides = SeoMetaStore::get( 'post', $post_id );
 		$seo       = SeoReader::read( PageContext::for_post( $post ), $overrides );
-		$score     = PostAnalysis::of( $post->post_content, $seo, $overrides )['score'];
+		$score     = PostAnalysis::of( PostContent::html( $post, current_user_can( 'edit_post', $post_id ) ), $seo, $overrides )['score'];
 
 		printf(
 			'<div class="now-open-seo-cell"><strong>%s</strong><p>%s</p><span class="now-open-seo-pill is-%s">%s</span>%s</div>',

@@ -44,12 +44,15 @@ final class FeedChannel {
 		return Xml::element( 'g:' . $name, $value );
 	}
 
+	private const ALLOWED_ATTRIBUTES = array( 'color', 'size', 'material', 'pattern' );
+
 	/**
 	 * Reason codes that exclude a variant from every channel.
 	 *
+	 * @param bool $require_brand Whether an empty brand excludes the item.
 	 * @return string[]
 	 */
-	public static function issues( Product $product, Variant $variant, int $id_limit ): array {
+	public static function issues( Product $product, Variant $variant, int $id_limit, bool $require_brand = true ): array {
 		$issues = array();
 		if ( null === $variant->price || (float) $variant->price <= 0 ) {
 			$issues[] = 'price_missing';
@@ -57,7 +60,7 @@ final class FeedChannel {
 		if ( array() === $variant->images && array() === $product->images ) {
 			$issues[] = 'image_missing';
 		}
-		if ( '' === $product->brand ) {
+		if ( $require_brand && '' === $product->brand ) {
 			$issues[] = 'brand_missing';
 		}
 		// The ID also identifies the offer to pixels and reviews, so it is never cut.
@@ -81,7 +84,10 @@ final class FeedChannel {
 			. self::element( 'link', $variant->url )
 			. self::element( 'image_link', $images[0] ?? '' );
 		foreach ( array_slice( $images, 1, self::MAX_ADDITIONAL_IMAGES ) as $image ) {
-			$xml .= self::element( 'additional_image_link', $image, self::MAX_IMAGE_LINK );
+			// Never slice a URL mid-string; drop it if it exceeds the channel limit.
+			if ( Text::length( $image ) <= self::MAX_IMAGE_LINK ) {
+				$xml .= self::element( 'additional_image_link', $image );
+			}
 		}
 		$discounted = (float) $variant->price < (float) $variant->regular_price;
 
@@ -115,7 +121,9 @@ final class FeedChannel {
 	public static function attributes( Variant $variant, int $max ): string {
 		$xml = '';
 		foreach ( $variant->attributes as $kind => $value ) {
-			$xml .= self::element( $kind, $value, $max );
+			if ( in_array( $kind, self::ALLOWED_ATTRIBUTES, true ) ) {
+				$xml .= self::element( $kind, $value, $max );
+			}
 		}
 
 		return $xml;

@@ -52,7 +52,10 @@ final class Transfer {
 			return new \WP_Error( 'unsupported_format', __( 'This file is not a supported NOW Open SEO export.', 'now-open-seo' ) );
 		}
 
-		$settings = is_array( $data['settings'] ?? null ) ? $data['settings'] : array();
+		$settings = $data['settings'] ?? null;
+		if ( ! is_array( $settings ) ) {
+			return new \WP_Error( 'invalid_export', __( 'This export file contains invalid settings data.', 'now-open-seo' ) );
+		}
 		delete_option( Settings::OPTION );
 		Settings::update( $settings );
 		$result = array(
@@ -62,11 +65,21 @@ final class Transfer {
 		);
 
 		foreach ( is_array( $data['redirects'] ?? null ) ? $data['redirects'] : array() as $item ) {
+			if ( ! is_array( $item ) || ! is_scalar( $item['source'] ?? null ) ) {
+				++$result['skipped'];
+				continue;
+			}
+			$target = $item['target'] ?? '';
+			$match  = $item['match'] ?? 'exact';
+			if ( ! is_scalar( $target ) || ! is_scalar( $match ) ) {
+				++$result['skipped'];
+				continue;
+			}
 			$rule = new RedirectRule(
-				(string) ( $item['source'] ?? '' ),
-				(string) ( $item['target'] ?? '' ),
-				(int) ( $item['status'] ?? 301 ),
-				(string) ( $item['match'] ?? 'exact' ),
+				(string) $item['source'],
+				(string) $target,
+				is_numeric( $item['status'] ?? null ) ? (int) $item['status'] : 301,
+				(string) $match,
 				enabled: (bool) ( $item['enabled'] ?? true )
 			);
 			++$result[ null === RedirectStore::save( $rule ) ? 'redirects' : 'skipped' ];

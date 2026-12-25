@@ -30,6 +30,7 @@ final class ToolsController {
 					'source' => array(
 						'type'     => 'string',
 						'required' => true,
+						'enum'     => array( 'seopress', 'yoast', 'rankmath' ),
 					),
 					'cursor' => array(
 						'type'    => 'integer',
@@ -42,10 +43,10 @@ final class ToolsController {
 	}
 
 	public static function import( \WP_REST_Request $request ): array|\WP_Error {
-		if ( ! isset( ImportRunner::sources()[ $request['source'] ] ) ) {
+		if ( 0 === (int) $request['cursor'] && ! isset( ImportRunner::sources()[ $request['source'] ] ) ) {
 			return new \WP_Error( 'unknown_source', __( 'There is no data to import from this plugin.', 'now-open-seo' ), array( 'status' => 400 ) );
 		}
 
-		return ImportRunner::run( $request['source'], $request['cursor'] );
+		return ImportRunner::run( $request['source'], (int) $request['cursor'] );
 	}
 }

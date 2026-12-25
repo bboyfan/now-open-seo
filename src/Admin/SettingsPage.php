@@ -8,9 +8,9 @@ namespace NowOpenSeo\Admin;
 use NowOpenSeo\Data\ContentTypes;
 use NowOpenSeo\Data\SeoMetaStore;
 use NowOpenSeo\Data\Settings;
+use NowOpenSeo\Domain\Schema\Entities;
 use NowOpenSeo\Domain\Schema\OpeningHours;
 use NowOpenSeo\Feature\TemplatePreview;
-use NowOpenSeo\Integration\McpServer;
 use NowOpenSeo\Integration\WooCommerce\Feeds;
 
 defined( 'ABSPATH' ) || exit;
@@ -46,8 +46,9 @@ final class SettingsPage {
 	}
 
 	/**
-	 * @param array{title?:string,help?:string,when?:string,example?:string,index?:string,fields:array<string,array<int|string,mixed>>} $group
+	 * @param array{title?:string,help?:string,when?:string,example?:string,index?:string,fields?:array<string,array<int|string,mixed>>,render?:callable} $group
 	 *        A group with an example folds; its summary shows the example title and whether search engines list it.
+	 *        `render` prints content of its own after the fields.
 	 */
 	private static function group( array $group ): void {
 		$when = isset( $group['when'] ) ? 'data-when="' . esc_attr( $group['when'] ) . '"' : '';
@@ -63,8 +64,11 @@ final class SettingsPage {
 		} else {
 			Screen::open_card( $group['title'] ?? '', $group['help'] ?? '', $when );
 		}
-		foreach ( $group['fields'] as $id => $field ) {
+		foreach ( $group['fields'] ?? array() as $id => $field ) {
 			self::field( $id, $field );
+		}
+		if ( isset( $group['render'] ) ) {
+			$group['render']();
 		}
 		echo isset( $group['example'] ) ? '</details>' : '</section>';
 	}
@@ -115,17 +119,20 @@ final class SettingsPage {
 				break;
 			case 'image':
 				printf(
-					'<div class="now-open-seo-picker"><img src="%3$s" alt="" %4$s /><input type="url" id="%1$s" name="%2$s" value="%3$s" /><button type="button" class="button" data-now-open-seo-media="%1$s">%5$s</button> <button type="button" class="button-link button-link-delete" data-now-open-seo-remove="%1$s" %4$s>%6$s</button></div>',
+					'<div class="now-open-seo-picker"><img %7$salt="" %4$s /><input type="url" id="%1$s" name="%2$s" value="%3$s" /><button type="button" class="button" data-now-open-seo-media="%1$s">%5$s</button> <button type="button" class="button-link button-link-delete" data-now-open-seo-remove="%1$s" %4$s>%6$s</button></div>',
 					esc_attr( $id ),
 					esc_attr( $name ),
 					esc_url( $value ),
 					'' === $value ? 'hidden' : '',
 					esc_html__( 'Choose image', 'now-open-seo' ),
-					esc_html__( 'Remove', 'now-open-seo' )
+					esc_html__( 'Remove', 'now-open-seo' ),
+					'' === $value ? '' : 'src="' . esc_url( $value ) . '" '
 				);
 				break;
 			default:
-				printf( '<input type="%s" id="%s" name="%s" value="%s" />', esc_attr( $type ), esc_attr( $id ), esc_attr( $name ), esc_attr( $value ) );
+				$bounds  = isset( $field['min'] ) ? ' min="' . esc_attr( (string) $field['min'] ) . '"' : '';
+				$bounds .= isset( $field['max'] ) ? ' max="' . esc_attr( (string) $field['max'] ) . '"' : '';
+				printf( '<input type="%s" id="%s" name="%s" value="%s"%s />', esc_attr( $type ), esc_attr( $id ), esc_attr( $name ), esc_attr( $value ), $bounds ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above.
 		}
 		if ( '' !== $help ) {
 			echo '<p class="description">' . esc_html( $help ) . '</p>';
@@ -236,19 +243,35 @@ final class SettingsPage {
 				'icon'   => 'randomize',
 				'groups' => array(
 					array(
-						'title'  => __( 'Addresses', 'now-open-seo' ),
+						'title'  => __( 'Redirects', 'now-open-seo' ),
 						'fields' => array(
 							'redirect_on_move'        => array( __( 'Changed addresses', 'now-open-seo' ), 'checkbox', __( 'Create a redirect when the address of published content changes', 'now-open-seo' ) ),
-							'attachment_redirect'     => array( __( 'Attachment pages', 'now-open-seo' ), 'checkbox', __( 'Redirect pages that only show an uploaded file to the content that uses it, or to the file', 'now-open-seo' ) ),
-							'strip_category_base'     => array( __( 'Category addresses', 'now-open-seo' ), 'checkbox', __( 'Remove /category/ from category addresses. The old addresses redirect. A category with the same address as a page or post keeps /category/.', 'now-open-seo' ) ),
 							'redirect_ignored_params' => array( __( 'Ignored parameters', 'now-open-seo' ), 'textarea', __( 'Redirects match although an address carries these parameters. One name per line; * matches any ending.', 'now-open-seo' ) ),
+						),
+					),
+					array(
+						'title'  => __( 'URL cleanup', 'now-open-seo' ),
+						'help'   => esc_html__( 'Old addresses redirect to the short ones. A page, post or product with the same address keeps it; the category or tag then keeps its long address.', 'now-open-seo' ),
+						'fields' => array_merge(
+							array(
+								'strip_category_base' => array( __( 'Categories', 'now-open-seo' ), 'checkbox', __( 'Remove /category/ from category addresses', 'now-open-seo' ) ),
+								'strip_tag_base'      => array( __( 'Tags', 'now-open-seo' ), 'checkbox', __( 'Remove /tag/ from tag addresses', 'now-open-seo' ) ),
+							),
+							class_exists( 'WooCommerce' ) ? array(
+								'strip_product_cat_base' => array( __( 'Product categories', 'now-open-seo' ), 'checkbox', __( 'Remove /product-category/ from product category addresses', 'now-open-seo' ) ),
+								'strip_product_tag_base' => array( __( 'Product tags', 'now-open-seo' ), 'checkbox', __( 'Remove /product-tag/ from product tag addresses', 'now-open-seo' ) ),
+							) : array(),
+							array(
+								'attachment_redirect' => array( __( 'Attachment pages', 'now-open-seo' ), 'checkbox', __( 'Redirect pages that only show an uploaded file to the content that uses it, or to the file', 'now-open-seo' ) ),
+								'strip_replytocom'    => array( __( 'Comment replies', 'now-open-seo' ), 'checkbox', __( 'Redirect ?replytocom= addresses to the page itself', 'now-open-seo' ) ),
+							)
 						),
 					),
 					array(
 						'title'  => __( 'Missing pages (404)', 'now-open-seo' ),
 						'fields' => array(
 							'log_404'      => array( __( '404 log', 'now-open-seo' ), 'checkbox', __( 'Count requests for missing pages. No visitor data is stored.', 'now-open-seo' ) ),
-							'log_404_days' => array( __( 'Keep log entries for (days)', 'now-open-seo' ), 'number', 'when' => 'log_404' ),
+							'log_404_days' => array( __( 'Keep log entries for (days)', 'now-open-seo' ), 'number', 'when' => 'log_404', 'min' => 1, 'max' => 365 ),
 						),
 					),
 				),
@@ -283,8 +306,11 @@ final class SettingsPage {
 				'icon'   => 'superhero',
 				'groups' => array(
 					array(
+						'title'  => __( 'Connection status', 'now-open-seo' ),
+						'render' => array( McpPanel::class, 'status' ),
+					),
+					array(
 						'title'  => 'MCP',
-						'help'   => self::mcp_help(),
 						'fields' => array(
 							'mcp_access' => array(
 								__( 'Access', 'now-open-seo' ),
@@ -298,6 +324,10 @@ final class SettingsPage {
 							),
 						),
 					),
+					array(
+						'title'  => __( 'Connect a client', 'now-open-seo' ),
+						'render' => array( McpPanel::class, 'clients' ),
+					),
 				),
 			),
 		);
@@ -308,12 +338,13 @@ final class SettingsPage {
 				'icon'   => 'cart',
 				'groups' => array(
 					array(
+						'title'  => __( 'Product feeds', 'now-open-seo' ),
 						'help'   => esc_html__( 'Products without a price, image or brand are left out of the feeds. The overview shows why.', 'now-open-seo' ),
 						'fields' => array(
-							'feed_google'       => array( 'Google Merchant Center', 'checkbox', home_url( Feeds::GOOGLE_PATH ) ),
-							'feed_meta'         => array( __( 'Meta catalog', 'now-open-seo' ), 'checkbox', home_url( Feeds::META_PATH ) ),
-							'feed_reviews'      => array( __( 'Google product reviews', 'now-open-seo' ), 'checkbox', home_url( Feeds::REVIEWS_PATH ) ),
-							'feed_condition'    => array(
+							'feed_google'   => array( 'Google Merchant Center', 'checkbox', home_url( Feeds::GOOGLE_PATH ) ),
+							'feed_meta'     => array( __( 'Meta catalog', 'now-open-seo' ), 'checkbox', home_url( Feeds::META_PATH ) ),
+							'feed_reviews'  => array( __( 'Google product reviews', 'now-open-seo' ), 'checkbox', home_url( Feeds::REVIEWS_PATH ) ),
+							'feed_condition'=> array(
 								__( 'Default condition', 'now-open-seo' ),
 								'select',
 								'',
@@ -324,7 +355,71 @@ final class SettingsPage {
 									'used'        => __( 'Used', 'now-open-seo' ),
 								),
 							),
-							'return_policy_url' => array( __( 'Return policy page', 'now-open-seo' ), 'url' ),
+						),
+					),
+					array(
+						'title'  => __( 'Return policy', 'now-open-seo' ),
+						'help'   => esc_html__( 'Shown to Google with your products.', 'now-open-seo' ),
+						'fields' => array(
+							'return_policy_url'      => array( __( 'Return policy page', 'now-open-seo' ), 'url' ),
+							'return_policy_country'  => array( __( 'Return policy country', 'now-open-seo' ), 'text', __( 'Two letters, for example TW. Defaults to the business or shop country.', 'now-open-seo' ), 'short' => true ),
+							'return_policy_category' => array(
+								__( 'Return window', 'now-open-seo' ),
+								'select',
+								'',
+								array(
+									''              => __( 'Not set', 'now-open-seo' ),
+									'finite'        => __( 'Fixed number of days', 'now-open-seo' ),
+									'unlimited'     => __( 'Unlimited', 'now-open-seo' ),
+									'not_permitted' => __( 'Returns not accepted', 'now-open-seo' ),
+								),
+							),
+							'return_policy_days'     => array( __( 'Return days', 'now-open-seo' ), 'number', '', array(), 'when' => 'return_policy_category=finite', 'short' => true, 'min' => 1, 'max' => 365 ),
+							'return_policy_method'   => array(
+								__( 'Return method', 'now-open-seo' ),
+								'select',
+								'',
+								array(
+									''         => __( 'Not set', 'now-open-seo' ),
+									'mail'     => __( 'By mail', 'now-open-seo' ),
+									'in_store' => __( 'In store', 'now-open-seo' ),
+									'kiosk'    => __( 'At a kiosk', 'now-open-seo' ),
+								),
+								'when' => 'return_policy_category=finite,unlimited',
+							),
+							'return_policy_fees'     => array(
+								__( 'Return fees', 'now-open-seo' ),
+								'select',
+								'',
+								array(
+									''                  => __( 'Not set', 'now-open-seo' ),
+									'free'              => __( 'Free return', 'now-open-seo' ),
+									'customer_shipping' => __( 'Customer pays return shipping', 'now-open-seo' ),
+								),
+								'when' => 'return_policy_category=finite,unlimited',
+							),
+							'return_policy_refund'   => array(
+								__( 'Refund type', 'now-open-seo' ),
+								'select',
+								'',
+								array(
+									''         => __( 'Not set', 'now-open-seo' ),
+									'full'     => __( 'Full refund', 'now-open-seo' ),
+									'credit'   => __( 'Store credit', 'now-open-seo' ),
+									'exchange' => __( 'Exchange', 'now-open-seo' ),
+								),
+								'when' => 'return_policy_category=finite,unlimited',
+							),
+						),
+					),
+					array(
+						'title'  => __( 'Delivery time', 'now-open-seo' ),
+						'help'   => esc_html__( 'Shown to Google with your shipping costs. Leave empty when it varies.', 'now-open-seo' ),
+						'fields' => array(
+							'handling_days_min' => array( __( 'Preparation, at least (days)', 'now-open-seo' ), 'number', 'short' => true, 'min' => 0, 'max' => 365 ),
+							'handling_days_max' => array( __( 'Preparation, at most (days)', 'now-open-seo' ), 'number', 'short' => true, 'min' => 0, 'max' => 365 ),
+							'transit_days_min'  => array( __( 'Delivery, at least (days)', 'now-open-seo' ), 'number', 'short' => true, 'min' => 0, 'max' => 365 ),
+							'transit_days_max'  => array( __( 'Delivery, at most (days)', 'now-open-seo' ), 'number', 'short' => true, 'min' => 0, 'max' => 365 ),
 						),
 					),
 				),
@@ -339,16 +434,6 @@ final class SettingsPage {
 
 		/* translators: %s: list of lines the merchant typed. */
 		return $unread ? sprintf( esc_html__( 'These opening hours are not understood and are left out: %s', 'now-open-seo' ), '<code>' . implode( '</code> <code>', array_map( 'esc_html', $unread ) ) . '</code>' ) : null;
-	}
-
-	private static function mcp_help(): string {
-		if ( ! McpServer::adapter_active() ) {
-			/* translators: %s: link to the MCP Adapter plugin. */
-			return sprintf( esc_html__( 'AI assistants such as Claude can work with your SEO data after you install the official plugin %s.', 'now-open-seo' ), '<a href="' . esc_url( admin_url( 'plugin-install.php?s=mcp-adapter&tab=search&type=term' ) ) . '">MCP Adapter</a>' );
-		}
-
-		/* translators: 1: server address, 2: link to the application password form. */
-		return sprintf( esc_html__( 'Connect your AI assistant to %1$s and sign in with your user name and an %2$s.', 'now-open-seo' ), '<code>' . esc_html( McpServer::url() ) . '</code>', '<a href="' . esc_url( admin_url( 'profile.php#application-passwords-section' ) ) . '">' . esc_html__( 'application password', 'now-open-seo' ) . '</a>' );
 	}
 
 	/**
@@ -412,10 +497,11 @@ final class SettingsPage {
 			),
 		);
 		$groups[] = array(
-			'title'  => __( 'Date archives, search and 404', 'now-open-seo' ),
+			'title'  => __( 'Date archives, pagination, search and 404', 'now-open-seo' ),
 			'fields' => array(
 				'date_title'     => array( __( 'Date archive title', 'now-open-seo' ), 'template' ),
 				'date_index'     => array( __( 'Date archives', 'now-open-seo' ), 'checkbox', __( 'Allow indexing', 'now-open-seo' ) ),
+				'paged_noindex'  => array( __( 'Paginated archives', 'now-open-seo' ), 'checkbox', __( 'Hide page 2 and beyond from search engines (noindex)', 'now-open-seo' ) ),
 				'search_title'   => array( __( 'Search results title', 'now-open-seo' ), 'template' ),
 				'notfound_title' => array( __( '404 title', 'now-open-seo' ), 'template' ),
 			),
@@ -428,6 +514,9 @@ final class SettingsPage {
 	 * @return array<int,array{title?:string,fields:array<string,array<int,mixed>>}>
 	 */
 	private static function organization_groups(): array {
+		$org_types   = implode( ',', array_diff( Settings::ORG_TYPES, array( 'Person' ) ) );
+		$local_types = implode( ',', Entities::LOCAL_TYPES );
+
 		return array(
 			array(
 				'fields' => array(
@@ -437,7 +526,7 @@ final class SettingsPage {
 			array(
 				'title'  => __( 'Who publishes this site', 'now-open-seo' ),
 				'fields' => array(
-					'org_type'       => array(
+					'org_type'           => array(
 						__( 'Type', 'now-open-seo' ),
 						'select',
 						'',
@@ -450,13 +539,16 @@ final class SettingsPage {
 							'Person'        => __( 'Person', 'now-open-seo' ),
 						),
 					),
-					'org_name'       => array( __( 'Name', 'now-open-seo' ), 'text', __( 'Leave empty to use the site title.', 'now-open-seo' ) ),
-					'org_legal_name' => array( __( 'Legal name', 'now-open-seo' ) ),
-					'org_logo'       => array( __( 'Logo', 'now-open-seo' ), 'image', __( 'Leave empty to use the site logo or icon.', 'now-open-seo' ) ),
-					'org_email'      => array( __( 'E-mail', 'now-open-seo' ), 'email' ),
-					'org_phone'      => array( __( 'Phone', 'now-open-seo' ), 'tel', 'short' => true ),
-					'org_tax_id'     => array( __( 'Tax ID', 'now-open-seo' ), 'short' => true ),
-					'org_same_as'    => array( __( 'Social profiles', 'now-open-seo' ), 'textarea', __( 'One full address per line.', 'now-open-seo' ) ),
+					'org_name'           => array( __( 'Name', 'now-open-seo' ), 'text', __( 'Leave empty to use the site title.', 'now-open-seo' ) ),
+					'org_alternate_name' => array( __( 'Alternate name', 'now-open-seo' ), 'text', __( 'Brand short name or former name.', 'now-open-seo' ) ),
+					'org_description'    => array( __( 'Description', 'now-open-seo' ), 'textarea' ),
+					'org_legal_name'     => array( __( 'Legal name', 'now-open-seo' ), 'text', '', array(), 'when' => 'org_type=' . $org_types ),
+					'org_logo'           => array( __( 'Logo', 'now-open-seo' ), 'image', __( 'Leave empty to use the site logo or icon.', 'now-open-seo' ) ),
+					'org_email'          => array( __( 'E-mail', 'now-open-seo' ), 'email' ),
+					'org_phone'          => array( __( 'Phone', 'now-open-seo' ), 'tel', 'short' => true ),
+					'org_tax_id'         => array( __( 'Tax ID', 'now-open-seo' ), 'text', '', array(), 'short' => true, 'when' => 'org_type=' . $org_types ),
+					'org_iso6523'        => array( __( 'ISO 6523 code', 'now-open-seo' ), 'text', __( 'Optional international organization identifier.', 'now-open-seo' ), array(), 'short' => true, 'when' => 'org_type=' . $org_types ),
+					'org_same_as'        => array( __( 'Social profiles', 'now-open-seo' ), 'textarea', __( 'One full address per line.', 'now-open-seo' ) ),
 				),
 			),
 			array(
@@ -472,7 +564,7 @@ final class SettingsPage {
 			),
 			array(
 				'title'  => __( 'Local business details', 'now-open-seo' ),
-				'when'   => 'org_type=LocalBusiness,Store,Restaurant',
+				'when'   => 'org_type=' . $local_types,
 				'help'   => self::hours_help(),
 				'fields' => array(
 					'org_opening_hours' => array( __( 'Opening hours', 'now-open-seo' ), 'textarea', __( 'One line per rule, for example Mo-Fr 09:00-12:00, 13:00-18:00', 'now-open-seo' ) ),

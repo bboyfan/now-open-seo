@@ -5,6 +5,7 @@
 
 namespace NowOpenSeo\Integration\WooCommerce;
 
+use NowOpenSeo\Data\Language;
 use NowOpenSeo\Data\SeoReader;
 use NowOpenSeo\Data\Settings;
 use NowOpenSeo\Domain\Commerce\FeedChannel;
@@ -47,8 +48,9 @@ final class Feeds {
 		if ( ! Settings::enabled( 'feed_' . $feed ) ) {
 			return '';
 		}
-		$key = 'now_open_seo_feed_' . $feed;
-		$xml = get_transient( $key );
+		$language = Language::current();
+		$key      = 'now_open_seo_feed_' . $feed . ( '' === $language ? '' : '_' . $language );
+		$xml      = get_transient( $key );
 		if ( ! is_string( $xml ) ) {
 			$xml = $render();
 			set_transient( $key, $xml, self::CACHE_SECONDS );
@@ -73,7 +75,7 @@ final class Feeds {
 	private static function reviews(): string {
 		$language = get_bloginfo( 'language' );
 		$reviews  = array();
-		foreach ( self::pages() as $products ) {
+		foreach ( self::pages( false ) as $products ) {
 			// The count is zero where reviews are switched off.
 			$reviewed = array_filter( $products, static fn( Product $product ): bool => $product->review_count > 0 );
 			if ( ! $reviewed ) {
@@ -161,9 +163,11 @@ final class Feeds {
 	 * Published, catalog-visible products without a password, one page at a time
 	 * so memory does not grow with the catalog.
 	 *
+	 * @param bool $sold_here Only what the shop itself sells: an external product is sold elsewhere and
+	 *                        a grouped one only lists products that are in the catalog on their own.
 	 * @return \Generator<int,array<int,Product>> Products keyed by ID.
 	 */
-	private static function pages(): \Generator {
+	private static function pages( bool $sold_here = true ): \Generator {
 		$page = 1;
 		do {
 			$ids = wc_get_products(
@@ -181,12 +185,14 @@ final class Feeds {
 			$products = array();
 			foreach ( $ids as $id ) {
 				$product = '' === get_post_field( 'post_password', $id ) ? wc_get_product( $id ) : null;
-				if ( $product ) {
-					$products[ $id ] = ProductReader::read( $product );
+				if ( $product && ! ( $sold_here && ( $product instanceof \WC_Product_External || $product instanceof \WC_Product_Grouped ) ) ) {
+					$products[ $id ] = ProductReader::read( $product, false, true );
 				}
 			}
 			yield $products;
-			wp_cache_flush_runtime();
+			if ( ! is_admin() ) {
+				wp_cache_flush_runtime();
+			}
 		} while ( self::PAGE_SIZE === count( $ids ) );
 	}
 }

@@ -13,7 +13,11 @@ use NowOpenSeo\Data\RateLimit;
 use NowOpenSeo\Data\SeoMetaStore;
 use NowOpenSeo\Data\SeoReader;
 use NowOpenSeo\Domain\Analysis\ContentAnalyzer;
+use NowOpenSeo\Domain\Meta\ResolvedSeo;
+use NowOpenSeo\Domain\Meta\SeoOverrides;
+use NowOpenSeo\Domain\Schema\ExpandedEntities;
 use NowOpenSeo\Feature\PostAnalysis;
+use NowOpenSeo\Feature\SchemaGraph;
 use NowOpenSeo\Integration\AiSuggester;
 
 defined( 'ABSPATH' ) || exit;
@@ -115,6 +119,42 @@ final class EditorController {
 		return $draft;
 	}
 
+	/**
+	 * The type a post gets without its own choice, and the fields that keep its
+	 * chosen type off the page.
+	 *
+	 * @param array{title?:string,excerpt?:string,content?:string} $draft Unsaved values.
+	 * @return array{default:string,missing:string[],replaced_by?:string}
+	 */
+	private static function schema( PageContext $context, ResolvedSeo $seo, SeoOverrides $overrides, array $draft ): array {
+		$default = SchemaGraph::default_type( $context );
+		$type    = $overrides->text( 'schema_type' ) ?? $default;
+		$missing = array();
+		// A page that lists posts is always a plain web page.
+		$typed = ! $context->listing && isset( ExpandedEntities::FIELDS[ $type ] );
+		// WooCommerce describes its product pages itself, so a chosen type is not used there.
+		if ( $typed && 'product' === $context->post_type && function_exists( 'wc_get_product' ) ) {
+			return array(
+				'default'     => $default,
+				'missing'     => $missing,
+				'replaced_by' => 'Product',
+			);
+		}
+		if ( $typed ) {
+			$data   = json_decode( (string) $overrides->text( 'schema_data' ), true );
+			$values = SchemaGraph::entity_context( $context, $seo, $type, $draft['content'] ?? null );
+			if ( '' !== trim( (string) ( $draft['title'] ?? '' ) ) ) {
+				$values['title'] = (string) $draft['title'];
+			}
+			$missing = ExpandedEntities::missing( $type, is_array( $data ) ? $data : array(), $values );
+		}
+
+		return array(
+			'default' => $default,
+			'missing' => $missing,
+		);
+	}
+
 	public static function preview( \WP_REST_Request $request ): array|\WP_Error {
 		$context = PageContext::find( $request['type'], $request['id'] );
 		if ( ! $context ) {
@@ -130,12 +170,18 @@ final class EditorController {
 			'lengths'      => array_column( ContentAnalyzer::lengths( $seo->title, $seo->description ), null, 'id' ),
 			'primaryTerms' => array(),
 			'analysis'     => null,
+			'schema'       => null,
 		);
-		// An unparsable snippet would be dropped on save, so say it now.
-		if ( ! empty( $request['overrides']['custom_schema'] ) && null === $overrides->text( 'custom_schema' ) ) {
+		// An unparsable value is not saved, so say it now.
+		$refused = SeoMetaStore::refused( $request['type'], $request['id'], (array) $request['overrides'] );
+		if ( in_array( 'custom_schema', $refused, true ) ) {
 			$response['warnings'][] = __( 'The custom structured data is not valid JSON-LD and will not be saved.', 'now-open-seo' );
 		}
+		if ( in_array( 'schema_data', $refused, true ) ) {
+			$response['warnings'][] = __( 'The structured data fields are not a valid JSON object and will not be saved.', 'now-open-seo' );
+		}
 		if ( $context->post ) {
+			$response['schema']       = self::schema( $context, $seo, $overrides, $draft );
 			$analysis                 = PostAnalysis::of( (string) ( $draft['content'] ?? PostContent::html( $context->post, true ) ), $seo, $overrides );
 			$response['analysis']     = array(
 				'score'  => $analysis['score'],

@@ -16,6 +16,7 @@ final class McpSettings {
 
 	public const ROUTE_NAMESPACE = 'now-open-seo';
 	public const ROUTE           = 'mcp';
+	public const MIN_ADAPTER     = '0.5.0';
 
 	/**
 	 * @return string off, read or write.
@@ -24,17 +25,30 @@ final class McpSettings {
 		return Settings::text( 'mcp_access' );
 	}
 
+	public static function abilities_available(): bool {
+		return function_exists( 'wp_register_ability' );
+	}
+
 	public static function adapter_active(): bool {
-		// Not class_exists(): the class can still autoload shortly after the plugin was deactivated.
-		return defined( 'WP_MCP_VERSION' );
+		// Not class_exists() alone: the class can still autoload shortly after deactivation.
+		return defined( 'WP_MCP_VERSION' )
+			&& class_exists( '\WP\MCP\Core\McpAdapter' )
+			&& version_compare( (string) WP_MCP_VERSION, self::MIN_ADAPTER, '>=' );
 	}
 
 	public static function adapter_version(): string {
 		return self::adapter_active() ? (string) WP_MCP_VERSION : '';
 	}
 
-	public static function url(): string {
-		return rest_url( self::ROUTE_NAMESPACE . '/' . self::ROUTE );
+	/**
+	 * @return string|null Address of the MCP server that answers on this site, the built-in one first.
+	 */
+	public static function endpoint(): ?string {
+		if ( BuiltinServer::is_enabled() ) {
+			return OauthServer::resource_url();
+		}
+
+		return self::adapter_active() && 'off' !== self::access() ? rest_url( self::ROUTE_NAMESPACE . '/' . self::ROUTE ) : null;
 	}
 
 	public static function application_passwords_url(): string {
@@ -44,19 +58,33 @@ final class McpSettings {
 	/**
 	 * Credentials are placeholders: the plugin never sees an application password.
 	 *
-	 * @return array<string,array{label:string,snippet:string,instructions:string}> Keyed by client.
+	 * @return array<string,array{label:string,snippet:string,instructions:string}> Keyed by client; empty without a server.
 	 */
 	public static function client_snippets(): array {
-		$url    = self::url();
-		$login  = wp_get_current_user()->user_login;
+		$url = self::endpoint();
+		if ( null === $url ) {
+			return array();
+		}
+		$login       = wp_get_current_user()->user_login;
+		$shell_login = str_replace( "'", "'\\''", $login );
 		// tr: some systems wrap long Base64 output.
-		$encode = "printf '%s' '" . $login . ":<application-password>' | base64 | tr -d '\\n'";
+		$encode      = "printf '%s' '" . $shell_login . ":<application-password>' | base64 | tr -d '\\n'";
 		$basic  = '<result>';
 		/* translators: %s: terminal command. */
 		$hint   = sprintf( __( 'Replace <result> with what this command prints: %s', 'now-open-seo' ), $encode );
 		$json   = static fn( array $server ): string => (string) wp_json_encode( array( 'mcpServers' => array( 'now-open-seo' => $server ) ), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES );
 
-		return array(
+		$connector = OauthServer::is_enabled()
+			? array(
+				'connector' => array(
+					'label'        => __( 'Claude and ChatGPT connectors', 'now-open-seo' ),
+					'snippet'      => $url,
+					'instructions' => __( 'In Claude or ChatGPT, add a custom connector with this address, then sign in to this site and allow the connection. No password is entered in the app.', 'now-open-seo' ),
+				),
+			)
+			: array();
+
+		return $connector + array(
 			'claude-code'    => array(
 				'label'        => 'Claude Code',
 				'snippet'      => sprintf( "claude mcp add --transport http now-open-seo \"%s\" \\\n  --header \"Authorization: Basic $(%s)\"", $url, $encode ),

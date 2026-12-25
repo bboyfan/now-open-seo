@@ -9,9 +9,12 @@ use NowOpenSeo\Data\NotFoundStore;
 use NowOpenSeo\Data\RedirectStore;
 use NowOpenSeo\Data\Sanitize;
 use NowOpenSeo\Domain\Redirect\RedirectRule;
+use NowOpenSeo\Feature\BrokenLinks;
+use NowOpenSeo\Integration\MetadataCsv;
 use NowOpenSeo\Integration\RedirectCsv;
 use NowOpenSeo\Integration\SearchConsole\SearchConsole;
 use NowOpenSeo\Integration\Transfer;
+use NowOpenSeo\Mcp\OauthStore;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -45,17 +48,23 @@ final class Actions {
 		}
 
 		$result = match ( $action ) {
-			'redirect_save'    => self::save_redirect(),
-			'redirect_bulk'    => self::bulk_redirects(),
-			'redirects_export' => self::export_redirects(),
-			'redirects_import' => self::import_redirects(),
-			'log_clear'        => self::clear_log(),
-			'export'           => self::export(),
-			'import_file'      => self::import_file(),
-			'gsc_connect'      => self::connect_search_console(),
-			'gsc_disconnect'   => self::disconnect_search_console(),
-			'gsc_sitemap'      => self::submit_sitemap(),
-			default            => new \WP_Error( 'unknown', __( 'Unknown action.', 'now-open-seo' ) ),
+			'redirect_save'      => self::save_redirect(),
+			'redirect_bulk'      => self::bulk_redirects(),
+			'redirects_export'   => self::export_redirects(),
+			'redirects_import'   => self::import_redirects(),
+			'metadata_export'    => self::export_metadata(),
+			'metadata_import'    => self::import_metadata(),
+			'broken_links_start' => self::broken_links_start(),
+			'broken_links_stop'  => self::broken_links_stop(),
+			'broken_links_clear' => self::broken_links_clear(),
+			'log_clear'          => self::clear_log(),
+			'export'             => self::export(),
+			'import_file'        => self::import_file(),
+			'gsc_connect'        => self::connect_search_console(),
+			'gsc_disconnect'     => self::disconnect_search_console(),
+			'gsc_sitemap'        => self::submit_sitemap(),
+			'oauth_revoke'       => self::revoke_oauth_connection(),
+			default              => new \WP_Error( 'unknown', __( 'Unknown action.', 'now-open-seo' ) ),
 		};
 
 		$failed = is_wp_error( $result );
@@ -187,7 +196,7 @@ final class Actions {
 		);
 	}
 
-	private static function read_upload( string $missing_message ): string|\WP_Error {
+	private static function read_upload( string $missing_message, int $max_size = self::MAX_UPLOAD_SIZE ): string|\WP_Error {
 		$upload = $_FILES['file'] ?? null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Checked with is_uploaded_file(), error code and size limit.
 		if ( ! is_array( $upload ) || UPLOAD_ERR_OK !== (int) ( $upload['error'] ?? UPLOAD_ERR_NO_FILE ) ) {
 			return new \WP_Error( 'file', $missing_message );
@@ -197,8 +206,9 @@ final class Actions {
 			return new \WP_Error( 'file', $missing_message );
 		}
 		$size = filesize( $file );
-		if ( false === $size || $size > self::MAX_UPLOAD_SIZE ) {
-			return new \WP_Error( 'file_too_large', __( 'The uploaded file is too large (maximum 5 MB).', 'now-open-seo' ) );
+		if ( false === $size || $size > $max_size ) {
+			/* translators: %s: file size limit, such as "5 MB". */
+			return new \WP_Error( 'file_too_large', sprintf( __( 'The uploaded file is too large (maximum %s).', 'now-open-seo' ), size_format( $max_size ) ) );
 		}
 		$contents = file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local temporary upload.
 
@@ -221,5 +231,55 @@ final class Actions {
 		$result = SearchConsole::submit_sitemap();
 
 		return is_wp_error( $result ) ? $result : __( 'The sitemap was submitted to Google.', 'now-open-seo' );
+	}
+
+	private static function export_metadata(): never {
+		nocache_headers();
+		header( 'Content-Type: text/csv; charset=utf-8' );
+		header( 'Content-Disposition: attachment; filename="now-open-seo-metadata-' . gmdate( 'Y-m-d' ) . '.csv"' );
+		MetadataCsv::export( fopen( 'php://output', 'w' ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- The download itself.
+		exit;
+	}
+
+	private static function import_metadata(): string|\WP_Error {
+		$contents = self::read_upload( __( 'Choose a CSV file.', 'now-open-seo' ), wp_max_upload_size() );
+		if ( is_wp_error( $contents ) ) {
+			return $contents;
+		}
+		$result = MetadataCsv::import( $contents );
+
+		return sprintf(
+			/* translators: 1: updated items, 2: skipped items, 3: failed row count. */
+			__( 'Updated %1$d items, skipped %2$d, failed %3$d rows.', 'now-open-seo' ),
+			$result['saved'],
+			$result['skipped'],
+			count( $result['failed'] )
+		);
+	}
+
+	private static function revoke_oauth_connection(): string|\WP_Error {
+		if ( ! OauthStore::revoke_connection( absint( $_POST['user_id'] ?? 0 ), sanitize_text_field( wp_unslash( $_POST['conn_id'] ?? '' ) ) ) ) {
+			return new \WP_Error( 'oauth_revoke', __( 'The connection was not revoked. Check the list below and try again.', 'now-open-seo' ) );
+		}
+
+		return __( 'Connection revoked.', 'now-open-seo' );
+	}
+
+	private static function broken_links_start(): string {
+		BrokenLinks::start();
+
+		return __( 'Broken link scan started in the background.', 'now-open-seo' );
+	}
+
+	private static function broken_links_stop(): string {
+		BrokenLinks::stop();
+
+		return __( 'Broken link scan stopped.', 'now-open-seo' );
+	}
+
+	private static function broken_links_clear(): string {
+		BrokenLinks::clear();
+
+		return __( 'Broken links cleared.', 'now-open-seo' );
 	}
 }

@@ -11,7 +11,7 @@ final class Database {
 
 	public const DAILY_EVENT = 'now_open_seo_daily';
 
-	private const VERSION = '2';
+	private const VERSION = '3';
 	private const OPTION  = 'now_open_seo_db_version';
 
 	public static function redirects(): string {
@@ -24,6 +24,12 @@ final class Database {
 		global $wpdb;
 
 		return $wpdb->prefix . 'now_open_seo_404';
+	}
+
+	public static function broken_links(): string {
+		global $wpdb;
+
+		return $wpdb->prefix . 'now_open_seo_broken_links';
 	}
 
 	/**
@@ -53,8 +59,9 @@ final class Database {
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
 		$charset   = $wpdb->get_charset_collate();
-		$redirects = self::redirects();
-		$not_found = self::not_found();
+		$redirects    = self::redirects();
+		$not_found    = self::not_found();
+		$broken_links = self::broken_links();
 
 		dbDelta(
 			"CREATE TABLE {$redirects} (
@@ -87,6 +94,26 @@ final class Database {
 			UNIQUE KEY path_hash (path_hash),
 			KEY last_seen (last_seen),
 			KEY hits_seen (hits,last_seen)
+			) {$charset};"
+		);
+		dbDelta(
+			"CREATE TABLE {$broken_links} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			url text NOT NULL,
+			url_hash char(32) NOT NULL,
+			status varchar(40) NOT NULL DEFAULT '',
+			content_type varchar(120) NOT NULL DEFAULT '',
+			anchor text NOT NULL,
+			source_id bigint(20) unsigned NOT NULL DEFAULT 0,
+			source_type varchar(32) NOT NULL DEFAULT 'post',
+			source_title text NOT NULL,
+			source_url text NOT NULL,
+			hits bigint(20) unsigned NOT NULL DEFAULT 1,
+			last_checked datetime NOT NULL,
+			PRIMARY KEY  (id),
+			UNIQUE KEY url_source (url_hash,source_id),
+			KEY status (status),
+			KEY last_checked (last_checked)
 			) {$charset};"
 		);
 		if ( ! wp_next_scheduled( self::DAILY_EVENT ) ) {

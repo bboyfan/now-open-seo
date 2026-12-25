@@ -13,6 +13,7 @@ $now_open_seo_clean = static function (): void {
 	$prefix = $wpdb->esc_like( '_now_open_seo_' ) . '%';
 	$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->postmeta} WHERE meta_key LIKE %s", $prefix ) );
 	$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->termmeta} WHERE meta_key LIKE %s", $prefix ) );
+	$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->usermeta} WHERE meta_key = %s", '_now_open_seo_oauth_tokens' ) );
 	$wpdb->query(
 		$wpdb->prepare(
 			"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
@@ -20,12 +21,13 @@ $now_open_seo_clean = static function (): void {
 			$wpdb->esc_like( '_transient_timeout_now_open_seo_' ) . '%'
 		)
 	);
-	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}now_open_seo_redirects, {$wpdb->prefix}now_open_seo_404" );
-	foreach ( array( 'settings', 'db_version', 'indexnow_log', 'gsc_account', 'short_urls', 'list_version' ) as $option ) {
+	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}now_open_seo_redirects, {$wpdb->prefix}now_open_seo_404, {$wpdb->prefix}now_open_seo_broken_links" );
+	foreach ( array( 'settings', 'db_version', 'indexnow_log', 'gsc_account', 'short_urls', 'list_version', 'alerts_state', 'broken_links_state', 'oauth_clients', 'oauth_codes', 'oauth_tokens', 'oauth_token_index' ) as $option ) {
 		delete_option( 'now_open_seo_' . $option );
 	}
 	wp_unschedule_hook( 'now_open_seo_daily' );
 	wp_unschedule_hook( 'now_open_seo_indexnow' );
+	wp_unschedule_hook( 'now_open_seo_broken_links_batch' );
 };
 
 if ( is_multisite() ) {

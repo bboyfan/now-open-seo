@@ -106,16 +106,18 @@ final class ContextTools {
 	 */
 	private static function writable_tools(): array {
 		$tools = array();
-		foreach ( AbilitiesRegistrar::names() as $name ) {
-			$ability = wp_get_ability( $name );
-			if ( ! $ability || $ability->get_meta()['annotations']['readonly'] ) {
+		if ( 'write' !== McpSettings::access() ) {
+			return $tools;
+		}
+		// Read from the definitions: the built-in server also runs without the Abilities API.
+		foreach ( AbilitiesRegistrar::tools() as $tool ) {
+			if ( $tool['annotations']['readonly'] ) {
 				continue;
 			}
-			$properties = $ability->get_input_schema()['properties'] ?? array();
-			$tools[]    = array(
-				'name'    => str_replace( '/', '-', $name ),
-				'confirm' => isset( $properties['confirm'] ),
-				'dry_run' => isset( $properties['dry_run'] ),
+			$tools[] = array(
+				'name'    => AbilitiesRegistrar::CATEGORY . '-' . $tool['name'],
+				'confirm' => isset( $tool['properties']['confirm'] ),
+				'dry_run' => isset( $tool['properties']['dry_run'] ),
 			);
 		}
 

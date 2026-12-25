@@ -217,5 +217,7 @@ for ( $mcp_page = 0; $mcp_page < 241 && ! is_wp_error( $mcp_result ); ++$mcp_pag
 	$mcp_result = wp_get_ability( 'now-open-seo/get-context' )->execute();
 }
 $check( is_wp_error( $mcp_result ) && 'rate_limited' === $mcp_result->get_error_code() && true === json_decode( $mcp_result->get_error_message(), true )['error']['retryable'], 'too many calls are refused', $mcp_result );
+$mcp_bare = json_decode( \NowOpenSeo\Mcp\ToolResult::format( new WP_Error( 'bare', 'Bare error' ) )->get_error_message(), true );
+$check( array() === ( $mcp_bare['error']['details'] ?? null ), 'error without data formats details as empty object', $mcp_bare );
 wp_set_current_user( 1 );
 Settings::update( array( 'mcp_access' => 'read' ) );

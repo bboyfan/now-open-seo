@@ -84,6 +84,82 @@
 	}
 
 	/**
+	 * The typed fields of one structured data type, kept as JSON in schema_data.
+	 *
+	 * @param {Object}   props
+	 * @param {string}   props.type     Structured data type the post gets.
+	 * @param {string}   props.value    Stored JSON.
+	 * @param {string[]} props.missing  Keys of the fields that keep the type off the page.
+	 * @param {Function} props.onChange Receives the next JSON, or '' without any value.
+	 * @param {string}   props.replaced Type the page publishes instead, if another feature describes it.
+	 */
+	function SchemaFields( { type, value, missing, replaced, onChange } ) {
+		const fields = config.schemaFields[ type ];
+		if ( ! fields ) {
+			return null;
+		}
+		if ( replaced ) {
+			return h(
+				Notice,
+				{ status: 'info', isDismissible: false, className: 'now-open-seo-missing' },
+				/* translators: %s: structured data type, such as Product. */
+				sprintf( __( 'This page publishes %s data, so the type chosen here is not added.', 'now-open-seo' ), replaced )
+			);
+		}
+		let data = {};
+		try {
+			data = JSON.parse( value || '{}' );
+		} catch {}
+		const set = ( key ) => ( next ) => {
+			const all = { ...data, [ key ]: next };
+			if ( next === '' || next === false ) {
+				delete all[ key ];
+			}
+			onChange( Object.keys( all ).length ? JSON.stringify( all ) : '' );
+		};
+		// A browser date picker shows nothing for a value in another format, such as one with a time zone.
+		const formats = { date: /^(\d{4}-\d{2}-\d{2})?$/, datetime: /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})?$/ };
+		const pickers = { date: 'date', datetime: 'datetime-local' };
+
+		const control = ( { key, kind, label, help, options, default: fallback } ) => {
+			const stored = data[ key ] ?? fallback ?? '';
+			const current = Array.isArray( stored ) ? stored.join( '\n' ) : String( stored );
+			const props = { ...modern, key: type + ':' + key, label, help: help || undefined, onChange: set( key ) };
+			if ( kind === 'toggle' ) {
+				return h( ToggleControl, { ...props, checked: Boolean( data[ key ] ) } );
+			}
+			if ( kind === 'select' ) {
+				return h( SelectControl, { ...props, value: current, options } );
+			}
+			if ( kind === 'textarea' || kind === 'lines' ) {
+				return h( TextareaControl, { ...props, __next40pxDefaultSize: undefined, value: current, rows: 3 } );
+			}
+			const format = formats[ kind ];
+			return h( TextControl, {
+				...props,
+				value: current,
+				type: format ? ( format.test( current ) ? pickers[ kind ] : 'text' ) : kind,
+				step: kind === 'number' ? 'any' : undefined,
+			} );
+		};
+
+		const blocking = fields.filter( ( field ) => missing.includes( field.key ) ).map( ( field ) => field.label );
+
+		return h(
+			Fragment,
+			null,
+			blocking.length > 0 &&
+				h(
+					Notice,
+					{ status: 'warning', isDismissible: false, className: 'now-open-seo-missing' },
+					/* translators: %s: names of form fields. */
+					sprintf( __( 'Not added to the page until: %s', 'now-open-seo' ), blocking.join( ', ' ) )
+				),
+			fields.filter( ( field ) => ! ( field.unless && data[ field.unless ] ) && ( ! field.when || field.when[ 1 ].includes( data[ field.when[ 0 ] ] ) ) ).map( control )
+		);
+	}
+
+	/**
 	 * @param {Object}   props
 	 * @param {string}   props.type         post or term.
 	 * @param {number}   props.id           Object ID.
@@ -248,10 +324,16 @@
 					input( TextControl, 'max_video_preview', __( 'Longest video preview (seconds)', 'now-open-seo' ), __( 'No limit', 'now-open-seo' ), { type: 'number', min: -1 } ),
 					h( 'h4', null, __( 'Structured data', 'now-open-seo' ) ),
 					type === 'post' &&
+						h( ToggleControl, { __nextHasNoMarginBottom: true, label: __( 'Freeze modified date', 'now-open-seo' ), checked: value.freeze_modified_date === '1' || value.freeze_modified_date === true, onChange: ( next ) => set( 'freeze_modified_date' )( next ? '1' : '' ) } ),
+					type === 'post' &&
+						input( TextControl, 'custom_modified_date', __( 'Custom modified date', 'now-open-seo' ), '', { type: 'date', help: __( 'Overrides the modified date shown to search engines when set.', 'now-open-seo' ) } ),
+					type === 'post' &&
 						input( SelectControl, 'schema_type', __( 'Structured data type', 'now-open-seo' ), '', {
 							options: [ { value: '', label: __( 'Default for this content type', 'now-open-seo' ) }, ...config.schemaTypes.map( ( name ) => ( { value: name, label: name } ) ) ],
 							help: text( 'schema_type' ) === 'FAQPage' ? __( 'FAQPage reads the Details and Accordion blocks of the page. Google stopped showing FAQ results in May 2026; other services may still use it.', 'now-open-seo' ) : undefined,
 						} ),
+					type === 'post' &&
+						h( SchemaFields, { type: text( 'schema_type' ) || preview?.schema?.default, value: text( 'schema_data' ), missing: preview?.schema?.missing || [], replaced: preview?.schema?.replaced_by, onChange: set( 'schema_data' ) } ),
 					input( TextareaControl, 'custom_schema', __( 'Custom structured data (JSON-LD)', 'now-open-seo' ), '{ "@type": "Event", "name": "%%title%%" }', { ...area, rows: 5 } )
 				),
 			],

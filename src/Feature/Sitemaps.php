@@ -32,6 +32,7 @@ final class Sitemaps {
 		add_filter( 'wp_sitemaps_add_provider', array( self::class, 'provider' ), 10, 2 );
 		add_filter( 'wp_sitemaps_posts_query_args', array( self::class, 'post_query' ) );
 		add_filter( 'wp_sitemaps_taxonomies_query_args', array( self::class, 'term_query' ) );
+		add_filter( 'wp_sitemaps_posts_entry', array( self::class, 'post_entry' ), 10, 3 );
 		if ( Settings::enabled( 'sitemap_media' ) ) {
 			add_action(
 				'wp_sitemaps_init',
@@ -39,7 +40,6 @@ final class Sitemaps {
 					$sitemaps->renderer = new SitemapRenderer();
 				}
 			);
-			add_filter( 'wp_sitemaps_posts_entry', array( self::class, 'post_entry' ), 10, 3 );
 		}
 	}
 
@@ -103,6 +103,13 @@ final class Sitemaps {
 	 * @return array<string,mixed>
 	 */
 	public static function post_entry( array $entry, \WP_Post $post, string $post_type ): array {
+		$lastmod = self::lastmod( $post );
+		if ( '' !== $lastmod ) {
+			$entry['lastmod'] = $lastmod;
+		}
+		if ( ! Settings::enabled( 'sitemap_media' ) ) {
+			return $entry;
+		}
 		$origin = home_url( '/' );
 		if ( SeoMetaStore::get( 'post', $post->ID )->allows( 'robots_imageindex' ) ) {
 			$images = array();
@@ -121,6 +128,18 @@ final class Sitemaps {
 		}
 
 		return $entry;
+	}
+
+	/**
+	 * ISO 8601 UTC modification time, floored at the publish time so edits
+	 * imported with an older modified date never mislead crawlers.
+	 */
+	private static function lastmod( \WP_Post $post ): string {
+		$modified_ts  = (int) get_post_modified_time( 'U', true, $post );
+		$published_ts = (int) get_post_time( 'U', true, $post );
+		$timestamp    = max( $modified_ts, $published_ts );
+
+		return $timestamp > 0 ? gmdate( 'c', $timestamp ) : '';
 	}
 
 	/**

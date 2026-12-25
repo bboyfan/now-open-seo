@@ -120,7 +120,7 @@ final class AbilitiesRegistrar {
 	/**
 	 * @return array<int,array<string,mixed>>
 	 */
-	private static function tools(): array {
+	public static function tools(): array {
 		return array_merge(
 			Tools\ContextTools::definitions(),
 			Tools\ContentTools::definitions(),

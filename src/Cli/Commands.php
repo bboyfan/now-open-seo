@@ -95,7 +95,11 @@ final class Commands {
 			/* translators: %s: comma separated field names. */
 			\WP_CLI::error( sprintf( __( 'Unknown fields: %s', 'now-open-seo' ), implode( ', ', $unknown ) ) );
 		}
-		SeoMetaStore::save( $type, (int) $id, $assoc_args );
+		$refused = SeoMetaStore::save( $type, (int) $id, $assoc_args );
+		if ( $refused ) {
+			/* translators: %s: comma separated field names. */
+			\WP_CLI::error( sprintf( __( 'Invalid values, not saved: %s', 'now-open-seo' ), implode( ', ', $refused ) ) );
+		}
 
 		\WP_CLI::success( __( 'SEO values saved.', 'now-open-seo' ) );
 	}

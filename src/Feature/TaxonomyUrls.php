@@ -80,9 +80,11 @@ final class TaxonomyUrls {
 
 	public static function remember( mixed $old, mixed $value ): void {
 		self::reset();
-		$stored = (array) get_option( self::OPTION, array() );
-		$used   = array_keys( array_filter( self::TAXONOMIES, static fn( string $setting ): bool => ! empty( $old[ $setting ] ) || ! empty( $value[ $setting ] ) ) );
-		$all    = array_values( array_unique( array_merge( $stored, $used ) ) );
+		$old_arr = is_array( $old ) ? $old : array();
+		$new_arr = is_array( $value ) ? $value : array();
+		$stored  = (array) get_option( self::OPTION, array() );
+		$used    = array_keys( array_filter( self::TAXONOMIES, static fn( string $setting ): bool => ! empty( $old_arr[ $setting ] ) || ! empty( $new_arr[ $setting ] ) ) );
+		$all     = array_values( array_unique( array_merge( $stored, $used ) ) );
 		if ( $all !== $stored ) {
 			update_option( self::OPTION, $all );
 		}
@@ -139,7 +141,10 @@ final class TaxonomyUrls {
 			return $vars;
 		}
 		list( $term, $list ) = $found;
-		$parsed              = array( 'name', 'pagename', 'page', 'attachment', 'error', 'feed', 'category_name', 'product_cat', 'post_type', (string) get_post_type_object( $vars['post_type'] ?? '' )?->query_var );
+		$parsed              = array( 'name', 'pagename', 'page', 'attachment', 'error', 'category_name', 'product_cat', 'post_type', (string) get_post_type_object( $vars['post_type'] ?? '' )?->query_var );
+		if ( isset( $list['feed'] ) || ! isset( $_GET['feed'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$parsed[] = 'feed';
+		}
 
 		return array( get_taxonomy( $term->taxonomy )->query_var => $term->slug )
 			+ $list
@@ -152,7 +157,8 @@ final class TaxonomyUrls {
 			return;
 		}
 		if ( isset( $_GET['replytocom'] ) && is_singular() && Settings::enabled( 'strip_replytocom' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			wp_safe_redirect( remove_query_arg( 'replytocom', home_url( Request::path() ) . '?' . Request::query() ), 301, 'NOW Open SEO' );
+			header( 'Cache-Control: max-age=3600' );
+			wp_safe_redirect( remove_query_arg( 'replytocom', user_trailingslashit( home_url( Request::path() ) ) . '?' . Request::query() ), 301, 'NOW Open SEO' );
 			exit;
 		}
 		// WordPress answers a feed of nothing with 200.
@@ -224,9 +230,19 @@ final class TaxonomyUrls {
 	 * @return ?array{0:\WP_Term,1:array<string,string>,2:string} Term, paging or feed variables, and that part of the path.
 	 */
 	private static function find( array $taxonomies ): ?array {
-		$full               = trim( rawurldecode( Request::path() ), '/' );
+		$full = trim( rawurldecode( Request::path() ), '/' );
+		if ( '' === $full || ! $taxonomies ) {
+			return null;
+		}
 		list( $path, $list ) = self::split( $full );
-		if ( '' === $path || ! $taxonomies ) {
+		// A child term whose own slug is "feed" or "atom" wins over a parent's feed suffix.
+		if ( $path !== $full && isset( $list['feed'] ) ) {
+			$exact = self::terms_at( $full, $taxonomies, Language::current() );
+			if ( $exact && self::may_use( $full, $exact[0]->taxonomy, Language::of_term( $exact[0] ), array_column( $exact, 'taxonomy' ) ) ) {
+				return array( $exact[0], array(), '' );
+			}
+		}
+		if ( '' === $path ) {
 			return null;
 		}
 		$terms = self::terms_at( $path, $taxonomies, Language::current() );
@@ -279,13 +295,14 @@ final class TaxonomyUrls {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders -- Language plugins would hide the other languages from get_terms().
 		$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT tt.term_id, tt.taxonomy FROM {$wpdb->terms} t JOIN {$wpdb->term_taxonomy} tt ON tt.term_id = t.term_id WHERE t.slug = %s AND tt.taxonomy IN ( {$in} )", sanitize_title( wp_basename( $path ) ), ...$taxonomies ) );
 		$found = array();
+		$target = strtolower( $path );
 		foreach ( $taxonomies as $taxonomy ) {
 			foreach ( $rows as $row ) {
 				if ( $row->taxonomy !== $taxonomy ) {
 					continue;
 				}
 				$term = get_term( (int) $row->term_id, $taxonomy );
-				if ( $term instanceof \WP_Term && self::term_path( $term ) === $path && self::same_language( Language::of_term( $term ), $language ) ) {
+				if ( $term instanceof \WP_Term && strtolower( self::term_path( $term ) ) === $target && self::same_language( Language::of_term( $term ), $language ) ) {
 					$found[] = $term;
 				}
 			}
@@ -309,17 +326,27 @@ final class TaxonomyUrls {
 	}
 
 	private static function has_content( string $path, string $language ): bool {
-		foreach ( self::content()[ wp_basename( $path ) ] ?? array() as $post ) {
+		$candidates = self::content()[ strtolower( wp_basename( $path ) ) ] ?? array();
+		if ( ! $candidates ) {
+			return false;
+		}
+		_prime_post_caches( array_map( static fn( object $p ): int => (int) $p->ID, $candidates ), false, false );
+		$target = strtolower( $path );
+		foreach ( $candidates as $post ) {
 			if ( 'page' === $post->post_type ) {
 				// A static front page has no address of its own, but keeps its slug.
 				$own = get_page_uri( (int) $post->ID );
 			} else {
 				// Visitors get a "?p=" address for private and scheduled posts.
-				$public              = clone get_post( (int) $post->ID );
+				$post_obj = get_post( (int) $post->ID );
+				if ( ! $post_obj instanceof \WP_Post ) {
+					continue;
+				}
+				$public              = clone $post_obj;
 				$public->post_status = 'publish';
 				$own                 = Request::relative( (string) get_permalink( $public ) );
 			}
-			if ( trim( rawurldecode( $own ), '/' ) === $path && self::same_language( Language::of_post( (int) $post->ID, $post->post_type ), $language ) ) {
+			if ( strtolower( trim( rawurldecode( $own ), '/' ) ) === $target && self::same_language( Language::of_post( (int) $post->ID, $post->post_type ), $language ) ) {
 				return true;
 			}
 		}
@@ -344,7 +371,7 @@ final class TaxonomyUrls {
 			self::$content_cache[ $context ] = array();
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders -- No API compares both tables.
 			foreach ( $wpdb->get_results( $wpdb->prepare( "SELECT DISTINCT p.ID, p.post_type, p.post_name FROM {$wpdb->term_taxonomy} tt JOIN {$wpdb->terms} t ON t.term_id = tt.term_id JOIN {$wpdb->posts} p ON p.post_name = t.slug WHERE tt.taxonomy IN ( {$in_tax} ) AND p.post_type IN ( {$in_type} ) AND p.post_status IN ( 'publish', 'private', 'future' )", ...$taxonomies, ...$types ) ) as $row ) {
-				self::$content_cache[ $context ][ rawurldecode( $row->post_name ) ][] = $row;
+				self::$content_cache[ $context ][ strtolower( rawurldecode( $row->post_name ) ) ][] = $row;
 			}
 		}
 
@@ -381,7 +408,7 @@ final class TaxonomyUrls {
 		$context = self::context();
 		if ( ! isset( self::$rules_cache[ $context ] ) ) {
 			global $wp_rewrite;
-			$reserved = array( $wp_rewrite->author_base, $wp_rewrite->search_base, $wp_rewrite->feed_base, $wp_rewrite->comments_base, $wp_rewrite->pagination_base, 'page', rest_get_url_prefix(), 'wp-admin', 'wp-login.php' );
+			$reserved = array( $wp_rewrite->author_base, $wp_rewrite->search_base, $wp_rewrite->feed_base, $wp_rewrite->comments_base, $wp_rewrite->pagination_base, 'page', rest_get_url_prefix(), '.well-known', 'wp-admin', 'wp-login.php', 'wp-content', 'wp-includes', 'wp-cron.php', 'xmlrpc.php', 'robots.txt', 'wp-sitemap.xml', 'llms.txt', 'news-sitemap.xml', 'feeds' );
 			// Everything below the base of a post type or taxonomy is theirs.
 			foreach ( array_merge( get_post_types( array( 'public' => true ) ), get_taxonomies( array( 'public' => true ) ) ) as $owner ) {
 				$reserved[] = (string) strstr( (string) $wp_rewrite->get_extra_permastruct( $owner ), '%', true );

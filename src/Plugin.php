@@ -27,6 +27,7 @@ final class Plugin {
 		Feature\NewsSitemap::class,
 		Feature\RobotsTxt::class,
 		Feature\LlmsTxt::class,
+		Feature\AgentReady::class,
 		Feature\IndexNowSubmitter::class,
 		Feature\AttachmentPages::class,
 		Feature\TaxonomyUrls::class,
@@ -39,6 +40,12 @@ final class Plugin {
 		Feature\NotFoundLog::class,
 		Feature\HtmlSitemap::class,
 		Feature\Breadcrumbs::class,
+		Feature\PreferredSource::class,
+		Feature\BlockBindings::class,
+		Feature\CleanFilenames::class,
+		Feature\FreezeModifiedDate::class,
+		Feature\SeoAlerts::class,
+		Feature\BrokenLinks::class,
 		Rest\SeoField::class,
 		Rest\EditorController::class,
 		Rest\ToolsController::class,
@@ -92,5 +99,6 @@ final class Plugin {
 	public static function deactivate(): void {
 		wp_unschedule_hook( Database::DAILY_EVENT );
 		wp_unschedule_hook( Feature\IndexNowSubmitter::EVENT );
+		wp_unschedule_hook( Feature\BrokenLinks::BATCH_EVENT );
 	}
 }

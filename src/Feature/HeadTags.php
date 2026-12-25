@@ -6,6 +6,7 @@
 namespace NowOpenSeo\Feature;
 
 use NowOpenSeo\Data\PageContext;
+use NowOpenSeo\Data\PrimaryTerm;
 use NowOpenSeo\Data\SeoReader;
 use NowOpenSeo\Data\Settings;
 
@@ -164,7 +165,7 @@ final class HeadTags {
 			array( 'property', 'article:modified_time', $article ? get_post_modified_time( 'c', true, $post ) : null ),
 		);
 		if ( $article && '' === $post->post_password ) {
-			$section = \NowOpenSeo\Data\PrimaryTerm::of( $post );
+			$section = PrimaryTerm::of( $post );
 			if ( $section ) {
 				$tags[] = array( 'property', 'article:section', html_entity_decode( $section->name, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
 			}

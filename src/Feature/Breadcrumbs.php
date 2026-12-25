@@ -56,10 +56,11 @@ final class Breadcrumbs {
 		$items = '';
 		foreach ( $trail as $index => $item ) {
 			$label  = esc_html( $item['name'] );
+			$url    = null !== $item['url'] ? trim( $item['url'] ) : '';
 			$items .= '<li>' . match ( true ) {
-				$index === $last      => '<span aria-current="page">' . $label . '</span>',
-				null === $item['url'] => $label,
-				default               => '<a href="' . esc_url( $item['url'] ) . '">' . $label . '</a>',
+				$index === $last => '<span aria-current="page">' . $label . '</span>',
+				'' === $url      => $label,
+				default          => '<a href="' . esc_url( $url ) . '">' . $label . '</a>',
 			} . '</li>';
 		}
 

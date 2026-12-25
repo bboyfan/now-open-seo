@@ -218,10 +218,25 @@ final class SettingsPage {
 					array(
 						'title'  => __( 'AI crawlers', 'now-open-seo' ),
 						'fields' => array(
-							'ai_search'    => array( __( 'AI search', 'now-open-seo' ), 'checkbox', __( 'Let AI assistants read and cite this site', 'now-open-seo' ) ),
-							'ai_training'  => array( __( 'AI training', 'now-open-seo' ), 'checkbox', __( 'Let AI companies use this site to train models', 'now-open-seo' ) ),
-							'llms_enabled' => array( __( 'llms.txt', 'now-open-seo' ), 'checkbox', __( 'Serve a content index for AI assistants at /llms.txt. Google Search does not use this file.', 'now-open-seo' ) ),
-							'llms_intro'   => array( __( 'llms.txt introduction', 'now-open-seo' ), 'textarea', 'when' => 'llms_enabled' ),
+							'ai_search'           => array( __( 'AI search', 'now-open-seo' ), 'checkbox', __( 'Let AI assistants read and cite this site', 'now-open-seo' ) ),
+							'ai_training'         => array( __( 'AI training', 'now-open-seo' ), 'checkbox', __( 'Let AI companies use this site to train models', 'now-open-seo' ) ),
+							'llms_enabled'        => array( __( 'llms.txt', 'now-open-seo' ), 'checkbox', __( 'Serve a content index for AI assistants at /llms.txt. Google Search does not use this file.', 'now-open-seo' ) ),
+							'llms_intro'          => array( __( 'llms.txt introduction', 'now-open-seo' ), 'textarea', 'when' => 'llms_enabled' ),
+							'agent_ready_enabled' => array( __( 'Agent readiness', 'now-open-seo' ), 'checkbox', __( 'Send Link headers and /.well-known discovery files, and answer ?format=md or Accept: text/markdown with Markdown; password-protected, locked and noindex content is left out. robots.txt gets a Content-Signal line that always allows search and follows the AI search and AI training switches above.', 'now-open-seo' ) ),
+						),
+					),
+					array(
+						'title'  => __( 'Media and dates', 'now-open-seo' ),
+						'fields' => array(
+							'clean_filename'       => array( __( 'Clean uploaded filenames', 'now-open-seo' ), 'checkbox', __( 'Normalize accents, spaces and special symbols on new uploads while keeping CJK characters.', 'now-open-seo' ) ),
+							'freeze_modified_date' => array( __( 'Freeze modified date globally', 'now-open-seo' ), 'checkbox', __( 'Keep post modified dates unchanged when saving unless a custom date is set.', 'now-open-seo' ) ),
+						),
+					),
+					array(
+						'title'  => __( 'SEO alerts', 'now-open-seo' ),
+						'fields' => array(
+							'seo_alerts_enabled'    => array( __( 'Daily health alerts', 'now-open-seo' ), 'checkbox', __( 'Check once a day that the home page, robots.txt and the XML sitemap can be crawled, and send an e-mail when something newly fails. A check that cannot be completed, for example after a timeout, sends nothing.', 'now-open-seo' ) ),
+							'seo_alerts_recipients' => array( __( 'Recipients', 'now-open-seo' ), 'text', __( 'Comma-separated e-mail addresses. Leave empty for the site admin e-mail.', 'now-open-seo' ), 'when' => 'seo_alerts_enabled' ),
 						),
 					),
 					array(
@@ -322,6 +337,8 @@ final class SettingsPage {
 									'write' => __( 'Read and change', 'now-open-seo' ),
 								),
 							),
+							'mcp_builtin_enabled' => array( __( 'Built-in MCP server', 'now-open-seo' ), 'checkbox', __( 'Serve Streamable HTTP directly at /wp-json/now-open-seo-mcp/v1 without needing the MCP Adapter plugin.', 'now-open-seo' ) ),
+							'mcp_oauth_enabled'   => array( __( 'OAuth 2.1 login', 'now-open-seo' ), 'checkbox', __( 'Allow remote AI clients (such as claude.ai) to connect with OAuth 2.1 + PKCE S256 over HTTPS.', 'now-open-seo' ), 'when' => 'mcp_builtin_enabled' ),
 						),
 					),
 					array(
@@ -568,9 +585,12 @@ final class SettingsPage {
 				'help'   => self::hours_help(),
 				'fields' => array(
 					'org_opening_hours' => array( __( 'Opening hours', 'now-open-seo' ), 'textarea', __( 'One line per rule, for example Mo-Fr 09:00-12:00, 13:00-18:00', 'now-open-seo' ) ),
-					'org_price_range'   => array( __( 'Price range', 'now-open-seo' ), 'short' => true ),
-					'org_latitude'      => array( __( 'Latitude', 'now-open-seo' ), 'short' => true ),
-					'org_longitude'     => array( __( 'Longitude', 'now-open-seo' ), 'short' => true ),
+					'org_price_range'          => array( __( 'Price range', 'now-open-seo' ), 'short' => true ),
+					'org_latitude'             => array( __( 'Latitude', 'now-open-seo' ), 'short' => true ),
+					'org_longitude'            => array( __( 'Longitude', 'now-open-seo' ), 'short' => true ),
+					'org_cuisine'              => array( __( 'Cuisine', 'now-open-seo' ), 'text', '', array(), 'when' => 'org_type=Restaurant' ),
+					'org_menu'                 => array( __( 'Menu URL', 'now-open-seo' ), 'url', '', array(), 'when' => 'org_type=Restaurant' ),
+					'org_accepts_reservations' => array( __( 'Accepts reservations', 'now-open-seo' ), 'text', __( 'Yes, No or a reservation URL.', 'now-open-seo' ), array(), 'when' => 'org_type=Restaurant' ),
 				),
 			),
 		);

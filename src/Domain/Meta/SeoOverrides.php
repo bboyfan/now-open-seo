@@ -34,6 +34,9 @@ final class SeoOverrides {
 		'max_image_preview',
 		'max_video_preview',
 		'unavailable_after',
+		'freeze_modified_date',
+		'custom_modified_date',
+		'schema_data',
 	);
 
 	/**
@@ -57,6 +60,15 @@ final class SeoOverrides {
 		'BlogPosting',
 		'NewsArticle',
 		'TechArticle',
+		'LocalBusiness',
+		'Event',
+		'Recipe',
+		'Course',
+		'JobPosting',
+		'SoftwareApplication',
+		'Service',
+		'Review',
+		'VideoObject',
 		'None',
 	);
 
@@ -93,6 +105,24 @@ final class SeoOverrides {
 		if ( preg_match( '/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?(Z|[+-]\d{2}:\d{2})$/', $value, $dt ) ) {
 			$valid_date = checkdate( (int) $dt[2], (int) $dt[3], (int) $dt[1] );
 			$valid_time = (int) $dt[4] < 24 && (int) $dt[5] < 60 && ( '' === $dt[6] || (int) $dt[6] < 60 );
+
+			return $valid_date && $valid_time ? $dt[0] : null;
+		}
+
+		return null;
+	}
+
+	/**
+	 * Validate a custom modified date: YYYY-MM-DD, YYYY-MM-DD HH:MM(:SS), or ISO datetime.
+	 */
+	public static function valid_date( string $value ): ?string {
+		$value = trim( $value );
+		if ( preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', $value, $date ) ) {
+			return checkdate( (int) $date[2], (int) $date[3], (int) $date[1] ) ? $date[0] : null;
+		}
+		if ( preg_match( '/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?(?:Z|[+-]\d{2}:\d{2})?$/', $value, $dt ) ) {
+			$valid_date = checkdate( (int) $dt[2], (int) $dt[3], (int) $dt[1] );
+			$valid_time = (int) $dt[4] < 24 && (int) $dt[5] < 60 && (int) ( $dt[6] ?? 0 ) < 60;
 
 			return $valid_date && $valid_time ? $dt[0] : null;
 		}

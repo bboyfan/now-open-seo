@@ -1,0 +1,51 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "now-open-seo/preferred-source",
+	"title": "Add to Google favorites",
+	"category": "widgets",
+	"description": "Lets readers add this site to their favorites on Google.",
+	"textdomain": "now-open-seo",
+	"attributes": {
+		"label": {
+			"type": "string",
+			"default": ""
+		},
+		"domain": {
+			"type": "string",
+			"default": ""
+		},
+		"showIcon": {
+			"type": "boolean",
+			"default": true
+		},
+		"mode": {
+			"type": "string",
+			"default": "link"
+		},
+		"theme": {
+			"type": "string",
+			"default": "light"
+		},
+		"lang": {
+			"type": "string",
+			"default": ""
+		}
+	},
+	"supports": {
+		"html": false,
+		"align": [ "left", "center", "right" ],
+		"color": {
+			"background": true,
+			"text": true
+		},
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"typography": {
+			"fontSize": true
+		}
+	},
+	"editorScript": "now-open-seo-preferred-source-block"
+}

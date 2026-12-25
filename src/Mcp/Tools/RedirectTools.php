@@ -72,7 +72,10 @@ final class RedirectTools {
 				'label'       => __( 'Delete a redirect', 'now-open-seo' ),
 				'description' => __( 'Deletes a redirect rule by ID. Needs confirm true.', 'now-open-seo' ),
 				'properties'  => array(
-					'id'      => array( 'type' => 'integer' ),
+					'id'      => array(
+						'type'    => 'integer',
+						'minimum' => 1,
+					),
 					'confirm' => array(
 						'type'    => 'boolean',
 						'default' => false,

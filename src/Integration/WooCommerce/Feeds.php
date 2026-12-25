@@ -38,6 +38,10 @@ final class Feeds {
 		VirtualFiles::add( self::REVIEWS_PATH, 'application/xml', static fn(): string => self::cached( 'reviews', self::reviews( ... ) ) );
 	}
 
+	public static function cache_key( string $feed ): string {
+		return 'now_open_seo_feed_' . md5( implode( '|', array( $feed, home_url( '/' ), get_locale(), Language::current() ) ) );
+	}
+
 	/**
 	 * Anyone can request a feed and building one reads the whole catalog, so
 	 * repeated requests get the same copy for a few minutes.
@@ -48,9 +52,8 @@ final class Feeds {
 		if ( ! Settings::enabled( 'feed_' . $feed ) ) {
 			return '';
 		}
-		$language = Language::current();
-		$key      = 'now_open_seo_feed_' . $feed . ( '' === $language ? '' : '_' . $language );
-		$xml      = get_transient( $key );
+		$key = self::cache_key( $feed );
+		$xml = get_transient( $key );
 		if ( ! is_string( $xml ) ) {
 			$xml = $render();
 			set_transient( $key, $xml, self::CACHE_SECONDS );

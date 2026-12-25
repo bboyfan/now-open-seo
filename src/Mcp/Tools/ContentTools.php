@@ -7,7 +7,6 @@ namespace NowOpenSeo\Mcp\Tools;
 
 use NowOpenSeo\Data\PageContext;
 use NowOpenSeo\Data\PostContent;
-use NowOpenSeo\Data\Sanitize;
 use NowOpenSeo\Data\SeoMetaStore;
 use NowOpenSeo\Data\SeoReader;
 use NowOpenSeo\Domain\Meta\SeoOverrides;
@@ -50,6 +49,7 @@ final class ContentTools {
 			),
 			'id'   => array(
 				'type'        => 'integer',
+				'minimum'     => 1,
 				'description' => __( 'Post or term ID.', 'now-open-seo' ),
 			),
 		);
@@ -59,6 +59,7 @@ final class ContentTools {
 				'type'      => 'string',
 				'maxLength' => match ( true ) {
 					'custom_schema' === $field => 20000,
+					'schema_data' === $field => 10000,
 					'canonical' === $field || str_ends_with( $field, '_image' ) || str_ends_with( $field, 'description' ) => 2000,
 					'focus_keywords' === $field || str_ends_with( $field, 'title' ) => 500,
 					default => 200,
@@ -158,7 +159,7 @@ final class ContentTools {
 			return self::not_found();
 		}
 		$values  = (array) $input['values'];
-		$invalid = self::invalid_fields( $type, $id, $values );
+		$invalid = SeoMetaStore::refused( $type, $id, $values );
 		if ( $invalid ) {
 			return ToolResult::error( 'invalid_param', __( 'Some values are not valid. Nothing was saved.', 'now-open-seo' ), array( 'fields' => $invalid ) );
 		}
@@ -174,24 +175,6 @@ final class ContentTools {
 		return array(
 			'before' => $before,
 			'after'  => self::snapshot( $manual, SeoReader::read( $context, $manual )->to_array() ),
-		);
-	}
-
-	/**
-	 * Fields with a value the store would drop, which would delete the stored one.
-	 *
-	 * @param array<string,mixed> $values
-	 * @return string[]
-	 */
-	private static function invalid_fields( string $type, int $id, array $values ): array {
-		return array_values(
-			array_filter(
-				array_intersect( SeoOverrides::TEXT, array_keys( $values ) ),
-				// The item's own address is a valid canonical although nothing is stored for it, so only its form counts.
-				static fn( string $field ): bool => '' !== $values[ $field ] && ( 'canonical' === $field
-					? '' === Sanitize::url( $values[ $field ] )
-					: null === SeoMetaStore::draft( $type, $id, array( $field => $values[ $field ] ) )->text( $field ) )
-			)
 		);
 	}
 

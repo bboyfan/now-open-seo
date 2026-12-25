@@ -20,7 +20,14 @@ final class Bricks {
 	private const CONTENT_META = '_bricks_page_content_2';
 	private const MODE_META    = '_bricks_editor_mode';
 
+	/**
+	 * @var array<int,array<int,array<int,mixed>>>
+	 */
+	private static array $lock_cache = array();
+
 	public static function register(): void {
+		add_action( 'switch_blog', array( self::class, 'reset_lock_cache' ) );
+		add_action( 'clean_post_cache', array( self::class, 'reset_lock_cache' ) );
 		add_filter( 'now_open_seo_post_types', array( self::class, 'exclude_templates' ) );
 		add_filter( 'now_open_seo_post_content', array( self::class, 'post_content' ), 10, 2 );
 		add_filter( 'now_open_seo_post_images', array( self::class, 'post_images' ), 10, 3 );
@@ -139,16 +146,20 @@ final class Bricks {
 		return false;
 	}
 
+	public static function reset_lock_cache(): void {
+		self::$lock_cache = array();
+	}
+
 	/**
 	 * The conditions of every published template that asks for its own
-	 * password, read once per request. A schedule is not evaluated.
+	 * password, read once per request and site. A schedule is not evaluated.
 	 *
 	 * @return array<int,array<int,mixed>>
 	 */
 	private static function lock_conditions(): array {
-		static $found = null;
-		if ( null !== $found ) {
-			return $found;
+		$blog_id = get_current_blog_id();
+		if ( isset( self::$lock_cache[ $blog_id ] ) ) {
+			return self::$lock_cache[ $blog_id ];
 		}
 		$found     = array();
 		$templates = get_posts(
@@ -172,7 +183,7 @@ final class Bricks {
 			}
 		}
 
-		return $found;
+		return self::$lock_cache[ $blog_id ] = $found;
 	}
 
 	/**
@@ -187,7 +198,7 @@ final class Bricks {
 			if ( ! isset( $condition['main'] ) ) {
 				continue;
 			}
-			$excludes = isset( $condition['exclude'] );
+			$excludes = ! empty( $condition['exclude'] );
 			$matches  = match ( $condition['main'] ) {
 				'ids'      => (bool) array_intersect(
 					isset( $condition['idsIncludeChildren'] ) ? array( $post->ID, ...get_post_ancestors( $post ) ) : array( $post->ID ),

@@ -4,6 +4,12 @@ A complete, free SEO plugin for WordPress and WooCommerce. No upsells, no tracki
 
 Requires WordPress 6.7+ and PHP 8.1+. GPL-2.0-or-later.
 
+[繁體中文說明](README.zh-TW.md) · [Security](SECURITY.md)
+
+## Install
+
+Download the ZIP of a release, or build it from this repository with `bin/build-zip.sh`, then upload it in **Plugins → Add New → Upload Plugin**.
+
 ## Features
 
 | Area | What you get |
@@ -19,6 +25,8 @@ Requires WordPress 6.7+ and PHP 8.1+. GPL-2.0-or-later.
 | WooCommerce | `Product`/`ProductGroup` data, Google Merchant Center, Meta catalog and Google product review feeds with a report of what is missing; shipping costs, delivery times and return policy |
 | Bricks | Descriptions, analysis, images and videos from the builder content |
 | Search Console | Clicks, terms and pages, sitemap submission; connects with your own service account |
+| Health and publishing | Daily crawl check with e-mail alerts, broken link scan, frozen or custom modified date, clean upload names, Google favorites button, SEO metadata CSV |
+| AI agents | Built-in MCP server with OAuth or application passwords, discovery files and Markdown for public pages (off by default) |
 | Content list | Problems of every page and term, filters, editing in the list |
 | Migration | Imports SEOPress, Yoast SEO and Rank Math, including redirects, barcodes and site-wide settings; JSON export and restore |
 | AI agents | Tools for reading and changing SEO values, settings, redirects and Search Console data, with trial runs, through the official [MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) |

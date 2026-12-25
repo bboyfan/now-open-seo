@@ -33,10 +33,11 @@ $japan_add = static function ( string $type, array $settings ) use ( $japan ): i
 };
 $japan_add( 'flat_rate', array( 'title' => 'Blank', 'tax_status' => 'none', 'cost' => '' ) );
 $parcel = $japan_add( 'flat_rate', array( 'title' => 'Parcel', 'tax_status' => 'none', 'cost' => '4.90' ) );
+$japan_add( 'free_shipping', array( 'title' => 'Free over 1000', 'requires' => 'min_amount', 'min_amount' => '1.000' ) );
 $pickup = $japan_add( 'local_pickup', array( 'title' => 'Counter', 'tax_status' => 'none', 'cost' => '' ) );
 $japan_rates = array_values( array_filter( ShippingServices::rates(), static fn( array $rate ): bool => 'JP' === $rate['country'] ) );
 $check( array( 'Parcel' ) === array_column( $japan_rates, 'service' ), 'a blank flat rate is not free shipping', $japan_rates );
-$check( 4.9 === (float) ( $japan_rates[0]['price'] ?? 0 ), 'a stored 4.90 stays 4.90 with a decimal comma', $japan_rates );
+$check( 4.9 === (float) ( $japan_rates[0]['price'] ?? 0 ) && 1000.0 === (float) ( $japan_rates[0]['free_from'] ?? 0 ), '4.90 stays 4.90 and 1.000 thousand-grouped threshold stays 1000', $japan_rates );
 
 $japan_nodes = static function ( int $instance ): array {
 	$nodes = array_column( ShippingServices::nodes( home_url( '/' ) ), null, '@id' );
@@ -81,7 +82,7 @@ foreach ( array( $external, $grouped ) as $item ) {
 $check( 50.0 === (float) ProductReader::price( wc_get_product( $grouped->get_id() ) ), 'a draft child does not set the grouped price', ProductReader::price( wc_get_product( $grouped->get_id() ) ) );
 $check( $before === Feeds::diagnostics(), 'external and grouped products are not reported as incomplete', array( $before, Feeds::diagnostics() ) );
 foreach ( array( 'google-merchant' => 'google', 'meta-catalog' => 'meta' ) as $file => $channel ) {
-	delete_transient( "now_open_seo_feed_{$channel}" );
+	delete_transient( Feeds::cache_key( $channel ) );
 	$feed = $get( "/feeds/{$file}.xml" )['body'];
 	$check( str_contains( $feed, '<channel>' ) && ! str_contains( $feed, 'Sold elsewhere' ) && ! str_contains( $feed, 'Tea set group' ), "no external or grouped products in the {$channel} feed", $feed );
 }
@@ -109,8 +110,8 @@ $check( array( array( $mug_ids[0] ), array( $mug_ids[1] ) ) === array_column( ar
 foreach ( array_merge( array( $external->get_id(), $grouped->get_id(), $group_child->get_id(), $group_draft->get_id() ), $mug_ids, array( $mug->get_id(), $commerce_image ) ) as $commerce_id ) {
 	wp_delete_post( $commerce_id, true );
 }
-delete_transient( 'now_open_seo_feed_google' );
-delete_transient( 'now_open_seo_feed_meta' );
+delete_transient( Feeds::cache_key( 'google' ) );
+delete_transient( Feeds::cache_key( 'meta' ) );
 
 /* Bricks: nothing without Bricks, and nothing a visitor does not get. */
 $bricks_elements = array(
@@ -140,7 +141,7 @@ $locked_plain = $post( array( 'post_type' => 'page', 'post_title' => 'Members Pl
 $unlisted     = $post( array( 'post_type' => 'page', 'post_title' => 'Not Members', 'post_name' => 'not-members', 'post_content' => 'Open words stay readable.' ) );
 $lock         = $post( array( 'post_type' => 'bricks_template', 'post_title' => 'Lock' ) );
 update_post_meta( $lock, '_bricks_template_type', 'password_protection' );
-update_post_meta( $lock, '_bricks_template_settings', array( 'passwordProtectionPassword' => 'secret', 'templateConditions' => array( array( 'main' => 'ids', 'ids' => array( $locked_built, $locked_plain ) ) ) ) );
+update_post_meta( $lock, '_bricks_template_settings', array( 'passwordProtectionPassword' => 'secret', 'templateConditions' => array( array( 'main' => 'ids', 'ids' => array( $locked_built, $locked_plain ), 'exclude' => false ) ) ) );
 file_put_contents( WPMU_PLUGIN_DIR . '/commerce-bricks.php', "<?php define( 'BRICKS_VERSION', 'test' );" );
 $page_head = static fn( int $id ): string => (string) strstr( $get( get_permalink( $id ) )['body'], '</head>', true );
 $head      = $page_head( $locked_built );

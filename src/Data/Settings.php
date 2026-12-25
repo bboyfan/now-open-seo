@@ -56,6 +56,9 @@ final class Settings {
 		'org_opening_hours'       => '',
 		'org_latitude'            => '',
 		'org_longitude'           => '',
+		'org_cuisine'             => '',
+		'org_menu'                => '',
+		'org_accepts_reservations' => '',
 		'org_same_as'             => '',
 		'sitemap_enabled'         => true,
 		'sitemap_authors'         => false,
@@ -67,7 +70,12 @@ final class Settings {
 		'robots_extra'            => '',
 		'llms_enabled'            => false,
 		'llms_intro'              => '',
+		'agent_ready_enabled'     => false,
 		'indexnow_enabled'        => false,
+		'clean_filename'          => false,
+		'freeze_modified_date'    => false,
+		'seo_alerts_enabled'      => false,
+		'seo_alerts_recipients'   => '',
 		'redirect_on_move'        => true,
 		'attachment_redirect'     => true,
 		'strip_category_base'     => false,
@@ -103,9 +111,11 @@ final class Settings {
 		'feed_condition'          => '',
 		'gsc_property'            => '',
 		'mcp_access'              => 'read',
+		'mcp_builtin_enabled'     => false,
+		'mcp_oauth_enabled'       => false,
 	);
 
-	private const URLS = array( 'default_image', 'org_logo', 'return_policy_url' );
+	private const URLS = array( 'default_image', 'org_logo', 'return_policy_url', 'org_menu' );
 
 	private const MULTILINE = array( 'org_same_as', 'robots_extra', 'llms_intro', 'org_opening_hours', 'redirect_ignored_params' );
 

@@ -55,7 +55,7 @@ Repeated titles are found in the browser, because only the finished list knows a
 | Settings | Settings API, one option |
 | Saving in the block editor | A REST field on the post; dirty state, permission and errors come from core |
 | AI suggestions | The core AI client; no key is stored here |
-| AI agents | The Abilities API. `Mcp\AbilitiesRegistrar` registers the tools of `Mcp\Tools`; `Mcp\McpInit` hands them to the official MCP Adapter plugin, which is not bundled |
+| AI agents | The Abilities API. `Mcp\AbilitiesRegistrar` registers the tools of `Mcp\Tools`; `Mcp\McpInit` hands them to the official MCP Adapter plugin, which is not bundled. `Mcp\BuiltinServer` serves the same definitions without either, so nothing a tool runs may call the Abilities API |
 
 `VirtualFiles` serves `/llms.txt`, `/indexnow-key.txt`, `/news-sitemap.xml` and the feeds by comparing the request path. It needs no rewrite rules. `TaxonomyUrls` works the same way for categories, tags and their product versions: it shortens links, looks up requests and redirects the long addresses. After a switch is turned off, the short addresses lead back to the long ones.
 
@@ -64,12 +64,16 @@ Repeated titles are found in the browser, because only the finished list knows a
 | Where | What |
 |---|---|
 | Option `now_open_seo_settings` | All settings; defaults live in `Data\Settings` |
-| Post and term meta `_now_open_seo_{field}` | One row per non-empty field; the fields are listed in `Domain\Meta\SeoOverrides` |
+| Post and term meta `_now_open_seo_{field}` | One row per non-empty field; the fields are listed in `Domain\Meta\SeoOverrides` (includes `freeze_modified_date`, `custom_modified_date`, `schema_data`) |
 | Product meta `_now_open_seo_mpn`, `_condition`, `_google_category`, `_no_identifier` | Feed attributes |
 | Table `{prefix}now_open_seo_redirects` | Redirect rules |
 | Table `{prefix}now_open_seo_404` | Missing paths, at most 2,000 |
+| Table `{prefix}now_open_seo_broken_links` | Broken links found by the background scanner |
 | Option `now_open_seo_short_urls` | Taxonomies that ever had short addresses |
 | Option `now_open_seo_list_version` | Version of the cached public lists |
+| Option `now_open_seo_alerts_state` | Last health-alert state for state-transition email deduplication |
+| Option `now_open_seo_broken_links_state` | Background broken-link scanner state |
+| Options `now_open_seo_oauth_clients`, `now_open_seo_oauth_codes`, `now_open_seo_oauth_token_index` & user meta `_now_open_seo_oauth_tokens` | OAuth 2.1 for the built-in MCP server (`/wp-json/now-open-seo-mcp/v1`): clients (never used: dropped after 1 day; no connection: after 90), short-lived codes, and one hashed token pair per connection. A refresh replaces the pair; a spent refresh token or a password change ends the connection |
 | Option `now_open_seo_gsc_account` | Search Console key, not autoloaded; `NOW_OPEN_SEO_GSC_KEY` in `wp-config.php` replaces it |
 
 Deleting the plugin removes all of it.

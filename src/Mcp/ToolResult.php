@@ -33,7 +33,8 @@ final class ToolResult {
 	 * The MCP Adapter forwards only the message, so the message carries every field.
 	 */
 	public static function format( \WP_Error $error ): \WP_Error {
-		$data    = (array) $error->get_error_data();
+		$raw     = $error->get_error_data();
+		$data    = is_array( $raw ) ? $raw : array();
 		$message = wp_json_encode(
 			array(
 				'error' => array(

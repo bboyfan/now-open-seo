@@ -34,89 +34,89 @@ msgstr "標題、社群分享卡片、結構化資料、網站地圖、轉址、
 msgid "WENSZU"
 msgstr "WENSZU"
 
-#: src/Admin/Actions.php:44
+#: src/Admin/Actions.php:47
 msgid "You are not allowed to do this."
 msgstr "你沒有執行這項操作的權限。"
 
-#: src/Admin/Actions.php:58
+#: src/Admin/Actions.php:67
 msgid "Unknown action."
 msgstr "不明的操作。"
 
-#: src/Admin/Actions.php:75
+#: src/Admin/Actions.php:84
 msgid "Enter a source path. A pattern must not match the whole site."
 msgstr "請輸入來源路徑。比對規則不可涵蓋整個網站。"
 
-#: src/Admin/Actions.php:76
+#: src/Admin/Actions.php:85
 msgid "The regular expression is not valid."
 msgstr "正規表示式無效。"
 
-#: src/Admin/Actions.php:77
+#: src/Admin/Actions.php:86
 msgid "Enter a target address."
 msgstr "請輸入目標網址。"
 
-#: src/Admin/Actions.php:79
+#: src/Admin/Actions.php:88
 msgid "The target leads back to the source."
 msgstr "目標會導回來源網址。"
 
-#: src/Admin/Actions.php:80
+#: src/Admin/Actions.php:89
 msgid "The redirect could not be saved."
 msgstr "無法儲存轉址。"
 
-#: src/Admin/Actions.php:98
-#: src/Cli/Commands.php:246
+#: src/Admin/Actions.php:107
+#: src/Cli/Commands.php:250
 msgid "Redirect saved."
 msgstr "轉址已儲存。"
 
-#: src/Admin/Actions.php:123
+#: src/Admin/Actions.php:132
 msgid "Choose an action."
 msgstr "請選擇操作。"
 
-#: src/Admin/Actions.php:126
+#: src/Admin/Actions.php:135
 msgid "Redirects updated."
 msgstr "轉址已更新。"
 
-#: src/Admin/Actions.php:171
-#: src/Admin/Actions.php:177
+#: src/Admin/Actions.php:180
+#: src/Admin/Actions.php:186
 msgid "Choose a JSON file exported by NOW Open SEO."
 msgstr "請選擇由 NOW Open SEO 匯出的 JSON 檔案。"
 
 #. translators: 1: number of settings, 2: number of redirects, 3: number of skipped redirects.
-#: src/Admin/Actions.php:183
+#: src/Admin/Actions.php:192
 #, php-format
 msgid "Imported %1$d settings and %2$d redirects; skipped %3$d."
 msgstr "已匯入 %1$d 項設定與 %2$d 筆轉址；略過 %3$d 筆。"
 
-#: src/Admin/Actions.php:211
+#: src/Admin/Actions.php:221
 msgid "Search Console is connected."
 msgstr "已連接 Search Console。"
 
-#: src/Admin/Actions.php:217
+#: src/Admin/Actions.php:227
 msgid "Search Console is disconnected and the key is deleted."
 msgstr "已中斷 Search Console 連接，金鑰也已刪除。"
 
-#: src/Admin/Actions.php:223
+#: src/Admin/Actions.php:233
 msgid "The sitemap was submitted to Google."
 msgstr "網站地圖已提交給 Google。"
 
-#: src/Admin/EditorPanel.php:62
-#: src/Admin/EditorPanel.php:77
+#: src/Admin/EditorPanel.php:63
+#: src/Admin/EditorPanel.php:78
 #: assets/block-editor.js:7
 msgid "Search and sharing (SEO)"
 msgstr "搜尋與分享（SEO）"
 
 #: src/Admin/ListColumns.php:32
-#: src/Mcp/McpInit.php:27
+#: src/Mcp/McpInit.php:29
 msgid "SEO"
 msgstr "SEO"
 
 #: src/Admin/ListColumns.php:76
 #: src/Admin/SettingsPage.php:62
 #: assets/content.js:20
-#: assets/seo-panel.js:277
+#: assets/seo-panel.js:359
 msgid "Hidden from search"
 msgstr "不在搜尋結果中"
 
-#: assets/seo-panel.js:230
+#: assets/seo-panel.js:306
 msgid "Automatic"
 msgstr "自動"
 
@@ -133,14 +133,14 @@ msgstr "設定"
 
 #: src/Admin/Menu.php:34
 #: src/Admin/RedirectsPage.php:26
-#: src/Admin/SettingsPage.php:242
-#: src/Admin/SettingsPage.php:246
+#: src/Admin/SettingsPage.php:257
+#: src/Admin/SettingsPage.php:261
 msgid "Redirects"
 msgstr "轉址"
 
-#: src/Admin/McpPanel.php:33
+#: src/Admin/McpPanel.php:38
 #: src/Admin/Menu.php:36
-#: src/Admin/ToolsPage.php:17
+#: src/Admin/ToolsPage.php:18
 msgid "Tools"
 msgstr "工具"
 
@@ -208,7 +208,7 @@ msgid "Total"
 msgstr "總計"
 
 #: src/Admin/OverviewPage.php:209
-#: src/Admin/SettingsPage.php:341
+#: src/Admin/SettingsPage.php:358
 msgid "Product feeds"
 msgstr "商品饋給"
 
@@ -249,7 +249,7 @@ msgid "Product ID is too long"
 msgstr "商品 ID 過長"
 
 #: src/Admin/OverviewPage.php:230
-#: src/Admin/SettingsPage.php:345
+#: src/Admin/SettingsPage.php:362
 msgid "Meta catalog"
 msgstr "Meta 商品目錄"
 
@@ -287,7 +287,7 @@ msgid "Rules"
 msgstr "規則"
 
 #: src/Admin/RedirectsPage.php:34
-#: src/Admin/SettingsPage.php:271
+#: src/Admin/SettingsPage.php:286
 msgid "Missing pages (404)"
 msgstr "找不到的頁面（404）"
 
@@ -297,7 +297,7 @@ msgstr "正規表示式"
 
 #: src/Admin/RedirectsPage.php:83
 #: src/Admin/RedirectsPage.php:154
-#: src/Admin/SettingsPage.php:530
+#: src/Admin/SettingsPage.php:547
 msgid "Type"
 msgstr "類型"
 
@@ -311,7 +311,7 @@ msgid "Search paths"
 msgstr "搜尋路徑"
 
 #: src/Admin/RedirectsPage.php:131
-#: assets/seo-panel.js:261
+#: assets/seo-panel.js:343
 msgid "Search"
 msgstr "搜尋"
 
@@ -392,7 +392,7 @@ msgid "Content types"
 msgstr "內容類型"
 
 #: src/Admin/SettingsPage.php:176
-#: assets/seo-panel.js:262
+#: assets/seo-panel.js:344
 msgid "Social"
 msgstr "社群"
 
@@ -405,7 +405,7 @@ msgid "Print Open Graph and X card tags"
 msgstr "輸出 Open Graph 與 X 卡片標籤"
 
 #: src/Admin/SettingsPage.php:182
-#: src/Admin/SettingsPage.php:446
+#: src/Admin/SettingsPage.php:463
 msgid "Default share image"
 msgstr "預設分享圖片"
 
@@ -437,8 +437,8 @@ msgstr "例如 @example"
 msgid "Facebook app ID"
 msgstr "Facebook 應用程式編號"
 
-#: src/Admin/SettingsPage.php:523
-#: assets/seo-panel.js:249
+#: src/Admin/SettingsPage.php:540
+#: assets/seo-panel.js:325
 msgid "Structured data"
 msgstr "結構化資料"
 
@@ -451,6 +451,7 @@ msgid "Sitemaps"
 msgstr "網站地圖"
 
 #: src/Admin/SettingsPage.php:211
+#: src/Feature/SeoAlerts.php:302
 msgid "XML sitemap"
 msgstr "XML 網站地圖"
 
@@ -480,7 +481,7 @@ msgid "Publication name"
 msgstr "刊物名稱"
 
 #: src/Admin/SettingsPage.php:215
-#: src/Admin/SettingsPage.php:542
+#: src/Admin/SettingsPage.php:559
 msgid "Leave empty to use the site title."
 msgstr "留空則使用網站標題。"
 
@@ -512,330 +513,342 @@ msgstr "llms.txt"
 msgid "llms.txt introduction"
 msgstr "llms.txt 簡介"
 
-#: src/Admin/SettingsPage.php:230
+#: src/Admin/SettingsPage.php:245
 msgid "Extra rules"
 msgstr "額外規則"
 
-#: src/Admin/SettingsPage.php:230
+#: src/Admin/SettingsPage.php:245
 msgid "Added to the end of robots.txt."
 msgstr "會加在 robots.txt 的結尾。"
 
-#: src/Admin/SettingsPage.php:236
+#: src/Admin/SettingsPage.php:251
 msgid "Send the address of changed pages to api.indexnow.org, which notifies Bing, Yandex, Naver and others"
 msgstr "將有變更的頁面網址傳送到 api.indexnow.org，由它通知 Bing、Yandex、Naver 等搜尋引擎"
 
-#: src/Admin/SettingsPage.php:248
+#: src/Admin/SettingsPage.php:263
 msgid "Changed addresses"
 msgstr "網址變更"
 
-#: src/Admin/SettingsPage.php:248
+#: src/Admin/SettingsPage.php:263
 msgid "Create a redirect when the address of published content changes"
 msgstr "已發布內容的網址變更時，自動建立轉址"
 
-#: src/Admin/SettingsPage.php:273
+#: src/Admin/SettingsPage.php:288
 msgid "404 log"
 msgstr "404 記錄"
 
-#: src/Admin/SettingsPage.php:273
+#: src/Admin/SettingsPage.php:288
 msgid "Count requests for missing pages. No visitor data is stored."
 msgstr "統計找不到頁面的請求次數，不儲存任何訪客資料。"
 
-#: src/Admin/SettingsPage.php:274
+#: src/Admin/SettingsPage.php:289
 msgid "Keep log entries for (days)"
 msgstr "記錄保留天數"
 
-#: src/Admin/SettingsPage.php:280
-#: src/Admin/SettingsPage.php:443
+#: src/Admin/SettingsPage.php:295
+#: src/Admin/SettingsPage.php:460
 msgid "Search engines"
 msgstr "搜尋引擎"
 
-#: src/Admin/SettingsPage.php:284
+#: src/Admin/SettingsPage.php:299
 msgid "Site verification"
 msgstr "網站驗證"
 
-#: src/Admin/SettingsPage.php:285
+#: src/Admin/SettingsPage.php:300
 msgid "Paste the code or the whole meta tag."
 msgstr "貼上驗證碼或整段 meta 標籤。"
 
-#: src/Admin/SettingsPage.php:299
+#: src/Admin/SettingsPage.php:314
 msgid "Property"
 msgstr "資源"
 
-#: src/Admin/SettingsPage.php:299
+#: src/Admin/SettingsPage.php:314
 msgid "For example https://example.com/ or sc-domain:example.com. Connect the account under Tools."
 msgstr "例如 https://example.com/ 或 sc-domain:example.com。帳戶請到「工具」連接。"
 
-#: src/Admin/SettingsPage.php:337
+#: src/Admin/SettingsPage.php:354
 msgid "Shop"
 msgstr "商店"
 
-#: src/Admin/SettingsPage.php:342
+#: src/Admin/SettingsPage.php:359
 msgid "Products without a price, image or brand are left out of the feeds. The overview shows why."
 msgstr "缺少價格、圖片或品牌的商品不會列入饋給，原因可在總覽查看。"
 
-#: src/Admin/SettingsPage.php:346
+#: src/Admin/SettingsPage.php:363
 msgid "Google product reviews"
 msgstr "Google 商品評論"
 
-#: src/Admin/SettingsPage.php:348
+#: src/Admin/SettingsPage.php:365
 msgid "Default condition"
 msgstr "商品新舊狀況（預設）"
 
-#: src/Admin/SettingsPage.php:352
-#: src/Admin/SettingsPage.php:371
-#: src/Admin/SettingsPage.php:383
-#: src/Admin/SettingsPage.php:395
-#: src/Admin/SettingsPage.php:406
+#: src/Admin/SettingsPage.php:369
+#: src/Admin/SettingsPage.php:388
+#: src/Admin/SettingsPage.php:400
+#: src/Admin/SettingsPage.php:412
+#: src/Admin/SettingsPage.php:423
 msgid "Not set"
 msgstr "未設定"
 
-#: src/Admin/SettingsPage.php:353
+#: src/Admin/SettingsPage.php:370
 #: src/Integration/WooCommerce/ProductFields.php:53
 msgid "New"
 msgstr "全新品"
 
-#: src/Admin/SettingsPage.php:354
+#: src/Admin/SettingsPage.php:371
 #: src/Integration/WooCommerce/ProductFields.php:54
 msgid "Refurbished"
 msgstr "整新品"
 
-#: src/Admin/SettingsPage.php:355
+#: src/Admin/SettingsPage.php:372
 #: src/Integration/WooCommerce/ProductFields.php:55
 msgid "Used"
 msgstr "二手品"
 
-#: src/Admin/SettingsPage.php:364
+#: src/Admin/SettingsPage.php:381
 msgid "Return policy page"
 msgstr "退貨政策頁面"
 
-#: src/Admin/SettingsPage.php:443
+#: src/Admin/SettingsPage.php:460
 msgid "Allow indexing and list in the sitemap"
 msgstr "允許收錄並列入網站地圖"
 
 #: src/Admin/SettingsPage.php:155
-#: src/Admin/SettingsPage.php:444
+#: src/Admin/SettingsPage.php:461
 #: src/Admin/TemplateField.php:26
-#: assets/seo-panel.js:169
+#: assets/seo-panel.js:245
 msgid "Title"
 msgstr "標題"
 
+#: src/Admin/EditorPanel.php:181
 #: src/Admin/SettingsPage.php:156
-#: src/Admin/SettingsPage.php:445
-#: src/Admin/SettingsPage.php:544
-#: assets/seo-panel.js:172
+#: src/Admin/SettingsPage.php:462
+#: src/Admin/SettingsPage.php:561
+#: assets/seo-panel.js:248
 msgid "Description"
 msgstr "描述"
 
-#: src/Admin/SettingsPage.php:458
-#: assets/seo-panel.js:251
+#: src/Admin/SettingsPage.php:475
+#: assets/seo-panel.js:331
 msgid "Structured data type"
 msgstr "結構化資料類型"
 
 #. translators: %s: post type name.
-#: src/Admin/SettingsPage.php:464
+#: src/Admin/SettingsPage.php:481
 #, php-format
 msgid "%s archive"
 msgstr "「%s」彙整頁"
 
-#: src/Admin/SettingsPage.php:490
+#: src/Admin/SettingsPage.php:507
 msgid "Author archives"
 msgstr "作者彙整頁"
 
-#: src/Admin/SettingsPage.php:496
-#: src/Admin/SettingsPage.php:503
+#: src/Admin/SettingsPage.php:513
+#: src/Admin/SettingsPage.php:520
 msgid "Allow indexing"
 msgstr "允許收錄"
 
-#: src/Admin/SettingsPage.php:502
+#: src/Admin/SettingsPage.php:519
 msgid "Date archive title"
 msgstr "日期彙整頁標題"
 
-#: src/Admin/SettingsPage.php:503
+#: src/Admin/SettingsPage.php:520
 msgid "Date archives"
 msgstr "日期彙整頁"
 
-#: src/Admin/SettingsPage.php:505
+#: src/Admin/SettingsPage.php:522
 msgid "Search results title"
 msgstr "搜尋結果頁標題"
 
-#: src/Admin/SettingsPage.php:506
+#: src/Admin/SettingsPage.php:523
 msgid "404 title"
 msgstr "404 頁面標題"
 
-#: src/Admin/SettingsPage.php:523
+#: src/Admin/SettingsPage.php:540
 msgid "Print a schema.org graph on every page"
 msgstr "在每個頁面輸出 schema.org 結構化資料"
 
-#: src/Admin/SettingsPage.php:527
+#: src/Admin/SettingsPage.php:544
 msgid "Who publishes this site"
 msgstr "網站發布者"
 
-#: src/Admin/SettingsPage.php:534
+#: src/Admin/EditorPanel.php:319
+#: src/Admin/SettingsPage.php:551
 msgid "Organization"
 msgstr "組織"
 
-#: src/Admin/SettingsPage.php:535
+#: src/Admin/SettingsPage.php:552
 msgid "Online store"
 msgstr "網路商店"
 
-#: src/Admin/SettingsPage.php:536
+#: src/Admin/EditorPanel.php:314
+#: src/Admin/SettingsPage.php:553
 msgid "Local business"
 msgstr "在地商家"
 
-#: src/Admin/SettingsPage.php:537
+#: src/Admin/SettingsPage.php:554
 msgid "Physical store"
 msgstr "實體店面"
 
-#: src/Admin/SettingsPage.php:538
+#: src/Admin/EditorPanel.php:324
+#: src/Admin/SettingsPage.php:555
 msgid "Restaurant"
 msgstr "餐廳"
 
-#: src/Admin/SettingsPage.php:539
+#: src/Admin/SettingsPage.php:556
 msgid "Person"
 msgstr "個人"
 
-#: src/Admin/SettingsPage.php:542
+#: src/Admin/EditorPanel.php:204
+#: src/Admin/SettingsPage.php:559
 msgid "Name"
 msgstr "名稱"
 
-#: src/Admin/SettingsPage.php:545
+#: src/Admin/SettingsPage.php:562
 msgid "Legal name"
 msgstr "法定名稱"
 
-#: src/Admin/SettingsPage.php:546
+#: src/Admin/SettingsPage.php:563
 msgid "Logo"
 msgstr "標誌"
 
-#: src/Admin/SettingsPage.php:546
+#: src/Admin/SettingsPage.php:563
 msgid "Leave empty to use the site logo or icon."
 msgstr "留空則使用網站標誌或網站圖示。"
 
-#: src/Admin/SettingsPage.php:547
+#: src/Admin/SettingsPage.php:564
 msgid "E-mail"
 msgstr "電子郵件"
 
-#: src/Admin/SettingsPage.php:548
+#: src/Admin/EditorPanel.php:212
+#: src/Admin/SettingsPage.php:565
 msgid "Phone"
 msgstr "電話"
 
-#: src/Admin/SettingsPage.php:549
+#: src/Admin/SettingsPage.php:566
 msgid "Tax ID"
 msgstr "統一編號"
 
-#: src/Admin/SettingsPage.php:551
+#: src/Admin/SettingsPage.php:568
 msgid "Social profiles"
 msgstr "社群專頁"
 
-#: src/Admin/SettingsPage.php:551
+#: src/Admin/SettingsPage.php:568
 msgid "One full address per line."
 msgstr "每行輸入一個完整網址。"
 
-#: src/Admin/SettingsPage.php:555
+#: src/Admin/SettingsPage.php:572
 msgid "Address"
 msgstr "地址"
 
-#: src/Admin/SettingsPage.php:558
+#: src/Admin/SettingsPage.php:575
 msgid "Street"
 msgstr "街道地址"
 
-#: src/Admin/SettingsPage.php:559
+#: src/Admin/EditorPanel.php:197
+#: src/Admin/SettingsPage.php:576
 msgid "City"
 msgstr "鄉鎮市區"
 
-#: src/Admin/SettingsPage.php:560
+#: src/Admin/SettingsPage.php:577
 msgid "Region"
 msgstr "縣市"
 
-#: src/Admin/SettingsPage.php:561
+#: src/Admin/EditorPanel.php:214
+#: src/Admin/SettingsPage.php:578
 msgid "Postal code"
 msgstr "郵遞區號"
 
-#: src/Admin/SettingsPage.php:562
+#: src/Admin/SettingsPage.php:579
 msgid "Country code"
 msgstr "國家代碼"
 
-#: src/Admin/SettingsPage.php:562
+#: src/Admin/SettingsPage.php:579
 msgid "Two letters, for example TW"
 msgstr "兩個英文字母，例如 TW"
 
-#: src/Admin/SettingsPage.php:566
+#: src/Admin/SettingsPage.php:583
 msgid "Local business details"
 msgstr "在地商家資訊"
 
-#: src/Admin/SettingsPage.php:570
+#: src/Admin/EditorPanel.php:207
+#: src/Admin/SettingsPage.php:587
 msgid "Opening hours"
 msgstr "營業時間"
 
-#: src/Admin/SettingsPage.php:571
+#: src/Admin/EditorPanel.php:218
+#: src/Admin/SettingsPage.php:588
 msgid "Price range"
 msgstr "價格範圍"
 
-#: src/Admin/SettingsPage.php:572
+#: src/Admin/EditorPanel.php:196
+#: src/Admin/SettingsPage.php:589
 msgid "Latitude"
 msgstr "緯度"
 
-#: src/Admin/SettingsPage.php:573
+#: src/Admin/EditorPanel.php:202
+#: src/Admin/SettingsPage.php:590
 msgid "Longitude"
 msgstr "經度"
 
-#: src/Admin/ToolsPage.php:40
+#: src/Admin/ToolsPage.php:54
 msgid "No data from SEOPress, Yoast SEO or Rank Math was found."
 msgstr "找不到 SEOPress、Yoast SEO 或 Rank Math 的資料。"
 
-#: src/Admin/ToolsPage.php:24
+#: src/Admin/ToolsPage.php:38
 msgid "Download JSON"
 msgstr "下載 JSON"
 
-#: src/Admin/ToolsPage.php:27
+#: src/Admin/ToolsPage.php:41
 msgid "JSON file"
 msgstr "JSON 檔案"
 
-#: src/Admin/ToolsPage.php:28
+#: src/Admin/ToolsPage.php:42
 msgid "Restore from file"
 msgstr "從檔案還原"
 
-#: src/Admin/ToolsPage.php:62
+#: src/Admin/ToolsPage.php:76
 msgid "In Google Cloud, enable the Search Console API and create a service account with a JSON key."
 msgstr "在 Google Cloud 啟用 Search Console API，並建立服務帳戶與 JSON 金鑰。"
 
-#: src/Admin/ToolsPage.php:62
+#: src/Admin/ToolsPage.php:76
 msgid "In Search Console, add the service account’s e-mail address as a full user of your property."
 msgstr "在 Search Console 將服務帳戶的電子郵件地址新增為資源的使用者，權限選「完整」。"
 
-#: src/Admin/ToolsPage.php:62
+#: src/Admin/ToolsPage.php:76
 msgid "Paste the JSON key here. It is stored in your database and only sent to Google."
 msgstr "在這裡貼上 JSON 金鑰。金鑰儲存在你的資料庫中，只會傳送給 Google。"
 
-#: src/Admin/ToolsPage.php:64
+#: src/Admin/ToolsPage.php:78
 msgid "Service account key"
 msgstr "服務帳戶金鑰"
 
 #: src/Admin/OverviewPage.php:109
-#: src/Admin/ToolsPage.php:65
+#: src/Admin/ToolsPage.php:79
 msgid "Connect"
 msgstr "連接"
 
 #. translators: %s: e-mail address of the service account.
-#: src/Admin/ToolsPage.php:72
+#: src/Admin/ToolsPage.php:86
 #, php-format
 msgid "Connected as %s."
 msgstr "目前連接的服務帳戶：%s。"
 
-#: src/Admin/ToolsPage.php:78
+#: src/Admin/ToolsPage.php:92
 msgid "The sitemap has not been submitted yet."
 msgstr "尚未提交網站地圖。"
 
 #. translators: 1: submission date, 2: number of errors, 3: number of warnings.
-#: src/Admin/ToolsPage.php:80
+#: src/Admin/ToolsPage.php:94
 #, php-format
 msgid "Sitemap submitted %1$s; %2$d errors, %3$d warnings."
 msgstr "網站地圖提交時間：%1$s；%2$d 個錯誤、%3$d 個警告。"
 
-#: src/Admin/ToolsPage.php:84
+#: src/Admin/ToolsPage.php:98
 msgid "Submit sitemap"
 msgstr "提交網站地圖"
 
-#: src/Admin/ToolsPage.php:91
+#: src/Admin/ToolsPage.php:105
 msgid "Disconnect"
 msgstr "中斷連接"
 
@@ -845,76 +858,77 @@ msgstr "中斷連接"
 msgid "Unknown fields: %s"
 msgstr "不明欄位：%s"
 
-#: src/Cli/Commands.php:100
+#: src/Cli/Commands.php:104
 msgid "SEO values saved."
 msgstr "SEO 設定值已儲存。"
 
-#: src/Cli/Commands.php:114
+#: src/Cli/Commands.php:118
 #: src/Rest/ToolsController.php:47
 msgid "There is no data to import from this plugin."
 msgstr "這個外掛沒有可匯入的資料。"
 
 #. translators: 1: number of posts, 2: last post ID.
-#: src/Cli/Commands.php:132
+#: src/Cli/Commands.php:136
 #, php-format
 msgid "Posts imported: %1$d (up to ID %2$d)"
 msgstr "已匯入文章：%1$d（處理到 ID %2$d）"
 
 #. translators: %s: file path.
-#: src/Cli/Commands.php:162
+#: src/Cli/Commands.php:166
 #, php-format
 msgid "Cannot write %s."
 msgstr "無法寫入 %s。"
 
 #. translators: %s: file path.
-#: src/Cli/Commands.php:166
+#: src/Cli/Commands.php:170
 #, php-format
 msgid "Exported to %s."
 msgstr "已匯出至 %s。"
 
 #. translators: %s: file path.
-#: src/Cli/Commands.php:180
+#: src/Cli/Commands.php:184
 #, php-format
 msgid "Cannot read %s."
 msgstr "無法讀取 %s。"
 
-#: src/Cli/Commands.php:184
+#: src/Cli/Commands.php:188
 msgid "The file does not contain valid JSON."
 msgstr "檔案內容不是有效的 JSON。"
 
 #. translators: 1: settings, 2: redirects, 3: skipped redirects.
-#: src/Cli/Commands.php:192
+#: src/Cli/Commands.php:196
 #, php-format
 msgid "Restored settings: %1$d, redirects: %2$d. Skipped: %3$d."
 msgstr "已還原設定 %1$d 項、轉址 %2$d 筆；略過 %3$d 筆。"
 
 #. translators: %s: error code.
-#: src/Cli/Commands.php:243
+#: src/Cli/Commands.php:247
 #, php-format
 msgid "The redirect was not saved: %s"
 msgstr "轉址未儲存：%s"
 
-#: src/Cli/Commands.php:262
+#: src/Cli/Commands.php:266
 msgid "IndexNow is disabled, or search engines are discouraged from indexing this site."
 msgstr "IndexNow 已停用，或本網站設定為不要讓搜尋引擎收錄。"
 
 #. translators: %d: HTTP status code.
-#: src/Cli/Commands.php:267
+#: src/Cli/Commands.php:271
 #, php-format
 msgid "IndexNow accepted nothing (HTTP status %d). Only URLs of this site are submitted."
 msgstr "IndexNow 未受理任何網址（HTTP 狀態 %d）。只會提交本網站的網址。"
 
-#: src/Cli/Commands.php:270
+#: src/Cli/Commands.php:274
 msgid "URLs submitted."
 msgstr "網址已提交。"
 
-#: src/Mcp/Tools/ContentTools.php:250
+#: src/Mcp/Tools/ContentTools.php:233
 #: src/Rest/AuditController.php:106
-#: src/Rest/EditorController.php:91
-#: src/Rest/EditorController.php:121
+#: src/Rest/EditorController.php:95
+#: src/Rest/EditorController.php:161
 msgid "This item no longer exists."
 msgstr "這個項目已不存在。"
 
+#: src/Admin/EditorPanel.php:359
 #: src/Data/BreadcrumbTrail.php:21
 #: assets/blocks/breadcrumbs/editor.js:15
 msgid "Home"
@@ -931,13 +945,13 @@ msgstr "第 %d 頁"
 msgid "Page not found"
 msgstr "找不到頁面"
 
-#: src/Feature/Breadcrumbs.php:68
+#: src/Feature/Breadcrumbs.php:69
 #: assets/blocks/breadcrumbs/editor.js:11
-#: assets/seo-panel.js:226
+#: assets/seo-panel.js:302
 msgid "Breadcrumbs"
 msgstr "麵包屑"
 
-#: src/Mcp/McpInit.php:28
+#: src/Mcp/McpInit.php:30
 msgid "Read and edit search and sharing values."
 msgstr "讀取與編輯搜尋及分享設定值。"
 
@@ -997,11 +1011,11 @@ msgstr "Google 未傳回這個網址的收錄狀態，請稍後再試。"
 msgid "This file is not a supported NOW Open SEO export."
 msgstr "這不是支援的 NOW Open SEO 匯出檔。"
 
-#: src/Integration/WooCommerce/Feeds.php:66
+#: src/Integration/WooCommerce/Feeds.php:69
 msgid "Google Merchant Center product feed"
 msgstr "Google Merchant Center 商品饋給"
 
-#: src/Integration/WooCommerce/Feeds.php:72
+#: src/Integration/WooCommerce/Feeds.php:75
 msgid "Meta catalog product feed"
 msgstr "Meta 商品目錄饋給"
 
@@ -1219,7 +1233,7 @@ msgstr "本頁沒有分享圖片。"
 msgid "The canonical URL is not a full web address. The page address is used instead."
 msgstr "標準網址不是完整的網址，已改用本頁網址。"
 
-#: src/Rest/EditorController.php:136
+#: src/Rest/EditorController.php:178
 msgid "The custom structured data is not valid JSON-LD and will not be saved."
 msgstr "自訂結構化資料不是有效的 JSON-LD，將不會儲存。"
 
@@ -1249,127 +1263,129 @@ msgstr "沒有標題"
 msgid "No description"
 msgstr "沒有描述"
 
-#: assets/seo-panel.js:168
+#: assets/seo-panel.js:244
 msgid "Suggest with AI"
 msgstr "用 AI 產生建議"
 
-#: assets/seo-panel.js:183
+#: assets/seo-panel.js:259
 msgid "Share title"
 msgstr "分享標題"
 
-#: assets/seo-panel.js:184
+#: assets/seo-panel.js:260
 msgid "Share description"
 msgstr "分享描述"
 
-#: assets/seo-panel.js:182
+#: assets/seo-panel.js:258
 msgid "Share image"
 msgstr "分享圖片"
 
-#: assets/seo-panel.js:190
+#: assets/seo-panel.js:266
 msgid "X title"
 msgstr "X 標題"
 
-#: assets/seo-panel.js:191
+#: assets/seo-panel.js:267
 msgid "X description"
 msgstr "X 描述"
 
-#: assets/seo-panel.js:189
+#: assets/seo-panel.js:265
 msgid "X image"
 msgstr "X 圖片"
 
-#: assets/seo-panel.js:200
+#: assets/seo-panel.js:276
 msgid "Focus keywords"
 msgstr "焦點關鍵字"
 
 #. translators: %d: score from 0 to 100.
 #: src/Admin/ListColumns.php:75
-#: assets/seo-panel.js:276
+#: assets/seo-panel.js:358
 #, js-format,php-format
 msgid "Score: %d of 100"
 msgstr "分數：%d（滿分 100）"
 
-#: assets/seo-panel.js:225
+#: assets/seo-panel.js:301
 msgid "Canonical URL"
 msgstr "標準網址"
 
-#: assets/seo-panel.js:225
+#: assets/seo-panel.js:301
 msgid "Only when another address is the original. This page then leaves the sitemap."
 msgstr "只有原始內容位於其他網址時才需填寫。填寫後，本頁會從網站地圖移除。"
 
-#: assets/seo-panel.js:227
+#: assets/seo-panel.js:303
 msgid "Breadcrumb title"
 msgstr "麵包屑標題"
 
-#: assets/seo-panel.js:229
+#: assets/seo-panel.js:305
 msgid "Primary category"
 msgstr "主要分類"
 
-#: assets/seo-panel.js:222
+#: assets/seo-panel.js:298
 msgid "Hide from search engines (noindex)"
 msgstr "不要讓搜尋引擎收錄（noindex）"
 
-#: assets/seo-panel.js:223
+#: assets/seo-panel.js:299
 msgid "Do not follow links (nofollow)"
 msgstr "不要追蹤連結（nofollow）"
 
-#: assets/seo-panel.js:237
+#: assets/seo-panel.js:313
 msgid "No text preview (nosnippet)"
 msgstr "不要顯示文字摘要（nosnippet）"
 
-#: assets/seo-panel.js:238
+#: assets/seo-panel.js:314
 msgid "Do not index images (noimageindex)"
 msgstr "不要收錄圖片（noimageindex）"
 
-#: assets/seo-panel.js:252
+#: assets/seo-panel.js:332
 msgid "Default for this content type"
 msgstr "此內容類型的預設值"
 
-#: assets/seo-panel.js:255
+#: assets/seo-panel.js:337
 msgid "Custom structured data (JSON-LD)"
 msgstr "自訂結構化資料（JSON-LD）"
 
-#: assets/seo-panel.js:263
+#: assets/seo-panel.js:345
 msgid "Analysis"
 msgstr "分析"
 
-#: assets/seo-panel.js:264
+#: assets/seo-panel.js:346
 msgid "Advanced"
 msgstr "進階"
 
-#: src/Admin/SettingsPage.php:305
+#: src/Admin/SettingsPage.php:320
 msgid "AI agents"
 msgstr "AI 代理"
 
-#: src/Admin/McpPanel.php:25
-#: src/Admin/SettingsPage.php:316
+#: src/Admin/McpPanel.php:23
+#: src/Admin/McpPanel.php:81
+#: src/Admin/SettingsPage.php:331
 msgid "Access"
 msgstr "存取權限"
 
-#: src/Admin/SettingsPage.php:318
+#: src/Admin/SettingsPage.php:333
 msgid "Each call also needs the WordPress permissions of the connected user."
 msgstr "每次呼叫也需要連線使用者具備相應的 WordPress 權限。"
 
-#: src/Admin/McpPanel.php:20
-#: src/Admin/SettingsPage.php:320
+#: src/Admin/McpPanel.php:42
+#: src/Admin/McpPanel.php:112
+#: src/Admin/SettingsPage.php:335
 msgid "Off"
 msgstr "關閉"
 
-#: src/Admin/McpPanel.php:21
-#: src/Admin/SettingsPage.php:321
+#: src/Admin/McpPanel.php:113
+#: src/Admin/SettingsPage.php:336
 msgid "Read only"
 msgstr "唯讀"
 
-#: src/Admin/McpPanel.php:22
-#: src/Admin/SettingsPage.php:322
+#: src/Admin/McpPanel.php:114
+#: src/Admin/SettingsPage.php:337
 msgid "Read and change"
 msgstr "可讀取與修改"
 
 #. translators: %s: link to the application password form.
-#: src/Admin/McpPanel.php:39
+#: src/Admin/McpPanel.php:59
 msgid "application password"
 msgstr "應用程式密碼"
 
-#: src/Mcp/Tools/ContentTools.php:49
+#: src/Mcp/Tools/ContentTools.php:48
 msgid "What the ID refers to. Pages and products are posts; categories and tags are terms."
 msgstr "ID 指向的對象。頁面與商品屬於文章（post）；分類與標籤屬於分類項目（term）。"
 
@@ -1377,15 +1393,15 @@ msgstr "ID 指向的對象。頁面與商品屬於文章（post）；分類與�
 msgid "Post or term ID."
 msgstr "文章或分類項目 ID。"
 
-#: src/Mcp/Tools/ContentTools.php:74
+#: src/Mcp/Tools/ContentTools.php:75
 msgid "Get SEO values"
 msgstr "取得 SEO 設定值"
 
-#: src/Mcp/Tools/ContentTools.php:75
+#: src/Mcp/Tools/ContentTools.php:76
 msgid "Returns the manual SEO values of a post or term, the final values search engines see, and for posts the content analysis."
 msgstr "傳回文章或分類項目手動設定的 SEO 值與搜尋引擎實際看到的最終值；文章另附內容分析。"
 
-#: src/Mcp/Tools/ContentTools.php:84
+#: src/Mcp/Tools/ContentTools.php:85
 msgid "Update SEO values"
 msgstr "更新 SEO 設定值"
 
@@ -1401,7 +1417,7 @@ msgstr "儲存轉址"
 msgid "Delete a redirect"
 msgstr "刪除轉址"
 
-#: src/Mcp/Tools/RedirectTools.php:88
+#: src/Mcp/Tools/RedirectTools.php:91
 msgid "List missing pages"
 msgstr "列出找不到的頁面"
 
@@ -1421,18 +1437,19 @@ msgstr "在 Google 檢查網址"
 msgid "Returns the index status of an address of this site from Google Search Console."
 msgstr "從 Google Search Console 傳回本網站某個網址的收錄狀態。"
 
-#: src/Admin/Actions.php:144
+#: src/Admin/Actions.php:153
+#: src/Admin/Actions.php:245
 msgid "Choose a CSV file."
 msgstr "請選擇 CSV 檔案。"
 
 #. translators: %d: number of redirects.
-#: src/Admin/Actions.php:151
+#: src/Admin/Actions.php:160
 #, php-format
 msgid "Imported %d redirects."
 msgstr "已匯入 %d 筆轉址。"
 
 #. translators: 1: number of redirects, 2: row numbers of the file.
-#: src/Admin/Actions.php:156
+#: src/Admin/Actions.php:165
 #, php-format
 msgid "Imported %1$d redirects. These rows were skipped: %2$s"
 msgstr "已匯入 %1$d 筆轉址。以下資料列已略過：%2$s"
@@ -1446,14 +1463,17 @@ msgid "Import and export"
 msgstr "匯入與匯出"
 
 #: src/Admin/RedirectsPage.php:108
+#: src/Admin/ToolsPage.php:25
 msgid "Download CSV"
 msgstr "下載 CSV"
 
 #: src/Admin/RedirectsPage.php:104
+#: src/Admin/ToolsPage.php:28
 msgid "CSV file"
 msgstr "CSV 檔案"
 
 #: src/Admin/RedirectsPage.php:105
+#: src/Admin/ToolsPage.php:29
 msgid "Import CSV"
 msgstr "匯入 CSV"
 
@@ -1473,37 +1493,38 @@ msgstr "列出每個頁面的圖片與影片。可辨識 YouTube、Vimeo 與上�
 msgid "Serve a content index for AI assistants at /llms.txt. Google Search does not use this file."
 msgstr "在 /llms.txt 提供給 AI 助理的內容索引。Google 搜尋不會使用這個檔案。"
 
-#: src/Admin/SettingsPage.php:265
+#: src/Admin/SettingsPage.php:280
 msgid "Attachment pages"
 msgstr "附件頁面"
 
-#: src/Admin/SettingsPage.php:265
+#: src/Admin/SettingsPage.php:280
 msgid "Redirect pages that only show an uploaded file to the content that uses it, or to the file"
 msgstr "將只顯示上傳檔案的頁面，轉址到使用該檔案的內容或檔案本身"
 
-#: src/Admin/SettingsPage.php:249
+#: src/Admin/SettingsPage.php:264
 msgid "Ignored parameters"
 msgstr "忽略的參數"
 
-#: src/Admin/SettingsPage.php:249
+#: src/Admin/SettingsPage.php:264
 msgid "Redirects match although an address carries these parameters. One name per line; * matches any ending."
 msgstr "網址帶有這些參數時，轉址仍會生效。每行一個名稱；* 代表任意結尾。"
 
 #. translators: %s: list of lines the merchant typed.
-#: src/Admin/SettingsPage.php:436
+#: src/Admin/SettingsPage.php:453
 #, php-format
 msgid "These opening hours are not understood and are left out: %s"
 msgstr "以下營業時間無法辨識，已略過：%s"
 
-#: src/Admin/SettingsPage.php:446
+#: src/Admin/SettingsPage.php:463
 msgid "Used when an item has no image of its own. Leave empty for the default of the whole site."
 msgstr "項目沒有自己的圖片時使用。留空則使用全站預設圖片。"
 
-#: src/Admin/SettingsPage.php:556
+#: src/Admin/SettingsPage.php:573
 msgid "Local businesses, physical stores and restaurants need an address. Without one, the site is described as an organization."
 msgstr "在地商家、實體店面與餐廳需要填寫地址。沒有地址時，本網站會描述為組織。"
 
-#: src/Admin/SettingsPage.php:570
+#: src/Admin/EditorPanel.php:265
+#: src/Admin/SettingsPage.php:587
 msgid "One line per rule, for example Mo-Fr 09:00-12:00, 13:00-18:00"
 msgstr "每行一條規則，例如 Mo-Fr 09:00-12:00, 13:00-18:00"
 
@@ -1531,52 +1552,52 @@ msgstr "小標題包含「%1$s」。"
 msgid "“%1$s” is not in any H2 or H3 subheading."
 msgstr "H2 和 H3 小標題都未包含「%1$s」。"
 
-#: assets/seo-panel.js:239
+#: assets/seo-panel.js:315
 msgid "Longest text preview (characters)"
 msgstr "文字摘要長度上限（字元）"
 
-#: assets/seo-panel.js:239
-#: assets/seo-panel.js:248
+#: assets/seo-panel.js:315
+#: assets/seo-panel.js:324
 msgid "No limit"
 msgstr "不限制"
 
-#: assets/seo-panel.js:239
+#: assets/seo-panel.js:315
 msgid "Also limits what Google shows in AI answers."
 msgstr "也會限制 Google 在 AI 回答中顯示的內容。"
 
-#: assets/seo-panel.js:240
+#: assets/seo-panel.js:316
 msgid "Image preview"
 msgstr "圖片預覽"
 
-#: assets/seo-panel.js:242
+#: assets/seo-panel.js:318
 msgid "Default"
 msgstr "預設"
 
-#: assets/seo-panel.js:243
+#: assets/seo-panel.js:319
 msgid "Large"
 msgstr "大"
 
-#: assets/seo-panel.js:244
+#: assets/seo-panel.js:320
 msgid "Small"
 msgstr "小"
 
-#: assets/seo-panel.js:245
+#: assets/seo-panel.js:321
 msgid "None"
 msgstr "不顯示"
 
-#: assets/seo-panel.js:248
+#: assets/seo-panel.js:324
 msgid "Longest video preview (seconds)"
 msgstr "影片預覽長度上限（秒）"
 
-#: assets/seo-panel.js:224
+#: assets/seo-panel.js:300
 msgid "Remove from search results after"
 msgstr "在此日期後從搜尋結果移除"
 
-#: assets/seo-panel.js:253
+#: assets/seo-panel.js:333
 msgid "FAQPage reads the Details and Accordion blocks of the page. Google stopped showing FAQ results in May 2026; other services may still use it."
 msgstr "FAQPage 會讀取頁面中的「詳細資料」與「摺疊面板」區塊。Google 已於 2026 年 5 月停止顯示常見問題搜尋結果，其他服務可能仍會使用。"
 
-#: src/Admin/Actions.php:132
+#: src/Admin/Actions.php:141
 msgid "The log is empty."
 msgstr "記錄已清空。"
 
@@ -1766,6 +1787,7 @@ msgid "Save"
 msgstr "儲存"
 
 #: src/Admin/RedirectsPage.php:86
+#: src/Mcp/OauthConsent.php:146
 msgid "Cancel"
 msgstr "取消"
 
@@ -1857,11 +1879,13 @@ msgstr "頁碼"
 msgid "Excerpt"
 msgstr "摘要"
 
+#: src/Admin/EditorPanel.php:173
 #: src/Admin/TemplateField.php:32
 #: assets/blocks/breadcrumbs/editor.js:16
 msgid "Category"
 msgstr "分類"
 
+#: src/Admin/EditorPanel.php:169
 #: src/Admin/TemplateField.php:33
 msgid "Author"
 msgstr "作者"
@@ -1886,32 +1910,33 @@ msgstr "插入變數"
 msgid "Example:"
 msgstr "範例："
 
-#: src/Admin/ToolsPage.php:37
+#: src/Admin/ToolsPage.php:51
 msgid "Move from another SEO plugin"
 msgstr "從其他 SEO 外掛搬家"
 
-#: src/Admin/ToolsPage.php:39
+#: src/Admin/ToolsPage.php:53
 msgid "Copies titles, descriptions, social and robots values, redirects, title templates and business details. Values you already set here stay, and the other plugin’s data is not changed."
 msgstr "複製標題、描述、社群分享與 robots 設定值、轉址、標題範本和商家資料。這裡已設定的值會保留，原外掛的資料也不會變動。"
 
 #: src/Admin/RedirectsPage.php:102
-#: src/Admin/ToolsPage.php:47
+#: src/Admin/ToolsPage.php:26
+#: src/Admin/ToolsPage.php:61
 msgid "Import"
 msgstr "匯入"
 
 #. translators: 1: name of another SEO plugin, 2: link to the plugin list.
-#: src/Admin/ToolsPage.php:53
+#: src/Admin/ToolsPage.php:67
 #, php-format
 msgid "After the import, deactivate %1$s under %2$s. NOW Open SEO then takes over."
 msgstr "匯入後，請到「%2$s」停用 %1$s，之後由 NOW Open SEO 接手。"
 
 #. translators: 1: name of another SEO plugin, 2: link to the plugin list.
-#: src/Admin/ToolsPage.php:53
+#: src/Admin/ToolsPage.php:67
 msgid "Plugins"
 msgstr "外掛"
 
 #. translators: 1: posts, 2: terms, 3: redirects, 4: settings, 5: skipped redirects.
-#: src/Cli/Commands.php:139
+#: src/Cli/Commands.php:143
 #, php-format
 msgid "Imported posts: %1$d, terms: %2$d, redirects: %3$d, settings: %4$d. Skipped: %5$d."
 msgstr "已匯入文章 %1$d 篇、分類項目 %2$d 個、轉址 %3$d 筆、設定 %4$d 項；略過 %5$d 筆。"
@@ -2055,38 +2080,39 @@ msgstr "會被截斷"
 msgid "Good length"
 msgstr "長度適中"
 
-#: assets/seo-panel.js:148
-#: assets/seo-panel.js:149
+#: assets/seo-panel.js:224
+#: assets/seo-panel.js:225
 msgid "Insert variable"
 msgstr "插入變數"
 
-#: assets/seo-panel.js:188
+#: assets/seo-panel.js:264
 msgid "Use something else on X"
 msgstr "在 X 使用不同內容"
 
-#: assets/seo-panel.js:200
+#: assets/seo-panel.js:276
 msgid "What people would search for. Separate several with commas."
 msgstr "顧客可能會搜尋的字詞。多個請用逗號分隔。"
 
-#: assets/seo-panel.js:204
+#: assets/seo-panel.js:280
 msgid "To improve"
 msgstr "建議改善"
 
 #. translators: %d: number of passed checks.
-#: assets/seo-panel.js:211
+#: assets/seo-panel.js:287
 #, js-format
 msgid "Already good: %d"
 msgstr "已達標：%d 項"
 
-#: assets/seo-panel.js:221
+#: assets/seo-panel.js:297
 msgid "Visibility"
 msgstr "搜尋能見度"
 
-#: assets/seo-panel.js:236
+#: assets/seo-panel.js:312
 msgid "What a search result may show"
 msgstr "搜尋結果可顯示的內容"
 
 #: src/Admin/RedirectsPage.php:106
+#: src/Admin/ToolsPage.php:23
 msgid "Export"
 msgstr "匯出"
 
@@ -2100,23 +2126,23 @@ msgstr "全選"
 msgid "Custom fields and taxonomies work too: %1$s and %2$s."
 msgstr "也可以使用自訂欄位和分類法：%1$s、%2$s。"
 
-#: src/Admin/ToolsPage.php:21
+#: src/Admin/ToolsPage.php:35
 msgid "Backup and restore"
 msgstr "備份與還原"
 
-#: src/Admin/ToolsPage.php:21
+#: src/Admin/ToolsPage.php:35
 msgid "Holds all settings and redirects. SEO values of single pages stay with the pages."
 msgstr "包含所有設定和轉址。個別頁面的 SEO 內容仍跟著頁面保存。"
 
-#: src/Admin/ToolsPage.php:22
+#: src/Admin/ToolsPage.php:36
 msgid "Backup"
 msgstr "備份"
 
-#: src/Admin/ToolsPage.php:25
+#: src/Admin/ToolsPage.php:39
 msgid "Restore"
 msgstr "還原"
 
-#: src/Admin/ToolsPage.php:29
+#: src/Admin/ToolsPage.php:43
 msgid "Replaces all settings of this site and adds the redirects."
 msgstr "會取代本網站的所有設定，並加入轉址。"
 
@@ -2132,223 +2158,213 @@ msgstr "放棄變更"
 msgid "Chinese, Japanese and Korean characters count as two."
 msgstr "一個中文字算 2。"
 
-#: assets/seo-panel.js:160
+#: assets/seo-panel.js:236
 msgid "Created automatically. Type to replace it."
 msgstr "自動產生，輸入即可取代。"
 
-#: assets/seo-panel.js:277
+#: assets/seo-panel.js:359
 msgid "The whole site is hidden from search"
 msgstr "全站未開放搜尋"
 
-#: src/Admin/Actions.php:78
+#: src/Admin/Actions.php:87
 msgid "Enter a valid path or http(s) address."
 msgstr "請輸入有效的路徑或 http(s) 網址。"
 
-#: src/Admin/Actions.php:110
+#: src/Admin/Actions.php:119
 msgid "Choose at least one redirect."
 msgstr "請至少選擇一筆轉址。"
 
-#: src/Admin/Actions.php:201
-msgid "The uploaded file is too large (maximum 5 MB)."
-msgstr "上傳的檔案太大（上限 5 MB）。"
-
 #. translators: %s: link to the MCP Adapter plugin.
-#: src/Admin/McpPanel.php:31
+#: src/Admin/McpPanel.php:34
 #, php-format
 msgid "Not active. AI assistants can connect after you install the official plugin %s."
 msgstr "未啟用。安裝官方外掛 %s 後，AI 助理即可連接。"
 
-#. translators: %s: link to the application password form.
-#: src/Admin/McpPanel.php:39
-#, php-format
-msgid "Every client signs in with your user name and an %s. Use one password per client, so you can revoke it on its own."
-msgstr "每個用戶端都用你的使用者名稱和%s登入。建議每個用戶端各用一組密碼，方便單獨撤銷。"
-
-#: src/Admin/McpPanel.php:47
+#: src/Admin/McpPanel.php:67
 msgid "Copy"
 msgstr "複製"
 
-#: src/Admin/SettingsPage.php:253
+#: src/Admin/SettingsPage.php:268
 msgid "URL cleanup"
 msgstr "網址簡化"
 
-#: src/Admin/SettingsPage.php:254
+#: src/Admin/SettingsPage.php:269
 msgid "Old addresses redirect to the short ones. A page, post or product with the same address keeps it; the category or tag then keeps its long address."
 msgstr "舊網址會轉到簡化後的網址。若頁面、文章或商品已使用相同網址，仍由它保留，該分類或標籤則維持原本的長網址。"
 
-#: src/Admin/SettingsPage.php:257
+#: src/Admin/SettingsPage.php:272
 msgid "Categories"
 msgstr "分類"
 
-#: src/Admin/SettingsPage.php:257
+#: src/Admin/SettingsPage.php:272
 msgid "Remove /category/ from category addresses"
 msgstr "移除分類網址中的 /category/"
 
-#: src/Admin/SettingsPage.php:258
+#: src/Admin/SettingsPage.php:273
 msgid "Tags"
 msgstr "標籤"
 
-#: src/Admin/SettingsPage.php:258
+#: src/Admin/SettingsPage.php:273
 msgid "Remove /tag/ from tag addresses"
 msgstr "移除標籤網址中的 /tag/"
 
-#: src/Admin/SettingsPage.php:261
+#: src/Admin/SettingsPage.php:276
 msgid "Product categories"
 msgstr "商品分類"
 
-#: src/Admin/SettingsPage.php:261
+#: src/Admin/SettingsPage.php:276
 msgid "Remove /product-category/ from product category addresses"
 msgstr "移除商品分類網址中的 /product-category/"
 
-#: src/Admin/SettingsPage.php:262
+#: src/Admin/SettingsPage.php:277
 msgid "Product tags"
 msgstr "商品標籤"
 
-#: src/Admin/SettingsPage.php:262
+#: src/Admin/SettingsPage.php:277
 msgid "Remove /product-tag/ from product tag addresses"
 msgstr "移除商品標籤網址中的 /product-tag/"
 
-#: src/Admin/SettingsPage.php:266
+#: src/Admin/SettingsPage.php:281
 msgid "Comment replies"
 msgstr "留言回覆"
 
-#: src/Admin/SettingsPage.php:266
+#: src/Admin/SettingsPage.php:281
 msgid "Redirect ?replytocom= addresses to the page itself"
 msgstr "將帶有 ?replytocom= 的網址轉到頁面本身"
 
-#: src/Admin/SettingsPage.php:309
+#: src/Admin/SettingsPage.php:324
 msgid "Connection status"
 msgstr "連接狀態"
 
-#: src/Admin/SettingsPage.php:328
+#: src/Admin/SettingsPage.php:345
 msgid "Connect a client"
 msgstr "連接用戶端"
 
-#: src/Admin/SettingsPage.php:365
+#: src/Admin/SettingsPage.php:382
 msgid "Return policy country"
 msgstr "退貨政策適用國家"
 
-#: src/Admin/SettingsPage.php:365
+#: src/Admin/SettingsPage.php:382
 msgid "Two letters, for example TW. Defaults to the business or shop country."
 msgstr "兩個英文字母，例如 TW。預設為商家或商店所在國家。"
 
-#: src/Admin/SettingsPage.php:367
+#: src/Admin/SettingsPage.php:384
 msgid "Return window"
 msgstr "退貨期限"
 
-#: src/Admin/SettingsPage.php:372
+#: src/Admin/SettingsPage.php:389
 msgid "Fixed number of days"
 msgstr "固定天數"
 
-#: src/Admin/SettingsPage.php:373
+#: src/Admin/SettingsPage.php:390
 msgid "Unlimited"
 msgstr "不限期限"
 
-#: src/Admin/SettingsPage.php:374
+#: src/Admin/SettingsPage.php:391
 msgid "Returns not accepted"
 msgstr "不接受退貨"
 
-#: src/Admin/SettingsPage.php:377
+#: src/Admin/SettingsPage.php:394
 msgid "Return days"
 msgstr "可退貨天數"
 
-#: src/Admin/SettingsPage.php:379
+#: src/Admin/SettingsPage.php:396
 msgid "Return method"
 msgstr "退貨方式"
 
-#: src/Admin/SettingsPage.php:384
+#: src/Admin/SettingsPage.php:401
 msgid "By mail"
 msgstr "郵寄"
 
-#: src/Admin/SettingsPage.php:385
+#: src/Admin/SettingsPage.php:402
 msgid "In store"
 msgstr "到店退貨"
 
-#: src/Admin/SettingsPage.php:386
+#: src/Admin/SettingsPage.php:403
 msgid "At a kiosk"
 msgstr "自助服務機"
 
-#: src/Admin/SettingsPage.php:391
+#: src/Admin/SettingsPage.php:408
 msgid "Return fees"
 msgstr "退貨運費"
 
-#: src/Admin/SettingsPage.php:396
+#: src/Admin/SettingsPage.php:413
 msgid "Free return"
 msgstr "免費退貨"
 
-#: src/Admin/SettingsPage.php:397
+#: src/Admin/SettingsPage.php:414
 msgid "Customer pays return shipping"
 msgstr "顧客自付退貨運費"
 
-#: src/Admin/SettingsPage.php:402
+#: src/Admin/SettingsPage.php:419
 msgid "Refund type"
 msgstr "退款方式"
 
-#: src/Admin/SettingsPage.php:407
+#: src/Admin/SettingsPage.php:424
 msgid "Full refund"
 msgstr "全額退款"
 
-#: src/Admin/SettingsPage.php:408
+#: src/Admin/SettingsPage.php:425
 msgid "Store credit"
 msgstr "購物金"
 
-#: src/Admin/SettingsPage.php:409
+#: src/Admin/SettingsPage.php:426
 msgid "Exchange"
 msgstr "換貨"
 
-#: src/Admin/SettingsPage.php:416
+#: src/Admin/SettingsPage.php:433
 msgid "Delivery time"
 msgstr "運送時間"
 
-#: src/Admin/SettingsPage.php:417
+#: src/Admin/SettingsPage.php:434
 msgid "Shown to Google with your shipping costs. Leave empty when it varies."
 msgstr "會連同運費提供給 Google。時間不固定時請留空。"
 
-#: src/Admin/SettingsPage.php:419
+#: src/Admin/SettingsPage.php:436
 msgid "Preparation, at least (days)"
 msgstr "備貨最少天數"
 
-#: src/Admin/SettingsPage.php:420
+#: src/Admin/SettingsPage.php:437
 msgid "Preparation, at most (days)"
 msgstr "備貨最多天數"
 
-#: src/Admin/SettingsPage.php:421
+#: src/Admin/SettingsPage.php:438
 msgid "Delivery, at least (days)"
 msgstr "運送最少天數"
 
-#: src/Admin/SettingsPage.php:422
+#: src/Admin/SettingsPage.php:439
 msgid "Delivery, at most (days)"
 msgstr "運送最多天數"
 
-#: src/Admin/SettingsPage.php:500
+#: src/Admin/SettingsPage.php:517
 msgid "Date archives, pagination, search and 404"
 msgstr "日期彙整頁、分頁、搜尋與 404"
 
-#: src/Admin/SettingsPage.php:504
+#: src/Admin/SettingsPage.php:521
 msgid "Paginated archives"
 msgstr "彙整分頁"
 
-#: src/Admin/SettingsPage.php:504
+#: src/Admin/SettingsPage.php:521
 msgid "Hide page 2 and beyond from search engines (noindex)"
 msgstr "第 2 頁起不要讓搜尋引擎收錄（noindex）"
 
-#: src/Admin/SettingsPage.php:543
+#: src/Admin/SettingsPage.php:560
 msgid "Alternate name"
 msgstr "別名"
 
-#: src/Admin/SettingsPage.php:543
+#: src/Admin/SettingsPage.php:560
 msgid "Brand short name or former name."
 msgstr "品牌簡稱或舊名。"
 
-#: src/Admin/SettingsPage.php:550
+#: src/Admin/SettingsPage.php:567
 msgid "ISO 6523 code"
 msgstr "ISO 6523 代碼"
 
-#: src/Admin/SettingsPage.php:550
+#: src/Admin/SettingsPage.php:567
 msgid "Optional international organization identifier."
 msgstr "選用的國際組織識別碼。"
 
-#: src/Admin/ToolsPage.php:87
+#: src/Admin/ToolsPage.php:101
 msgid "Configured via NOW_OPEN_SEO_GSC_KEY in wp-config.php."
 msgstr "已透過 wp-config.php 中的 NOW_OPEN_SEO_GSC_KEY 設定。"
 
@@ -2356,19 +2372,19 @@ msgstr "已透過 wp-config.php 中的 NOW_OPEN_SEO_GSC_KEY 設定。"
 msgid "Could not encode SEO data as JSON."
 msgstr "無法將 SEO 資料編碼為 JSON。"
 
-#: src/Cli/Commands.php:153
+#: src/Cli/Commands.php:157
 msgid "Could not encode export data as JSON."
 msgstr "無法將匯出資料編碼為 JSON。"
 
-#: src/Cli/Commands.php:259
+#: src/Cli/Commands.php:263
 msgid "Provide at least one URL to submit."
 msgstr "請提供至少一個要提交的網址。"
 
-#: src/Cli/Commands.php:288
+#: src/Cli/Commands.php:292
 msgid "Could not encode inspection result as JSON."
 msgstr "無法將檢查結果編碼為 JSON。"
 
-#: src/Cli/Commands.php:345
+#: src/Cli/Commands.php:349
 msgid "This item does not exist or is not managed by NOW Open SEO."
 msgstr "這個項目不存在，或不是由 NOW Open SEO 管理。"
 
@@ -2392,36 +2408,36 @@ msgstr "這個匯出檔含有無效的設定資料。"
 msgid "Too many calls. Wait a minute and try again."
 msgstr "呼叫次數過多，請等一分鐘後再試。"
 
-#: src/Mcp/McpSettings.php:94
+#: src/Mcp/McpSettings.php:122
 msgid "Under Settings, connect to a custom MCP with Streamable HTTP and enter the address and the Authorization header."
 msgstr "在「Settings」中以 Streamable HTTP 連接自訂 MCP，並輸入網址和 Authorization 標頭。"
 
-#: src/Mcp/McpSettings.php:97
+#: src/Mcp/McpSettings.php:125
 msgid "Any Streamable HTTP client"
 msgstr "任何支援 Streamable HTTP 的用戶端"
 
-#: src/Mcp/McpSettings.php:99
+#: src/Mcp/McpSettings.php:127
 msgid "The client must be able to send its own Authorization header."
 msgstr "用戶端必須能傳送自訂的 Authorization 標頭。"
 
-#: src/Mcp/Tools/ContentTools.php:85
+#: src/Mcp/Tools/ContentTools.php:86
 msgid "Changes manual SEO values of a post or term and returns the values before and after. Published content changes at once, so call with dry_run true first. Fields that are left out stay as they are; an empty string removes a value. A robots field set to false restricts; true inherits the site rule."
 msgstr "變更文章或分類項目手動設定的 SEO 值，並傳回變更前後的值。已發布的內容會立即生效，因此請先以 dry_run 設為 true 呼叫。未提供的欄位維持不變；空字串會移除該值。robots 欄位設為 false 表示限制；設為 true 表示沿用網站規則。"
 
-#: src/Mcp/Tools/ContentTools.php:95
+#: src/Mcp/Tools/ContentTools.php:96
 msgid "Only show what would change; store nothing."
 msgstr "只顯示將會變更的內容，不儲存任何資料。"
 
-#: src/Mcp/Tools/ContentTools.php:105
+#: src/Mcp/Tools/ContentTools.php:106
 msgid "List content"
 msgstr "列出內容"
 
-#: src/Mcp/Tools/ContentTools.php:106
+#: src/Mcp/Tools/ContentTools.php:107
 msgid "Published posts, pages and products with their final title, description, warnings and analysis score. With issue set, at most the first 1000 items are checked: total counts the matches among the total_scanned items, and has_more says whether another page of matches follows."
 msgstr "列出已發布的文章、頁面與商品，以及其最終標題、描述、警告與分析分數。設定 issue 時，最多只檢查前 1000 個項目：total 是 total_scanned 個已檢查項目中符合條件的數量，has_more 表示符合的結果是否還有下一頁。"
 
-#: src/Mcp/Tools/ContentTools.php:163
-#: src/Mcp/Tools/SettingsTools.php:185
+#: src/Mcp/Tools/ContentTools.php:164
+#: src/Mcp/Tools/SettingsTools.php:191
 msgid "Some values are not valid. Nothing was saved."
 msgstr "部分值無效，未儲存任何內容。"
 
@@ -2445,45 +2461,45 @@ msgstr "建立轉址，或取代來源相同的規則。來源請使用路徑，
 msgid "Deletes a redirect rule by ID. Needs confirm true."
 msgstr "依 ID 刪除轉址規則。必須將 confirm 設為 true。"
 
-#: src/Mcp/Tools/RedirectTools.php:89
+#: src/Mcp/Tools/RedirectTools.php:92
 msgid "Addresses visitors requested that do not exist, most visited first."
 msgstr "訪客請求過但不存在的網址，依造訪次數由多到少排列。"
 
 #. translators: %s: error code.
-#: src/Mcp/Tools/RedirectTools.php:107
+#: src/Mcp/Tools/RedirectTools.php:110
 #, php-format
 msgid "The redirect is not usable: %s."
 msgstr "無法使用這個轉址：%s。"
 
-#: src/Mcp/Tools/RedirectTools.php:117
+#: src/Mcp/Tools/RedirectTools.php:120
 msgid "This redirect does not exist."
 msgstr "這個轉址不存在。"
 
-#: src/Mcp/Tools/RedirectTools.php:122
+#: src/Mcp/Tools/RedirectTools.php:125
 msgid "Show the user this redirect, then call again with confirm true."
 msgstr "請先向使用者顯示這筆轉址，再將 confirm 設為 true 重新呼叫。"
 
-#: src/Mcp/Tools/SettingsTools.php:136
+#: src/Mcp/Tools/SettingsTools.php:142
 msgid "Get SEO settings"
 msgstr "取得 SEO 設定"
 
-#: src/Mcp/Tools/SettingsTools.php:137
+#: src/Mcp/Tools/SettingsTools.php:143
 msgid "Returns the site-wide SEO settings that can be changed here: titles and description templates, indexing rules, social, business, sitemap, crawler, address and shop settings."
 msgstr "傳回可在此變更的全站 SEO 設定：標題與描述範本、收錄規則，以及社群、商家資料、網站地圖、爬蟲、網址和商店設定。"
 
-#: src/Mcp/Tools/SettingsTools.php:146
+#: src/Mcp/Tools/SettingsTools.php:152
 msgid "Update SEO settings"
 msgstr "更新 SEO 設定"
 
-#: src/Mcp/Tools/SettingsTools.php:147
+#: src/Mcp/Tools/SettingsTools.php:153
 msgid "Changes site-wide SEO settings, named as get-settings returns them. Call with dry_run true first, show the user the before and after values, then call with confirm true."
 msgstr "變更全站 SEO 設定，設定名稱須與 get-settings 傳回的相同。請先以 dry_run 設為 true 呼叫，向使用者顯示變更前後的值，再以 confirm 設為 true 呼叫。"
 
-#: src/Mcp/Tools/SettingsTools.php:180
+#: src/Mcp/Tools/SettingsTools.php:186
 msgid "Some settings cannot be changed here. Nothing was saved."
 msgstr "部分設定無法在此變更，未儲存任何內容。"
 
-#: src/Mcp/Tools/SettingsTools.php:195
+#: src/Mcp/Tools/SettingsTools.php:201
 msgid "Show the user these changes, then call again with confirm true."
 msgstr "請先向使用者顯示這些變更，再將 confirm 設為 true 重新呼叫。"
 
@@ -2495,11 +2511,11 @@ msgstr "列出分類項目"
 msgid "Categories, tags and other terms that have content, with their final title, description, issues and warnings."
 msgstr "列出有內容的分類、標籤與其他分類項目，以及其最終標題、描述、問題與警告。"
 
-#: src/Rest/EditorController.php:87
+#: src/Rest/EditorController.php:91
 msgid "AI suggestions are available for posts only."
 msgstr "AI 建議僅適用於文章。"
 
-#: src/Rest/EditorController.php:94
+#: src/Rest/EditorController.php:98
 msgid "Too many suggestion requests. Please try again in a few minutes."
 msgstr "要求建議的次數過多，請幾分鐘後再試。"
 
@@ -2534,37 +2550,1210 @@ msgctxt "block description"
 msgid "Shows where the current page sits on the site."
 msgstr "顯示目前頁面在網站中的位置。"
 
-#: src/Mcp/Tools/ContentTools.php:115
+#: src/Mcp/Tools/ContentTools.php:116
 #: src/Mcp/Tools/TermTools.php:35
 msgid "Words to look for, for example part of the title."
 msgstr "要搜尋的字詞，例如標題中的一部分。"
 
-#: src/Admin/SettingsPage.php:361
+#: src/Admin/SettingsPage.php:378
 msgid "Return policy"
 msgstr "退貨政策"
 
-#: src/Admin/SettingsPage.php:362
+#: src/Admin/SettingsPage.php:379
 msgid "Shown to Google with your products."
 msgstr "會連同商品提供給 Google。"
 
 #. translators: %s: terminal command.
-#: src/Mcp/McpSettings.php:56
+#: src/Mcp/McpSettings.php:74
 #, php-format
 msgid "Replace <result> with what this command prints: %s"
 msgstr "將 <result> 換成這個指令輸出的內容：%s"
 
-#: src/Mcp/McpSettings.php:63
+#: src/Mcp/McpSettings.php:91
 msgid "Replace <application-password>, then run this in a terminal."
 msgstr "將 <application-password> 換成應用程式密碼，再到終端機執行。"
 
-#: src/Mcp/McpSettings.php:79
+#: src/Mcp/McpSettings.php:107
 msgid "Add this to claude_desktop_config.json, replace <application-password>, then quit and reopen Claude Desktop."
 msgstr "加入 claude_desktop_config.json，將 <application-password> 換成應用程式密碼，然後結束並重新開啟 Claude Desktop。"
 
-#: src/Mcp/McpSettings.php:89
+#: src/Mcp/McpSettings.php:117
 msgid "Add a server under Tools & MCP and paste this."
 msgstr "在「Tools & MCP」新增伺服器並貼上這段內容。"
 
-#: src/Admin/McpPanel.php:34
+#: src/Admin/McpPanel.php:40
 msgid "Server address"
 msgstr "連線網址"
+
+#. translators: %s: file size limit, such as "5 MB".
+#: src/Admin/Actions.php:211
+#, php-format
+msgid "The uploaded file is too large (maximum %s)."
+msgstr "上傳的檔案太大（上限 %s）。"
+
+#. translators: 1: updated items, 2: skipped items, 3: failed row count.
+#: src/Admin/Actions.php:253
+#, php-format
+msgid "Updated %1$d items, skipped %2$d, failed %3$d rows."
+msgstr "已更新 %1$d 個項目，略過 %2$d 個，%3$d 列失敗。"
+
+#: src/Admin/Actions.php:262
+msgid "The connection was not revoked. Check the list below and try again."
+msgstr "連接尚未撤銷。請查看下方清單後再試一次。"
+
+#: src/Admin/Actions.php:265
+msgid "Connection revoked."
+msgstr "已撤銷連接。"
+
+#: src/Admin/Actions.php:271
+msgid "Broken link scan started in the background."
+msgstr "已在背景開始掃描失效連結。"
+
+#: src/Admin/Actions.php:277
+msgid "Broken link scan stopped."
+msgstr "已停止掃描失效連結。"
+
+#: src/Admin/Actions.php:283
+msgid "Broken links cleared."
+msgstr "已清除失效連結結果。"
+
+#: src/Admin/EditorPanel.php:166
+#: src/Admin/SettingsPage.php:593
+msgid "Accepts reservations"
+msgstr "接受訂位"
+
+#: src/Admin/EditorPanel.php:167
+msgid "Area served"
+msgstr "服務區域"
+
+#: src/Admin/EditorPanel.php:168
+msgid "How people attend"
+msgstr "參加方式"
+
+#: src/Admin/EditorPanel.php:170
+msgid "Tickets"
+msgstr "票券狀態"
+
+#: src/Admin/EditorPanel.php:171
+msgid "Highest possible rating"
+msgstr "最高分"
+
+#: src/Admin/EditorPanel.php:172
+msgid "Calories per serving"
+msgstr "每份熱量"
+
+#: src/Admin/EditorPanel.php:174
+msgid "Cooking time (minutes)"
+msgstr "烹調時間（分鐘）"
+
+#: src/Admin/EditorPanel.php:175
+msgid "Country"
+msgstr "國家"
+
+#: src/Admin/EditorPanel.php:176
+msgid "How it is taught"
+msgstr "授課方式"
+
+#: src/Admin/EditorPanel.php:177
+#: src/Admin/SettingsPage.php:591
+msgid "Cuisine"
+msgstr "料理類型"
+
+#: src/Admin/EditorPanel.php:178
+msgid "Currency"
+msgstr "幣別"
+
+#: src/Admin/EditorPanel.php:179
+msgid "Date posted"
+msgstr "刊登日期"
+
+#: src/Admin/EditorPanel.php:180
+msgid "Review date"
+msgstr "評論日期"
+
+#: src/Admin/EditorPanel.php:182
+msgid "People can apply on this page"
+msgstr "可直接在本頁應徵"
+
+#: src/Admin/EditorPanel.php:183
+msgid "Length"
+msgstr "長度"
+
+#: src/Admin/EditorPanel.php:184
+msgid "Hours of study"
+msgstr "學習時數"
+
+#: src/Admin/EditorPanel.php:185
+msgid "Employment type"
+msgstr "僱用類型"
+
+#: src/Admin/EditorPanel.php:186
+msgid "Ends"
+msgstr "結束時間"
+
+#: src/Admin/EditorPanel.php:187
+msgid "Event status"
+msgstr "活動狀態"
+
+#: src/Admin/EditorPanel.php:188
+msgid "Employer"
+msgstr "雇主"
+
+#: src/Admin/EditorPanel.php:189
+msgid "Employer website"
+msgstr "雇主網站"
+
+#: src/Admin/EditorPanel.php:190
+msgid "Image URL"
+msgstr "圖片網址"
+
+#: src/Admin/EditorPanel.php:191
+msgid "Ingredients"
+msgstr "食材"
+
+#: src/Admin/EditorPanel.php:192
+msgid "Steps"
+msgstr "步驟"
+
+#: src/Admin/EditorPanel.php:193
+msgid "Name of what is reviewed"
+msgstr "評論對象名稱"
+
+#: src/Admin/EditorPanel.php:194
+msgid "What is reviewed"
+msgstr "評論對象類型"
+
+#: src/Admin/EditorPanel.php:195
+msgid "Keywords"
+msgstr "關鍵字"
+
+#: src/Admin/EditorPanel.php:198
+msgid "Location"
+msgstr "地點"
+
+#: src/Admin/EditorPanel.php:199
+msgid "Venue address"
+msgstr "場地地址"
+
+#: src/Admin/EditorPanel.php:200
+msgid "Venue name"
+msgstr "場地名稱"
+
+#: src/Admin/EditorPanel.php:201
+msgid "Online event link"
+msgstr "線上活動連結"
+
+#: src/Admin/EditorPanel.php:203
+#: src/Admin/SettingsPage.php:592
+msgid "Menu URL"
+msgstr "菜單網址"
+
+#: src/Admin/EditorPanel.php:205
+msgid "Disadvantages"
+msgstr "缺點"
+
+#: src/Admin/EditorPanel.php:206
+msgid "Ticket page"
+msgstr "購票頁面"
+
+#: src/Admin/EditorPanel.php:208
+msgid "Organizer"
+msgstr "主辦單位"
+
+#: src/Admin/EditorPanel.php:209
+msgid "Organizer website"
+msgstr "主辦單位網站"
+
+#: src/Admin/EditorPanel.php:210
+msgid "Operating system"
+msgstr "作業系統"
+
+#: src/Admin/EditorPanel.php:211
+msgid "Performer"
+msgstr "表演者"
+
+#: src/Admin/EditorPanel.php:213
+msgid "Advantages"
+msgstr "優點"
+
+#: src/Admin/EditorPanel.php:215
+msgid "Preparation time (minutes)"
+msgstr "備料時間（分鐘）"
+
+#: src/Admin/EditorPanel.php:216
+msgid "Original start"
+msgstr "原定開始時間"
+
+#: src/Admin/EditorPanel.php:217
+msgid "Price"
+msgstr "價格"
+
+#: src/Admin/EditorPanel.php:219
+msgid "Offered by"
+msgstr "提供者"
+
+#: src/Admin/EditorPanel.php:220
+msgid "Where the service is provided"
+msgstr "服務提供地點"
+
+#: src/Admin/EditorPanel.php:221
+msgid "Provider website"
+msgstr "提供者網站"
+
+#: src/Admin/EditorPanel.php:222
+msgid "Rating"
+msgstr "評分"
+
+#: src/Admin/EditorPanel.php:223
+msgid "State or region"
+msgstr "縣市或州"
+
+#: src/Admin/EditorPanel.php:224
+msgid "Fully remote job"
+msgstr "完全遠端工作"
+
+#: src/Admin/EditorPanel.php:225
+msgid "Review text"
+msgstr "評論內容"
+
+#: src/Admin/EditorPanel.php:226
+msgid "Salary"
+msgstr "薪資"
+
+#: src/Admin/EditorPanel.php:227
+msgid "Salary period"
+msgstr "薪資計算單位"
+
+#: src/Admin/EditorPanel.php:228
+msgid "Kind of service"
+msgstr "服務類型"
+
+#: src/Admin/EditorPanel.php:229
+msgid "Slogan"
+msgstr "標語"
+
+#: src/Admin/EditorPanel.php:230
+msgid "Starts"
+msgstr "開始時間"
+
+#: src/Admin/EditorPanel.php:231
+msgid "Street address"
+msgstr "街道地址"
+
+#: src/Admin/EditorPanel.php:232
+msgid "Kind of business"
+msgstr "商家類型"
+
+#: src/Admin/EditorPanel.php:233
+msgid "Thumbnail URL"
+msgstr "縮圖網址"
+
+#: src/Admin/EditorPanel.php:234
+msgid "Job title"
+msgstr "職稱"
+
+#: src/Admin/EditorPanel.php:235
+msgid "Upload date"
+msgstr "上傳日期"
+
+#: src/Admin/EditorPanel.php:236
+msgid "Video URL"
+msgstr "影片網址"
+
+#: src/Admin/EditorPanel.php:237
+msgid "Tickets on sale from"
+msgstr "開賣時間"
+
+#: src/Admin/EditorPanel.php:238
+msgid "Apply before"
+msgstr "應徵截止時間"
+
+#: src/Admin/EditorPanel.php:239
+msgid "Servings"
+msgstr "份數"
+
+#: src/Admin/EditorPanel.php:242
+msgid "Business name"
+msgstr "商家名稱"
+
+#: src/Admin/EditorPanel.php:243
+msgid "Event name"
+msgstr "活動名稱"
+
+#: src/Admin/EditorPanel.php:244
+msgid "Dish name"
+msgstr "料理名稱"
+
+#: src/Admin/EditorPanel.php:245
+msgid "Course name"
+msgstr "課程名稱"
+
+#: src/Admin/EditorPanel.php:247
+msgid "App name"
+msgstr "應用程式名稱"
+
+#: src/Admin/EditorPanel.php:248
+#: src/Admin/EditorPanel.php:251
+msgid "Reviewer name"
+msgstr "評論者名稱"
+
+#: src/Admin/EditorPanel.php:250
+msgid "Service name"
+msgstr "服務名稱"
+
+#: src/Admin/EditorPanel.php:252
+msgid "Video title"
+msgstr "影片標題"
+
+#: src/Admin/EditorPanel.php:254
+msgid "Times are in the site’s time zone."
+msgstr "時間以網站時區為準。"
+
+#: src/Admin/EditorPanel.php:255
+msgid "One per line."
+msgstr "每行一項。"
+
+#: src/Admin/EditorPanel.php:257
+#: src/Admin/SettingsPage.php:593
+msgid "Yes, No or a reservation URL."
+msgstr "填入 Yes、No 或訂位網址。"
+
+#: src/Admin/EditorPanel.php:258
+msgid "Two letters, for example TW."
+msgstr "兩個英文字母，例如 TW。"
+
+#: src/Admin/EditorPanel.php:259
+msgid "Three letters, for example USD."
+msgstr "三個英文字母，例如 USD。"
+
+#: src/Admin/EditorPanel.php:260
+msgid "Minutes and seconds, for example 5:30."
+msgstr "分鐘和秒數，例如 5:30。"
+
+#: src/Admin/EditorPanel.php:263
+msgid "Reviews of your own business are not added."
+msgstr "自家商家的評論不會加入。"
+
+#: src/Admin/EditorPanel.php:267
+msgid "From 1 to 5, or up to the highest possible rating."
+msgstr "填 1 到 5，或不超過最高分。"
+
+#: src/Admin/EditorPanel.php:268
+msgid "Only when all of the work is done from home."
+msgstr "僅限所有工作都在家完成時使用。"
+
+#: src/Admin/EditorPanel.php:270
+msgid "The job is left out after this day."
+msgstr "過了這一天，就不再輸出這個職缺。"
+
+#: src/Admin/EditorPanel.php:273
+msgid "Uses the page title if left empty."
+msgstr "留空則使用頁面標題。"
+
+#: src/Admin/EditorPanel.php:274
+msgid "Uses the SEO description if left empty."
+msgstr "留空則使用 SEO 描述。"
+
+#: src/Admin/EditorPanel.php:275
+msgid "Uses the share image, usually the featured image, if left empty."
+msgstr "留空則使用分享圖片（通常是精選圖片）。"
+
+#: src/Admin/EditorPanel.php:276
+msgid "Uses the page content if left empty."
+msgstr "留空則使用頁面內容。"
+
+#: src/Admin/EditorPanel.php:277
+msgid "Uses the publish date if left empty."
+msgstr "留空則使用發布日期。"
+
+#: src/Admin/EditorPanel.php:278
+msgid "Uses the site name if left empty."
+msgstr "留空則使用網站名稱。"
+
+#: src/Admin/EditorPanel.php:279
+msgid "Uses the home page address if left empty."
+msgstr "留空則使用首頁網址。"
+
+#: src/Admin/EditorPanel.php:280
+msgid "Uses this page’s address if left empty."
+msgstr "留空則使用本頁網址。"
+
+#: src/Admin/EditorPanel.php:281
+msgid "Uses the first video on the page if left empty."
+msgstr "留空則使用頁面中的第一支影片。"
+
+#: src/Admin/EditorPanel.php:282
+msgid "Uses the video’s own picture or the share image if left empty."
+msgstr "留空則使用影片本身的圖片或分享圖片。"
+
+#: src/Admin/EditorPanel.php:285
+msgid "In person"
+msgstr "實體"
+
+#: src/Admin/EditorPanel.php:286
+msgid "In person and online"
+msgstr "實體與線上"
+
+#: src/Admin/EditorPanel.php:287
+msgid "Scheduled"
+msgstr "如期舉行"
+
+#: src/Admin/EditorPanel.php:288
+msgid "Rescheduled"
+msgstr "已改期"
+
+#: src/Admin/EditorPanel.php:289
+msgid "Postponed"
+msgstr "延期"
+
+#: src/Admin/EditorPanel.php:290
+msgid "Cancelled"
+msgstr "已取消"
+
+#: src/Admin/EditorPanel.php:291
+msgid "Available"
+msgstr "販售中"
+
+#: src/Admin/EditorPanel.php:292
+msgid "Sold out"
+msgstr "已售完"
+
+#: src/Admin/EditorPanel.php:293
+msgid "Not on sale yet"
+msgstr "尚未開賣"
+
+#: src/Admin/EditorPanel.php:294
+msgid "Full-time"
+msgstr "全職"
+
+#: src/Admin/EditorPanel.php:295
+msgid "Part-time"
+msgstr "兼職"
+
+#: src/Admin/EditorPanel.php:296
+msgid "Contract"
+msgstr "約聘"
+
+#: src/Admin/EditorPanel.php:297
+msgid "Temporary"
+msgstr "臨時"
+
+#: src/Admin/EditorPanel.php:298
+msgid "Internship"
+msgstr "實習"
+
+#: src/Admin/EditorPanel.php:299
+msgid "Volunteer"
+msgstr "志工"
+
+#: src/Admin/EditorPanel.php:300
+msgid "Paid by the day"
+msgstr "按日計酬"
+
+#: src/Admin/EditorPanel.php:301
+msgid "Other"
+msgstr "其他"
+
+#: src/Admin/EditorPanel.php:302
+msgid "Per hour"
+msgstr "每小時"
+
+#: src/Admin/EditorPanel.php:303
+msgid "Per day"
+msgstr "每日"
+
+#: src/Admin/EditorPanel.php:304
+msgid "Per week"
+msgstr "每週"
+
+#: src/Admin/EditorPanel.php:305
+msgid "Per month"
+msgstr "每月"
+
+#: src/Admin/EditorPanel.php:306
+msgid "Per year"
+msgstr "每年"
+
+#: src/Admin/EditorPanel.php:307
+msgid "Book"
+msgstr "書籍"
+
+#: src/Admin/EditorPanel.php:308
+msgid "Course"
+msgstr "課程"
+
+#: src/Admin/EditorPanel.php:309
+msgid "Season of a series"
+msgstr "影集的一季"
+
+#: src/Admin/EditorPanel.php:310
+msgid "Series"
+msgstr "系列"
+
+#: src/Admin/EditorPanel.php:311
+msgid "Episode"
+msgstr "單集"
+
+#: src/Admin/EditorPanel.php:312
+msgid "Event"
+msgstr "活動"
+
+#: src/Admin/EditorPanel.php:313
+#: src/Admin/EditorPanel.php:357
+msgid "Game"
+msgstr "遊戲"
+
+#: src/Admin/EditorPanel.php:315
+msgid "Video, audio or image"
+msgstr "影片、音訊或圖片"
+
+#: src/Admin/EditorPanel.php:316
+msgid "Movie"
+msgstr "電影"
+
+#: src/Admin/EditorPanel.php:317
+msgid "Playlist"
+msgstr "播放清單"
+
+#: src/Admin/EditorPanel.php:318
+msgid "Song or recording"
+msgstr "歌曲或錄音"
+
+#: src/Admin/EditorPanel.php:320
+msgid "Product"
+msgstr "商品"
+
+#: src/Admin/EditorPanel.php:321
+msgid "Recipe"
+msgstr "食譜"
+
+#: src/Admin/EditorPanel.php:322
+msgid "Software or app"
+msgstr "軟體或應用程式"
+
+#: src/Admin/EditorPanel.php:323
+msgid "Store"
+msgstr "商店"
+
+#: src/Admin/EditorPanel.php:325
+msgid "Café or coffee shop"
+msgstr "咖啡廳"
+
+#: src/Admin/EditorPanel.php:326
+msgid "Bakery"
+msgstr "烘焙坊"
+
+#: src/Admin/EditorPanel.php:327
+msgid "Bar or pub"
+msgstr "酒吧"
+
+#: src/Admin/EditorPanel.php:328
+msgid "Brewery"
+msgstr "啤酒廠"
+
+#: src/Admin/EditorPanel.php:329
+msgid "Fast food restaurant"
+msgstr "速食店"
+
+#: src/Admin/EditorPanel.php:330
+msgid "Ice cream shop"
+msgstr "冰品店"
+
+#: src/Admin/EditorPanel.php:331
+msgid "Winery"
+msgstr "酒莊"
+
+#: src/Admin/EditorPanel.php:332
+msgid "Other food business"
+msgstr "其他餐飲業"
+
+#: src/Admin/EditorPanel.php:333
+msgid "Car business"
+msgstr "汽車相關行業"
+
+#: src/Admin/EditorPanel.php:334
+msgid "Child care"
+msgstr "托育服務"
+
+#: src/Admin/EditorPanel.php:335
+msgid "Dentist"
+msgstr "牙醫診所"
+
+#: src/Admin/EditorPanel.php:336
+#: src/Admin/EditorPanel.php:355
+msgid "Entertainment"
+msgstr "娛樂"
+
+#: src/Admin/EditorPanel.php:337
+msgid "Financial service"
+msgstr "金融服務"
+
+#: src/Admin/EditorPanel.php:338
+msgid "Health and beauty"
+msgstr "健康與美容"
+
+#: src/Admin/EditorPanel.php:339
+msgid "Home and construction"
+msgstr "居家與營建"
+
+#: src/Admin/EditorPanel.php:340
+msgid "Legal service"
+msgstr "法律服務"
+
+#: src/Admin/EditorPanel.php:341
+msgid "Lodging"
+msgstr "住宿"
+
+#: src/Admin/EditorPanel.php:342
+msgid "Medical business"
+msgstr "醫療院所"
+
+#: src/Admin/EditorPanel.php:343
+msgid "Professional service"
+msgstr "專業服務"
+
+#: src/Admin/EditorPanel.php:344
+msgid "Real estate agent"
+msgstr "房仲業者"
+
+#: src/Admin/EditorPanel.php:345
+msgid "Sports venue"
+msgstr "運動場館"
+
+#: src/Admin/EditorPanel.php:346
+msgid "Travel agency"
+msgstr "旅行社"
+
+#: src/Admin/EditorPanel.php:347
+msgid "Business"
+msgstr "商業"
+
+#: src/Admin/EditorPanel.php:348
+msgid "Browser"
+msgstr "瀏覽器"
+
+#: src/Admin/EditorPanel.php:349
+msgid "Communication"
+msgstr "通訊"
+
+#: src/Admin/EditorPanel.php:350
+msgid "Design"
+msgstr "設計"
+
+#: src/Admin/EditorPanel.php:351
+msgid "Desktop enhancement"
+msgstr "桌面美化"
+
+#: src/Admin/EditorPanel.php:352
+msgid "Developer tool"
+msgstr "開發工具"
+
+#: src/Admin/EditorPanel.php:353
+msgid "Driver"
+msgstr "驅動程式"
+
+#: src/Admin/EditorPanel.php:354
+msgid "Education"
+msgstr "教育"
+
+#: src/Admin/EditorPanel.php:356
+msgid "Finance"
+msgstr "財經"
+
+#: src/Admin/EditorPanel.php:358
+msgid "Health"
+msgstr "健康"
+
+#: src/Admin/EditorPanel.php:360
+msgid "Lifestyle"
+msgstr "生活"
+
+#: src/Admin/EditorPanel.php:361
+msgid "Multimedia"
+msgstr "多媒體"
+
+#: src/Admin/EditorPanel.php:362
+msgid "Reference"
+msgstr "參考工具"
+
+#: src/Admin/EditorPanel.php:363
+msgid "Security"
+msgstr "安全性"
+
+#: src/Admin/EditorPanel.php:364
+msgid "Shopping"
+msgstr "購物"
+
+#: src/Admin/EditorPanel.php:365
+msgid "Social networking"
+msgstr "社群網路"
+
+#: src/Admin/EditorPanel.php:366
+msgid "Sports"
+msgstr "運動"
+
+#: src/Admin/EditorPanel.php:367
+msgid "Travel"
+msgstr "旅遊"
+
+#: src/Admin/EditorPanel.php:368
+msgid "Utilities"
+msgstr "公用程式"
+
+#: src/Admin/EditorPanel.php:379
+msgid "Enter 0 if it is free."
+msgstr "免費請填 0。"
+
+#: src/Admin/EditorPanel.php:396
+msgid "Choose…"
+msgstr "請選擇…"
+
+#: src/Admin/McpPanel.php:25
+msgid "Not available. Requires WordPress 6.9 or newer."
+msgstr "無法使用，需要 WordPress 6.9 以上版本。"
+
+#: src/Admin/McpPanel.php:40
+msgid "None yet"
+msgstr "尚無"
+
+#: src/Admin/McpPanel.php:42
+msgid "OAuth 2.1"
+msgstr "OAuth 2.1"
+
+#: src/Admin/McpPanel.php:42
+msgid "Enabled"
+msgstr "已啟用"
+
+#: src/Admin/McpPanel.php:52
+msgid "AI access is off. Set Access to Read only or Read and change, then save, to get a server address."
+msgstr "AI 存取目前關閉。將「存取權限」設為「唯讀」或「可讀取與修改」並儲存，即可取得連線網址。"
+
+#. translators: %s: link to the MCP Adapter plugin.
+#: src/Admin/McpPanel.php:54
+#, php-format
+msgid "No server is running yet. Turn on Built-in MCP server above and save, or install and activate the %s plugin."
+msgstr "目前沒有伺服器在運作。請開啟上方的「內建 MCP 伺服器」並儲存，或安裝並啟用 %s 外掛。"
+
+#. translators: %s: link to the application password form.
+#: src/Admin/McpPanel.php:59
+#, php-format
+msgid "Clients that ask for a password sign in with your user name and an %s. Use one password per client, so you can revoke it on its own."
+msgstr "需要密碼的用戶端，請用你的使用者名稱和%s登入。建議每個用戶端各用一組密碼，方便單獨撤銷。"
+
+#: src/Admin/McpPanel.php:81
+msgid "Connected apps"
+msgstr "已連接的應用程式"
+
+#: src/Admin/McpPanel.php:81
+msgid "App"
+msgstr "應用程式"
+
+#: src/Admin/McpPanel.php:81
+msgid "User"
+msgstr "使用者"
+
+#: src/Admin/McpPanel.php:81
+msgid "Connected"
+msgstr "連接日期"
+
+#: src/Admin/McpPanel.php:91
+msgid "Revoke"
+msgstr "撤銷"
+
+#: src/Admin/SettingsPage.php:225
+msgid "Agent readiness"
+msgstr "AI 代理支援"
+
+#: src/Admin/SettingsPage.php:225
+msgid "Send Link headers and /.well-known discovery files, and answer ?format=md or Accept: text/markdown with Markdown; password-protected, locked and noindex content is left out. robots.txt gets a Content-Signal line that always allows search and follows the AI search and AI training switches above."
+msgstr "傳送 Link 標頭和 /.well-known/ 探索檔案，並在收到 ?format=md 或 Accept: text/markdown 時以 Markdown 回應；受密碼保護、鎖定和 noindex 的內容不會提供。robots.txt 會加入一行 Content-Signal，一律允許搜尋，其餘依上方的「AI 搜尋」和「AI 訓練」開關決定。"
+
+#: src/Admin/SettingsPage.php:229
+msgid "Media and dates"
+msgstr "媒體與日期"
+
+#: src/Admin/SettingsPage.php:231
+msgid "Clean uploaded filenames"
+msgstr "整理上傳檔名"
+
+#: src/Admin/SettingsPage.php:231
+msgid "Normalize accents, spaces and special symbols on new uploads while keeping CJK characters."
+msgstr "將新上傳檔案的重音符號、空格和特殊符號標準化，並保留中日韓文字。"
+
+#: src/Admin/SettingsPage.php:232
+msgid "Freeze modified date globally"
+msgstr "全站凍結修改日期"
+
+#: src/Admin/SettingsPage.php:232
+msgid "Keep post modified dates unchanged when saving unless a custom date is set."
+msgstr "儲存時不更新文章的修改日期，除非另外指定日期。"
+
+#: src/Admin/SettingsPage.php:236
+msgid "SEO alerts"
+msgstr "SEO 警示"
+
+#: src/Admin/SettingsPage.php:238
+msgid "Daily health alerts"
+msgstr "每日健康警示"
+
+#: src/Admin/SettingsPage.php:238
+msgid "Check once a day that the home page, robots.txt and the XML sitemap can be crawled, and send an e-mail when something newly fails. A check that cannot be completed, for example after a timeout, sends nothing."
+msgstr "每天檢查一次首頁、robots.txt 和 XML 網站地圖能否被爬取，出現新問題時寄電子郵件通知。檢查無法完成時（例如逾時）不會寄信。"
+
+#: src/Admin/SettingsPage.php:239
+msgid "Recipients"
+msgstr "收件人"
+
+#: src/Admin/SettingsPage.php:239
+msgid "Comma-separated e-mail addresses. Leave empty for the site admin e-mail."
+msgstr "多個電子郵件地址請用半形逗號分隔。留空則寄到網站管理員信箱。"
+
+#: src/Admin/SettingsPage.php:340
+msgid "Built-in MCP server"
+msgstr "內建 MCP 伺服器"
+
+#: src/Admin/SettingsPage.php:340
+msgid "Serve Streamable HTTP directly at /wp-json/now-open-seo-mcp/v1 without needing the MCP Adapter plugin."
+msgstr "直接在 /wp-json/now-open-seo-mcp/v1 提供 Streamable HTTP，不需要 MCP Adapter 外掛。"
+
+#: src/Admin/SettingsPage.php:341
+msgid "OAuth 2.1 login"
+msgstr "OAuth 2.1 登入"
+
+#: src/Admin/SettingsPage.php:341
+msgid "Allow remote AI clients (such as claude.ai) to connect with OAuth 2.1 + PKCE S256 over HTTPS."
+msgstr "允許遠端 AI 用戶端（例如 claude.ai）透過 HTTPS 以 OAuth 2.1 + PKCE S256 連接。"
+
+#: src/Admin/ToolsPage.php:22
+msgid "SEO metadata (CSV)"
+msgstr "SEO 資料（CSV）"
+
+#: src/Admin/ToolsPage.php:22
+msgid "Export or bulk update post and term SEO metadata. Also accepts SEOPress CSV exports."
+msgstr "匯出或批次更新文章和分類項目的 SEO 資料，也接受 SEOPress 匯出的 CSV。"
+
+#: src/Admin/ToolsPage.php:30
+msgid "Matches items by ID. Post titles and slugs are never changed."
+msgstr "依 ID 比對項目，不會變更文章標題和網址。"
+
+#: src/Admin/ToolsPage.php:30
+msgid "Empty cells leave existing values unchanged."
+msgstr "空白儲存格會保留原有的值。"
+
+#: src/Admin/ToolsPage.php:113
+msgid "Broken links"
+msgstr "失效連結"
+
+#: src/Admin/ToolsPage.php:113
+msgid "Checks the links in published content without a password, in the background. A link counts as broken when it answers 404, 410 or a server error (5xx), or when its domain does not exist. Links that need a login or turn away automated requests (401, 403, 429), time out or point to a private address are not reported."
+msgstr "在背景檢查已發布且未設密碼的內容中的連結。回應 404、410 或伺服器錯誤（5xx），或網域不存在時，視為失效連結。需要登入或拒絕自動請求（401、403、429）、逾時，或指向私有位址的連結不會列出。"
+
+#. translators: 1: checked items, 2: total items.
+#: src/Admin/ToolsPage.php:116
+#, php-format
+msgid "Scan running: %1$d of %2$d items checked…"
+msgstr "掃描中：已檢查 %2$d 個項目中的 %1$d 個…"
+
+#: src/Admin/ToolsPage.php:118
+msgid "Stop scan"
+msgstr "停止掃描"
+
+#. translators: 1: date, 2: checked items, 3: total items, 4: count of broken links.
+#: src/Admin/ToolsPage.php:123
+#, php-format
+msgid "Last scan: %1$s. Items checked: %2$d of %3$d. Broken links found: %4$d."
+msgstr "上次掃描：%1$s。已檢查 %3$d 個項目中的 %2$d 個，找到 %4$d 個失效連結。"
+
+#. translators: 1: checked items, 2: total items.
+#: src/Admin/ToolsPage.php:126
+#, php-format
+msgid "The scan was stopped. Items checked: %1$d of %2$d."
+msgstr "掃描已停止。已檢查 %2$d 個項目中的 %1$d 個。"
+
+#: src/Admin/ToolsPage.php:129
+msgid "Scan published content"
+msgstr "掃描已發布內容"
+
+#: src/Admin/ToolsPage.php:134
+msgid "Clear results"
+msgstr "清除結果"
+
+#: src/Admin/ToolsPage.php:141
+msgid "URL"
+msgstr "網址"
+
+#: src/Admin/ToolsPage.php:141
+msgid "Status"
+msgstr "狀態"
+
+#: src/Admin/ToolsPage.php:141
+msgid "Anchor"
+msgstr "連結文字"
+
+#: src/Admin/ToolsPage.php:141
+msgid "Source"
+msgstr "所在頁面"
+
+#: src/Admin/ToolsPage.php:147
+msgid "Domain not found"
+msgstr "找不到網域"
+
+#. translators: %s: comma separated field names.
+#: src/Cli/Commands.php:101
+#, php-format
+msgid "Invalid values, not saved: %s"
+msgstr "值無效，未儲存：%s"
+
+#: src/Feature/BlockBindings.php:33
+msgid "NOW Open SEO Data"
+msgstr "NOW Open SEO 資料"
+
+#: src/Feature/PreferredSource.php:103
+#: assets/blocks/preferred-source/editor.js:23
+#: assets/blocks/preferred-source/editor.js:75
+msgid "Add to favorites"
+msgstr "加入最愛"
+
+#: src/Feature/SeoAlerts.php:37
+msgid "NOW Open SEO health"
+msgstr "NOW Open SEO 健康狀態"
+
+#: src/Feature/SeoAlerts.php:61
+msgid "Critical SEO issues detected"
+msgstr "偵測到嚴重的 SEO 問題"
+
+#: src/Feature/SeoAlerts.php:63
+msgid "Some SEO checks could not be completed"
+msgstr "部分 SEO 檢查無法完成"
+
+#: src/Feature/SeoAlerts.php:65
+msgid "Your site can be crawled and indexed"
+msgstr "網站可以正常爬取與收錄"
+
+#: src/Feature/SeoAlerts.php:82
+msgid "Open NOW Open SEO Overview"
+msgstr "開啟 NOW Open SEO 總覽"
+
+#. translators: %s: site title.
+#: src/Feature/SeoAlerts.php:136
+#, php-format
+msgid "NOW Open SEO detected new problems on %s:"
+msgstr "NOW Open SEO 在 %s 偵測到新問題："
+
+#. translators: %s: site title.
+#: src/Feature/SeoAlerts.php:148
+#, php-format
+msgid "[SEO Alert] %s"
+msgstr "[SEO 警示] %s"
+
+#: src/Feature/SeoAlerts.php:160
+msgid "Indexing"
+msgstr "收錄"
+
+#: src/Feature/SeoAlerts.php:165
+msgid "WordPress discourages search engines from indexing this site (blog_public is off)."
+msgstr "WordPress 目前要求搜尋引擎不要收錄本網站（blog_public 已關閉）。"
+
+#. translators: %d: HTTP status code.
+#: src/Feature/SeoAlerts.php:188
+#: src/Feature/SeoAlerts.php:248
+#: src/Feature/SeoAlerts.php:332
+#, php-format
+msgid "Returned HTTP %d."
+msgstr "傳回 HTTP %d。"
+
+#: src/Feature/SeoAlerts.php:207
+msgid "The homepage outputs a noindex robots meta tag."
+msgstr "首頁輸出了 noindex 的 robots meta 標籤。"
+
+#: src/Feature/SeoAlerts.php:217
+msgid "Homepage allows indexing."
+msgstr "首頁允許收錄。"
+
+#: src/Feature/SeoAlerts.php:256
+msgid "robots.txt blocks all crawlers from the entire site (Disallow: /)."
+msgstr "robots.txt 封鎖所有爬蟲存取整個網站（Disallow: /）。"
+
+#: src/Feature/SeoAlerts.php:263
+msgid "robots.txt does not block crawling."
+msgstr "robots.txt 沒有封鎖爬取。"
+
+#: src/Feature/SeoAlerts.php:308
+msgid "Core sitemap URL is empty."
+msgstr "WordPress 核心的網站地圖網址是空的。"
+
+#: src/Feature/SeoAlerts.php:340
+msgid "Sitemap starts with a UTF-8 BOM, which can break XML parsers."
+msgstr "網站地圖開頭有 UTF-8 BOM，可能導致 XML 解析失敗。"
+
+#: src/Feature/SeoAlerts.php:348
+msgid "Sitemap returned HTML instead of XML."
+msgstr "網站地圖傳回的是 HTML，不是 XML。"
+
+#: src/Feature/SeoAlerts.php:359
+msgid "Sitemap is not valid XML."
+msgstr "網站地圖不是有效的 XML。"
+
+#: src/Feature/SeoAlerts.php:366
+msgid "XML sitemap is reachable and valid."
+msgstr "XML 網站地圖可存取且格式有效。"
+
+#: src/Mcp/McpSettings.php:80
+msgid "Claude and ChatGPT connectors"
+msgstr "Claude 與 ChatGPT 連接器"
+
+#: src/Mcp/McpSettings.php:82
+msgid "In Claude or ChatGPT, add a custom connector with this address, then sign in to this site and allow the connection. No password is entered in the app."
+msgstr "在 Claude 或 ChatGPT 中用這個網址新增自訂連接器，再登入本網站並允許連接。不需在應用程式中輸入密碼。"
+
+#: src/Mcp/OauthConsent.php:18
+msgid "OAuth is not available."
+msgstr "無法使用 OAuth。"
+
+#: src/Mcp/OauthConsent.php:26
+msgid "Your account cannot connect MCP clients."
+msgstr "你的帳號無法連接 MCP 用戶端。"
+
+#: src/Mcp/OauthConsent.php:43
+msgid "Unknown OAuth client."
+msgstr "不明的 OAuth 用戶端。"
+
+#: src/Mcp/OauthConsent.php:50
+msgid "The redirect URI does not match this client."
+msgstr "重新導向 URI 與此用戶端不符。"
+
+#: src/Mcp/OauthConsent.php:55
+msgid "This connection request is not valid. Start the connection again from your AI app."
+msgstr "這個連接要求無效，請從 AI 應用程式重新開始連接。"
+
+#: src/Mcp/OauthConsent.php:79
+msgid "The site is busy. Start the connection again from your AI app."
+msgstr "網站忙碌中，請從 AI 應用程式重新開始連接。"
+
+#: src/Mcp/OauthConsent.php:105
+msgid "Authorize MCP Client"
+msgstr "授權 MCP 用戶端"
+
+#: src/Mcp/OauthConsent.php:122
+msgid "Connect AI assistant"
+msgstr "連接 AI 助理"
+
+#. translators: 1: client name, 2: site name, 3: user name.
+#: src/Mcp/OauthConsent.php:126
+#, php-format
+msgid "%1$s wants to access NOW Open SEO on %2$s as %3$s."
+msgstr "%1$s 要求以 %3$s 的身分存取 %2$s 上的 NOW Open SEO。"
+
+#: src/Mcp/OauthConsent.php:129
+msgid "Client names are self-reported and unverified. Only allow this if you initiated the connection."
+msgstr "用戶端名稱由對方自行提供，未經驗證。只有這次連接是由你發起時，才按允許。"
+
+#: src/Mcp/OauthConsent.php:130
+msgid "Redirect URI:"
+msgstr "重新導向 URI："
+
+#: src/Mcp/OauthConsent.php:140
+msgid "Read only (inspect SEO, content, redirects and Search Console)"
+msgstr "唯讀（查看 SEO、內容、轉址和 Search Console）"
+
+#: src/Mcp/OauthConsent.php:142
+msgid "Read and change (allows editing SEO values, settings and redirects)"
+msgstr "可讀取與修改（可編輯 SEO 值、設定和轉址）"
+
+#: src/Mcp/OauthConsent.php:145
+msgid "Allow"
+msgstr "允許"
+
+#: src/Rest/EditorController.php:181
+msgid "The structured data fields are not a valid JSON object and will not be saved."
+msgstr "結構化資料欄位不是有效的 JSON 物件，將不會儲存。"
+
+#: assets/blocks/preferred-source/editor.js:19
+msgid "Favorites button"
+msgstr "「加入最愛」按鈕"
+
+#: assets/blocks/preferred-source/editor.js:21
+msgid "Button label"
+msgstr "按鈕文字"
+
+#: assets/blocks/preferred-source/editor.js:24
+msgid "Google’s button has its own translated label."
+msgstr "Google 按鈕使用自己的翻譯文字。"
+
+#: assets/blocks/preferred-source/editor.js:28
+msgid "Domain"
+msgstr "網域"
+
+#: assets/blocks/preferred-source/editor.js:30
+msgid "Used by the link; Google’s button always adds the site it is on. Leave empty to use this site."
+msgstr "供連結使用；Google 按鈕一律加入它所在的網站。留空則使用本網站。"
+
+#: assets/blocks/preferred-source/editor.js:34
+msgid "Mode"
+msgstr "模式"
+
+#: assets/blocks/preferred-source/editor.js:37
+msgid "Direct link"
+msgstr "直接連結"
+
+#: assets/blocks/preferred-source/editor.js:38
+msgid "Custom Google button"
+msgstr "自訂 Google 按鈕"
+
+#: assets/blocks/preferred-source/editor.js:39
+msgid "Google rendered button"
+msgstr "Google 產生的按鈕"
+
+#: assets/blocks/preferred-source/editor.js:44
+msgid "Theme"
+msgstr "色彩主題"
+
+#: assets/blocks/preferred-source/editor.js:47
+msgid "Light"
+msgstr "淺色"
+
+#: assets/blocks/preferred-source/editor.js:48
+msgid "Dark"
+msgstr "深色"
+
+#: assets/blocks/preferred-source/editor.js:53
+msgid "Language code"
+msgstr "語言代碼"
+
+#: assets/blocks/preferred-source/editor.js:59
+msgid "Show Google icon"
+msgstr "顯示 Google 圖示"
+
+#. translators: %s: structured data type, such as Product.
+#: assets/seo-panel.js:106
+#, js-format
+msgid "This page publishes %s data, so the type chosen here is not added."
+msgstr "本頁已輸出 %s 資料，因此不會加入這裡選擇的類型。"
+
+#. translators: %s: names of form fields.
+#: assets/seo-panel.js:156
+#, js-format
+msgid "Not added to the page until: %s"
+msgstr "填寫以下欄位後才會加入頁面：%s"
+
+#: assets/seo-panel.js:327
+msgid "Freeze modified date"
+msgstr "凍結修改日期"
+
+#: assets/seo-panel.js:329
+msgid "Custom modified date"
+msgstr "自訂修改日期"
+
+#: assets/seo-panel.js:329
+msgid "Overrides the modified date shown to search engines when set."
+msgstr "設定後，會取代提供給搜尋引擎的修改日期。"
+
+#: assets/blocks/preferred-source/block.json
+msgctxt "block title"
+msgid "Add to Google favorites"
+msgstr "加入 Google 最愛"
+
+#: assets/blocks/preferred-source/block.json
+msgctxt "block description"
+msgid "Lets readers add this site to their favorites on Google."
+msgstr "讓讀者在 Google 將本網站加入最愛。"

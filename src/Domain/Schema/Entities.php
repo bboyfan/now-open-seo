@@ -91,6 +91,11 @@ final class Entities {
 					);
 				}
 			}
+			if ( 'Restaurant' === $type ) {
+				$node['servesCuisine']       = $data['cuisine'] ?? null;
+				$node['menu']                = Url::http( $data['menu'] ?? null );
+				$node['acceptsReservations'] = ExpandedEntities::reservations( isset( $data['accepts_reservations'] ) && is_string( $data['accepts_reservations'] ) ? $data['accepts_reservations'] : null );
+			}
 		}
 
 		return $node;
@@ -148,6 +153,7 @@ final class Entities {
 				'url'   => $data['image'],
 			),
 			'datePublished'      => $data['published'] ?? null,
+			'dateCreated'        => $data['created'] ?? null,
 			'dateModified'       => $data['modified'] ?? null,
 			'breadcrumb'         => $data['breadcrumb'] ?? null,
 			'mainEntity'         => $data['main_entity'] ?? null,
@@ -331,15 +337,23 @@ final class Entities {
 			'currency' => $service['currency'],
 			$key       => round( $value, $service['decimals'] ),
 		);
-		$period    = static fn( ?array $days ): ?array => null === $days ? null : array(
-			'@type'    => 'ServicePeriod',
-			'duration' => array(
-				'@type'    => 'QuantitativeValue',
-				'minValue' => $days[0],
-				'maxValue' => $days[1],
-				'unitCode' => 'DAY',
-			),
-		);
+		$period    = static function ( ?array $days ): ?array {
+			if ( null === $days ) {
+				return null;
+			}
+			$low  = max( 0, min( (int) $days[0], (int) $days[1] ) );
+			$high = max( 0, max( (int) $days[0], (int) $days[1] ) );
+
+			return array(
+				'@type'    => 'ServicePeriod',
+				'duration' => array(
+					'@type'    => 'QuantitativeValue',
+					'minValue' => $low,
+					'maxValue' => $high,
+					'unitCode' => 'DAY',
+				),
+			);
+		};
 		// A collection point has no delivery leg to the customer.
 		$transit   = $service['pickup'] ? null : $period( $service['transit'] ?? null );
 		$condition = static fn( float $rate, ?array $order_value = null ): array => array(

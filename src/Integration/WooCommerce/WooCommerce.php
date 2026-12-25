@@ -38,6 +38,7 @@ final class WooCommerce {
 		add_filter( 'now_open_seo_sitemap_image_ids', array( self::class, 'sitemap_image_ids' ), 10, 2 );
 		add_filter( 'wp_sitemaps_posts_query_args', array( self::class, 'exclude_from_sitemap' ), 20, 2 );
 		add_filter( 'now_open_seo_llms_query_args', array( self::class, 'exclude_from_sitemap' ), 20, 2 );
+		add_filter( 'now_open_seo_html_sitemap_query_args', array( self::class, 'exclude_from_sitemap' ), 20, 2 );
 		add_filter( 'wc_product_post_type_link_product_cat', array( self::class, 'permalink_product_cat' ), 10, 3 );
 		Feeds::register();
 		ProductFields::register();
@@ -46,6 +47,7 @@ final class WooCommerce {
 	public static function declare_hpos_compatibility(): void {
 		if ( class_exists( \Automattic\WooCommerce\Utilities\FeaturesUtil::class ) ) {
 			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', NOW_OPEN_SEO_FILE, true );
+			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'cart_checkout_blocks', NOW_OPEN_SEO_FILE, true );
 		}
 	}
 
@@ -140,13 +142,15 @@ final class WooCommerce {
 
 		$facts = ProductReader::read( $product, true );
 		$node  = ProductEntity::build( $facts, $policy_ref );
-		if ( isset( $node['offers'] ) ) {
-			$node['offers'] = self::offer( $node['offers'], $product );
-		}
-		foreach ( $node['hasVariant'] ?? array() as $index => $variant ) {
-			$variation = isset( $variant['offers'] ) ? wc_get_product( (int) $facts->variants[ $index ]->id ) : null;
-			if ( $variation ) {
-				$node['hasVariant'][ $index ]['offers'] = self::offer( $variant['offers'], $variation );
+		if ( has_filter( 'now_open_seo_product_offer' ) ) {
+			if ( isset( $node['offers'] ) ) {
+				$node['offers'] = self::offer( $node['offers'], $product );
+			}
+			foreach ( $node['hasVariant'] ?? array() as $index => $variant ) {
+				$variation = isset( $variant['offers'] ) ? wc_get_product( (int) $facts->variants[ $index ]->id ) : null;
+				if ( $variation ) {
+					$node['hasVariant'][ $index ]['offers'] = self::offer( $variant['offers'], $variation );
+				}
 			}
 		}
 
@@ -208,15 +212,7 @@ final class WooCommerce {
 	public static function exclude_from_sitemap( array $args, string $post_type = '' ): array {
 		$type = '' !== $post_type ? $post_type : ( is_string( $args['post_type'] ?? null ) ? $args['post_type'] : '' );
 		if ( 'page' === $type ) {
-			$system_pages = array_values(
-				array_filter(
-					array_map(
-						static fn( string $slug ): int => (int) wc_get_page_id( $slug ),
-						array( 'cart', 'checkout', 'myaccount' )
-					),
-					static fn( int $id ): bool => $id > 0
-				)
-			);
+			$system_pages = self::system_page_ids();
 			if ( $system_pages ) {
 				$args['post__not_in'] = array_values( array_unique( array_merge( (array) ( $args['post__not_in'] ?? array() ), $system_pages ) ) );
 			}
@@ -345,7 +341,11 @@ final class WooCommerce {
 	 * @return array<string,mixed>|null
 	 */
 	private static function return_policy_node( string $home ): ?array {
-		$country = Settings::text( 'return_policy_country' ) ?: ( function_exists( 'wc_get_base_location' ) ? (string) ( wc_get_base_location()['country'] ?? '' ) : '' );
+		$org_country = strtoupper( Settings::text( 'org_country' ) );
+		$org_code    = 1 === preg_match( '/^[A-Z]{2}$/', $org_country ) ? $org_country : '';
+		$country     = Settings::text( 'return_policy_country' )
+			?: $org_code
+			?: ( function_exists( 'wc_get_base_location' ) ? (string) ( wc_get_base_location()['country'] ?? '' ) : '' );
 
 		return Entities::return_policy(
 			$home,
@@ -359,6 +359,45 @@ final class WooCommerce {
 				'refund'   => Settings::text( 'return_policy_refund' ),
 			)
 		);
+	}
+
+	/**
+	 * WooCommerce Cart, Checkout and My Account page IDs, including translated
+	 * copies under Polylang or WPML so transactional pages never leak into lists.
+	 *
+	 * @return int[]
+	 */
+	private static function system_page_ids(): array {
+		$ids = array();
+		foreach ( array( 'cart', 'checkout', 'myaccount' ) as $slug ) {
+			$id = (int) wc_get_page_id( $slug );
+			if ( $id <= 0 ) {
+				continue;
+			}
+			$ids[] = $id;
+			if ( function_exists( 'pll_get_post_translations' ) ) {
+				foreach ( (array) pll_get_post_translations( $id ) as $translated ) {
+					if ( (int) $translated > 0 ) {
+						$ids[] = (int) $translated;
+					}
+				}
+			} elseif ( has_filter( 'wpml_element_trid' ) && has_filter( 'wpml_get_element_translations' ) ) {
+				$trid = apply_filters( 'wpml_element_trid', null, $id, 'post_page' );
+				foreach ( (array) apply_filters( 'wpml_get_element_translations', array(), $trid, 'post_page' ) as $translation ) {
+					$tid = is_object( $translation ) ? (int) ( $translation->element_id ?? 0 ) : (int) ( $translation['element_id'] ?? 0 );
+					if ( $tid > 0 ) {
+						$ids[] = $tid;
+					}
+				}
+			} elseif ( has_filter( 'wpml_object_id' ) ) {
+				$translated = (int) apply_filters( 'wpml_object_id', $id, 'page', false );
+				if ( $translated > 0 ) {
+					$ids[] = $translated;
+				}
+			}
+		}
+
+		return array_values( array_unique( $ids ) );
 	}
 
 	/**

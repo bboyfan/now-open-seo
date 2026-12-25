@@ -13,7 +13,10 @@ use NowOpenSeo\Data\SeoReader;
 use NowOpenSeo\Data\Settings;
 use NowOpenSeo\Data\PrimaryTerm;
 use NowOpenSeo\Data\TemplateVariables;
+use NowOpenSeo\Domain\Crawl\PageMedia;
+use NowOpenSeo\Domain\Meta\ResolvedSeo;
 use NowOpenSeo\Domain\Schema\Entities;
+use NowOpenSeo\Domain\Schema\ExpandedEntities;
 use NowOpenSeo\Domain\Schema\JsonLd;
 use NowOpenSeo\Domain\Text;
 use NowOpenSeo\Domain\Url;
@@ -70,10 +73,18 @@ final class SchemaGraph {
 		$entity = $suppressed ? null : apply_filters( 'now_open_seo_schema_main_entity', self::author_entity( $context ), $context );
 		if ( ! $suppressed && ! $locked && null === $entity && $post && in_array( $type, self::ARTICLES, true ) ) {
 			$entity = self::article( $context, $type, $home, $url, $language );
+		} elseif ( ! $suppressed && ! $locked && null === $entity && $post && isset( ExpandedEntities::FIELDS[ $type ] ) ) {
+			$data   = json_decode( (string) SeoMetaStore::get( 'post', $post->ID )->text( 'schema_data' ), true );
+			$entity = ExpandedEntities::build( $type, is_array( $data ) ? $data : array(), self::entity_context( $context, $seo, $type ) );
 		}
 		// Author archives already point mainEntity at the Person node; avoid an unreferenced ItemList.
 		$list   = $context->listing && 'author' !== $context->kind ? Entities::item_list( $url, self::listed_posts() ) : null;
 		$videos = ! $suppressed && ! $locked && $post && ! $context->listing ? self::video_nodes( $post, $url, $seo->og['image'], $seo->description ) : array();
+		if ( 'VideoObject' === ( $entity['@type'] ?? '' ) ) {
+			// The page's own video already describes this embed.
+			$own    = $entity['contentUrl'] ?? $entity['embedUrl'] ?? null;
+			$videos = array_filter( $videos, static fn( array $video ): bool => ( $video['contentUrl'] ?? $video['embedUrl'] ) !== $own );
+		}
 
 		$nodes = array(
 			'publisher'  => Entities::publisher( $home, self::publisher_data() ),
@@ -94,7 +105,10 @@ final class SchemaGraph {
 					'image'       => $seo->og['image'],
 					'language'    => $language,
 					'published'   => $post && ! $context->listing && ! $locked ? get_post_time( 'c', true, $post ) : null,
-					'modified'    => $post && ! $context->listing && ! $locked ? get_post_modified_time( 'c', true, $post ) : null,
+					'created'     => 'author' === $context->kind && $context->user && ( $ts = strtotime( $context->user->user_registered . ' UTC' ) ) > 0 ? gmdate( 'c', $ts ) : null,
+					'modified'    => 'author' === $context->kind && $context->user
+						? self::author_last_modified( $context->user->ID )
+						: ( $post && ! $context->listing && ! $locked ? get_post_modified_time( 'c', true, $post ) : null ),
 					'about'       => $context->front ? Entities::ref( $home, 'organization' ) : null,
 					'breadcrumb'  => count( $trail ) > 1 ? Entities::ref( $url, 'breadcrumb' ) : null,
 					'main_entity' => match ( true ) {
@@ -126,8 +140,47 @@ final class SchemaGraph {
 			return 'WebPage';
 		}
 
-		return SeoMetaStore::get( 'post', $context->post->ID )->text( 'schema_type' )
-			?? ( $context->front ? 'WebPage' : Settings::text( 'pt_' . $context->post_type . '_schema' ) );
+		return SeoMetaStore::get( 'post', $context->post->ID )->text( 'schema_type' ) ?? self::default_type( $context );
+	}
+
+	/**
+	 * The type of a post without its own choice.
+	 */
+	public static function default_type( PageContext $context ): string {
+		return $context->front || $context->listing ? 'WebPage' : Settings::text( 'pt_' . $context->post_type . '_schema' );
+	}
+
+	/**
+	 * The page values the typed builders of ExpandedEntities read.
+	 *
+	 * @param ?string $html Unsaved content for an editor preview.
+	 * @return array<string,mixed>
+	 */
+	public static function entity_context( PageContext $context, ResolvedSeo $seo, string $type, ?string $html = null ): array {
+		$post      = $context->post;
+		$home      = home_url( '/' );
+		$site_name = SeoReader::defaults()->site_name;
+		$values    = array(
+			'home'           => $home,
+			'url'            => '' !== $seo->canonical ? $seo->canonical : $home,
+			'title'          => TemplateVariables::title( $context ),
+			'description'    => $seo->description,
+			'image'          => $seo->og['image'],
+			// A draft has no date yet; publishing supplies it.
+			'published'      => get_post_time( 'c', true, $post ) ?: gmdate( 'c' ),
+			'site_name'      => $site_name,
+			'publisher_name' => Settings::text( 'org_name' ) ?: $site_name,
+			'publisher_type' => Settings::text( 'org_type' ),
+			'timezone'       => wp_timezone_string(),
+			'now'            => time(),
+		);
+		if ( 'JobPosting' === $type ) {
+			$values['content'] = wpautop( strip_shortcodes( $html ?? PostContent::html( $post ) ) );
+		} elseif ( 'VideoObject' === $type ) {
+			$values['videos'] = null === $html ? PostContent::videos( $post, $home ) : PageMedia::videos( $html, $home );
+		}
+
+		return $values;
 	}
 
 	/**
@@ -170,20 +223,47 @@ final class SchemaGraph {
 	 */
 	private static function person( int $user_id ): array {
 		$same_as = array( (string) get_the_author_meta( 'url', $user_id ) );
-		foreach ( array( 'facebook', 'twitter', 'instagram', 'linkedin', 'youtube', 'x' ) as $network ) {
+		foreach ( array( 'facebook', 'twitter', 'instagram', 'linkedin', 'youtube', 'x', 'pinterest' ) as $network ) {
 			$profile = trim( (string) get_user_meta( $user_id, $network, true ) );
 			if ( '' !== $profile ) {
 				$same_as[] = $profile;
 			}
 		}
 
-		return Entities::person(
+		$person                         = Entities::person(
 			get_author_posts_url( $user_id ),
 			(string) get_the_author_meta( 'display_name', $user_id ),
 			Text::plain( (string) get_the_author_meta( 'description', $user_id ) ),
-			get_avatar_url( $user_id ) ?: null,
+			get_avatar_url( $user_id, array( 'size' => 512 ) ) ?: null,
 			$same_as
 		);
+		$person['interactionStatistic'] = array(
+			'@type'                => 'InteractionCounter',
+			'interactionType'      => 'https://schema.org/WriteAction',
+			'userInteractionCount' => (int) count_user_posts( $user_id, 'post', true ),
+		);
+
+		return $person;
+	}
+
+	private static function author_last_modified( int $user_id ): ?string {
+		$latest = get_posts(
+			array(
+				'author'         => $user_id,
+				'post_type'      => 'post',
+				'post_status'    => 'publish',
+				'posts_per_page' => 1,
+				'orderby'        => 'modified',
+				'order'          => 'DESC',
+			)
+		);
+		if ( $latest ) {
+			return get_post_modified_time( 'c', true, $latest[0] ) ?: null;
+		}
+		$user = get_userdata( $user_id );
+		$ts   = $user ? strtotime( $user->user_registered . ' UTC' ) : false;
+
+		return false !== $ts && $ts > 0 ? gmdate( 'c', $ts ) : null;
 	}
 
 	/**
@@ -216,9 +296,12 @@ final class SchemaGraph {
 			'iso6523'        => $setting( 'iso6523' ),
 			'price_range'    => $setting( 'price_range' ),
 			'opening_hours'  => Settings::lines( 'org_opening_hours' ),
-			'latitude'       => $setting( 'latitude' ),
-			'longitude'      => $setting( 'longitude' ),
-			'same_as'        => Settings::lines( 'org_same_as' ),
+			'latitude'             => $setting( 'latitude' ),
+			'longitude'            => $setting( 'longitude' ),
+			'cuisine'              => $setting( 'cuisine' ),
+			'menu'                 => $setting( 'menu' ),
+			'accepts_reservations' => $setting( 'accepts_reservations' ),
+			'same_as'              => Settings::lines( 'org_same_as' ),
 		);
 	}
 

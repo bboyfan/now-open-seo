@@ -50,7 +50,7 @@ final class HtmlSitemap {
 		foreach ( $types as $name => $type ) {
 			$nested = is_post_type_hierarchical( $name );
 			$args   = (array) apply_filters(
-				'now_open_seo_llms_query_args',
+				'now_open_seo_html_sitemap_query_args',
 				array(
 					'post_type'        => $name,
 					'numberposts'      => self::PER_TYPE,
@@ -86,7 +86,7 @@ final class HtmlSitemap {
 		$html = '';
 		foreach ( $children[ $parent_id ] ?? array() as $post ) {
 			$url   = (string) get_permalink( $post );
-			$title = trim( wp_strip_all_tags( get_the_title( $post ) ) );
+			$title = trim( html_entity_decode( wp_strip_all_tags( get_the_title( $post ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
 			$html .= '<li><a href="' . esc_url( $url ) . '">' . esc_html( '' === $title ? $url : $title ) . '</a>' . self::items( $children, $post->ID ) . '</li>';
 		}
 

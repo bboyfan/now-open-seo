@@ -20,7 +20,7 @@ $ls_hidden = $post( array( 'post_type' => 'page', 'post_title' => 'Map hidden', 
 SeoMetaStore::save( 'post', $ls_hidden, array( 'robots_index' => false ) );
 $post( array( 'post_type' => 'page', 'post_title' => 'Map locked', 'post_name' => 'map-locked', 'post_password' => 'x' ) );
 $post( array( 'post_title' => 'Map older', 'post_name' => 'map-older', 'post_date' => '2001-01-01 00:00:00' ) );
-$post( array( 'post_title' => 'Map newer', 'post_name' => 'map-newer', 'post_date' => '2002-01-01 00:00:00' ) );
+$post( array( 'post_title' => 'Map newer &amp; fresh', 'post_name' => 'map-newer', 'post_date' => '2002-01-01 00:00:00' ) );
 $post( array( 'post_type' => 'page', 'post_title' => 'Site map', 'post_name' => 'site-map', 'post_content' => '<!-- wp:shortcode -->[now_open_seo_sitemap types="page,post"]<!-- /wp:shortcode -->' ) );
 
 $ls_map = static function () use ( $get ): string {
@@ -30,7 +30,7 @@ $ls_map = static function () use ( $get ): string {
 $ls_list = $ls_map();
 $check( str_contains( $ls_list, '>Map top</a><ul><li><a href="' . home_url( '/map-top/map-child/' ) . '">Map child</a>' ), 'HTML sitemap nests pages', $ls_list );
 $check( '' !== $ls_list && ! str_contains( $ls_list, 'Map hidden' ) && ! str_contains( $ls_list, 'Map locked' ) && ! str_contains( $ls_list, '>Site map<' ), 'HTML sitemap leaves out hidden, locked and itself', $ls_list );
-$check( str_contains( $ls_list, 'Map newer' ) && strpos( $ls_list, 'Map newer' ) < strpos( $ls_list, 'Map older' ), 'HTML sitemap lists the newest posts first', $ls_list );
+$check( str_contains( $ls_list, 'Map newer &amp; fresh' ) && ! str_contains( $ls_list, '&amp;amp;' ) && strpos( $ls_list, 'Map newer' ) < strpos( $ls_list, 'Map older' ), 'HTML sitemap lists newest posts first without double-escaping', $ls_list );
 $ls_llms = $get( '/llms.txt' )['body'];
 $check( str_contains( $ls_llms, '/map-top/map-child/' ) && ! str_contains( $ls_llms, 'Map hidden' ) && ! str_contains( $ls_llms, 'Map locked' ), 'llms.txt follows the same rules', $ls_llms );
 

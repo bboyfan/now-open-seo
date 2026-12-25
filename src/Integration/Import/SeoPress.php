@@ -120,20 +120,25 @@ final class SeoPress implements Source {
 
 		// 3. Per-term redirects stored in termmeta.
 		$term_rows  = $wpdb->get_results(
-			"SELECT t.term_id, m.meta_key, m.meta_value FROM {$wpdb->terms} t
+			"SELECT t.term_id, tt.taxonomy, m.meta_key, m.meta_value FROM {$wpdb->terms} t
+			INNER JOIN {$wpdb->term_taxonomy} tt ON tt.term_id = t.term_id
 			INNER JOIN {$wpdb->termmeta} e ON e.term_id = t.term_id AND e.meta_key = '_seopress_redirections_enabled' AND e.meta_value = 'yes'
 			LEFT JOIN {$wpdb->termmeta} m ON m.term_id = t.term_id AND m.meta_key IN ( '_seopress_redirections_value', '_seopress_redirections_type', '_seopress_redirections_logged_status' )
 			ORDER BY t.term_id, m.meta_id"
 		);
 		$term_items = array();
 		foreach ( $term_rows as $row ) {
-			$term_items[ $row->term_id ] ??= array();
+			$term_key                 = $row->term_id . ':' . $row->taxonomy;
+			$term_items[ $term_key ] ??= array(
+				'_term_id'  => (int) $row->term_id,
+				'_taxonomy' => (string) $row->taxonomy,
+			);
 			if ( null !== $row->meta_key ) {
-				$term_items[ $row->term_id ][ $row->meta_key ] ??= $row->meta_value;
+				$term_items[ $term_key ][ $row->meta_key ] ??= $row->meta_value;
 			}
 		}
-		foreach ( $term_items as $term_id => $item ) {
-			$link = get_term_link( (int) $term_id );
+		foreach ( $term_items as $item ) {
+			$link = get_term_link( $item['_term_id'], $item['_taxonomy'] );
 			if ( is_string( $link ) && '' !== $link ) {
 				$item['source'] = Request::relative( $link );
 				$rules[]        = self::rule( $item );

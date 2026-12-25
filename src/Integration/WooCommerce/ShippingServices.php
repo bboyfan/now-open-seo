@@ -86,6 +86,11 @@ final class ShippingServices {
 	 * @return array<int,array{country:string,id:string,name:string,pickup:bool,rate:float,free_from:?float}>
 	 */
 	private static function zone_services(): array {
+		static $cache = array();
+		$blog_id      = get_current_blog_id();
+		if ( isset( $cache[ $blog_id ] ) ) {
+			return $cache[ $blog_id ];
+		}
 		$all     = array();
 		$claimed = array();
 		foreach ( \WC_Shipping_Zones::get_zones() as $zone ) {
@@ -110,7 +115,9 @@ final class ShippingServices {
 		 *
 		 * @param array<int,array{country:string,id:string,name:string,pickup:bool,rate:float,free_from:?float}> $all Services.
 		 */
-		return (array) apply_filters( 'now_open_seo_shipping_services', $all );
+		$cache[ $blog_id ] = (array) apply_filters( 'now_open_seo_shipping_services', $all );
+
+		return $cache[ $blog_id ];
 	}
 
 	/**
@@ -225,7 +232,26 @@ final class ShippingServices {
 	 * the way WooCommerce evaluates a cost.
 	 */
 	private static function number( mixed $value ): ?float {
-		$text = str_replace( array( wc_get_price_decimal_separator(), ',' ), '.', trim( (string) $value ) );
+		$text = trim( (string) $value );
+		if ( '' === $text ) {
+			return null;
+		}
+		$decimal  = wc_get_price_decimal_separator();
+		$thousand = wc_get_price_thousand_separator();
+		// Strip explicit thousands separators first so values like "1,000" or "1.000" are not read as 1.0.
+		if ( '' !== $thousand && $thousand !== $decimal && str_contains( $text, $thousand ) ) {
+			$has_decimal = '' !== $decimal && str_contains( $text, $decimal );
+			if ( $has_decimal || 1 === preg_match( '/^\d{1,3}(?:' . preg_quote( $thousand, '/' ) . '\d{3})+$/', $text ) ) {
+				$text = str_replace( $thousand, '', $text );
+			}
+		}
+		if ( '' !== $decimal && '.' !== $decimal ) {
+			$text = str_replace( $decimal, '.', $text );
+		} elseif ( str_contains( $text, ',' ) && ! str_contains( $text, '.' ) ) {
+			$text = 1 === preg_match( '/^\d{1,3}(?:,\d{3})+$/', $text )
+				? str_replace( ',', '', $text )
+				: str_replace( ',', '.', $text );
+		}
 
 		return is_numeric( $text ) ? (float) $text : null;
 	}

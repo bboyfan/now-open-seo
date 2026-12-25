@@ -18,5 +18,6 @@
 		}
 	},
 	"editorScript": "now-open-seo-breadcrumbs-block",
-	"editorStyle": "now-open-seo-breadcrumbs"
+	"editorStyle": "now-open-seo-breadcrumbs",
+	"style": "now-open-seo-breadcrumbs"
 }

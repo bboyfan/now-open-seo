@@ -76,6 +76,14 @@ foreach ( $tu_archives as list( $tu_taxonomy, $tu_long, $tu_short, $tu_class ) )
 	$tu_feed = $get( $tu_short . 'feed/' );
 	$check( 200 === $tu_feed['code'] && str_contains( $tu_feed['body'], '<rss' ), "{$tu_taxonomy}: feed", $tu_feed['code'] );
 }
+$tu_qfeed = $get( '/tu-tag/?feed=rss2' );
+$check( 200 === $tu_qfeed['code'] && str_contains( $tu_qfeed['body'], '<rss' ), 'query-string ?feed=rss2 on short URL stays RSS', $tu_qfeed['code'] );
+$tu_upper = $get( '/TU-TAG/' );
+$check( 200 === $tu_upper['code'] && $tu_shows( $tu_upper['body'], 'tag-tu-tag' ), 'uppercase short URL resolves', $tu_upper['code'] );
+$tu_feed_child = $tu_term( 'category', 'feed', get_term_by( 'slug', 'tu-cat', 'category' )->term_id );
+$tu_feed_term  = $get( '/tu-cat/feed/' );
+$check( 200 === $tu_feed_term['code'] && $tu_shows( $tu_feed_term['body'], 'category-feed' ), 'child term named feed wins over parent feed suffix', $tu_feed_term['code'] );
+wp_delete_term( $tu_feed_child, 'category' );
 $check( 'max-age=3600' === wp_remote_retrieve_header( wp_remote_get( home_url( '/tag/tu-tag/' ), array( 'redirection' => 0 ) ), 'cache-control' ), 'the redirect expires in browsers' );
 foreach ( $tu_held as list( $tu_taxonomy, $tu_long, $tu_short, $tu_class ) ) {
 	$tu_page = $get( $tu_short );

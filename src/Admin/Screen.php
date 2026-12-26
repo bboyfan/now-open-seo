@@ -16,7 +16,7 @@ final class Screen {
 	 * @param string $current Page as used by Menu::url().
 	 */
 	public static function open( string $current, string $title, string $intro = '' ): void {
-		echo '<div class="wrap now-open-seo"><header class="now-open-seo-header"><div class="now-open-seo-brand"><span class="dashicons dashicons-search" aria-hidden="true"></span>NOW Open SEO</div><nav aria-label="' . esc_attr__( 'SEO pages', 'now-open-seo' ) . '">';
+		echo '<div class="wrap now-open-seo"><header class="now-open-seo-header"><div class="now-admin-brand"><img width="60" height="25" src="' . esc_url( plugins_url( 'assets/now-admin/wordmark.svg', NOW_OPEN_SEO_FILE ) ) . '" alt="NOW"> Open SEO</div><nav aria-label="' . esc_attr__( 'SEO pages', 'now-open-seo' ) . '">';
 		foreach ( Menu::pages() as $page => $label ) {
 			printf( '<a href="%s"%s>%s</a>', esc_url( Menu::url( $page ) ), $page === $current ? ' aria-current="page"' : '', esc_html( $label ) );
 		}

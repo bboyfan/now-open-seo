@@ -61,6 +61,11 @@ final class Menu {
 		}
 	}
 
+	public static function enqueue_styles( array $dependencies ): void {
+		wp_enqueue_style( 'now-open-seo-brand', plugins_url( 'assets/now-admin/brand.css', NOW_OPEN_SEO_FILE ), $dependencies, NOW_OPEN_SEO_VERSION );
+		wp_enqueue_style( 'now-open-seo-admin', plugins_url( 'assets/admin.css', NOW_OPEN_SEO_FILE ), array( 'now-open-seo-brand' ), NOW_OPEN_SEO_VERSION );
+	}
+
 	public static function assets( string $hook ): void {
 		$page = array_search( $hook, self::$hooks, true );
 		if ( false === $page ) {
@@ -69,7 +74,7 @@ final class Menu {
 		if ( in_array( $page, array( '', 'content', 'settings' ), true ) ) {
 			wp_enqueue_media();
 		}
-		wp_enqueue_style( 'now-open-seo-admin', plugins_url( 'assets/admin.css', NOW_OPEN_SEO_FILE ), array( 'wp-components' ), NOW_OPEN_SEO_VERSION );
+		self::enqueue_styles( array( 'wp-components' ) );
 		wp_enqueue_script( 'now-open-seo-admin', plugins_url( 'assets/pages.js', NOW_OPEN_SEO_FILE ), array( 'wp-api-fetch', 'wp-i18n' ), NOW_OPEN_SEO_VERSION, true );
 		wp_set_script_translations( 'now-open-seo-admin', 'now-open-seo', dirname( NOW_OPEN_SEO_FILE ) . '/languages' );
 	}

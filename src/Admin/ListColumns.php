@@ -37,7 +37,7 @@ final class ListColumns {
 	public static function assets( string $hook ): void {
 		$screen = get_current_screen();
 		if ( 'edit.php' === $hook && $screen && isset( ContentTypes::post_types()[ $screen->post_type ] ) ) {
-			wp_enqueue_style( 'now-open-seo-admin', plugins_url( 'assets/admin.css', NOW_OPEN_SEO_FILE ), array(), NOW_OPEN_SEO_VERSION );
+			Menu::enqueue_styles( array() );
 		}
 	}
 

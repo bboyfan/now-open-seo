@@ -135,7 +135,7 @@ final class EditorPanel {
 		}
 		self::$enqueued = true;
 		wp_enqueue_media();
-		wp_enqueue_style( 'now-open-seo-admin', plugins_url( 'assets/admin.css', NOW_OPEN_SEO_FILE ), array( 'wp-components' ), NOW_OPEN_SEO_VERSION );
+		Menu::enqueue_styles( array( 'wp-components' ) );
 		wp_enqueue_script( 'now-open-seo-panel', plugins_url( 'assets/seo-panel.js', NOW_OPEN_SEO_FILE ), array( 'wp-element', 'wp-components', 'wp-api-fetch', 'wp-i18n' ), NOW_OPEN_SEO_VERSION, true );
 		wp_set_script_translations( 'now-open-seo-panel', 'now-open-seo', dirname( NOW_OPEN_SEO_FILE ) . '/languages' );
 		wp_add_inline_script(

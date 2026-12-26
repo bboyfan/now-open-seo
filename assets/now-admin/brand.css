@@ -1,0 +1,117 @@
+/* Generated from the NOW WordPress brand kit. */
+@font-face {
+	font-family: "NOW Plus Jakarta Sans";
+	font-weight: 200 800;
+	font-display: swap;
+	src: url("plus-jakarta-sans.woff2") format("woff2");
+}
+
+/* Only namespaced variables inherit into portals and native editor side panels. */
+:root {
+	--now-ui-font: "NOW Plus Jakarta Sans", "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
+	--now-ui-ink: #0F2747;
+	--now-ui-secondary: #3D4E6B;
+	--now-ui-muted: #5C6A82;
+	--now-ui-action: #174EA6;
+	--now-ui-hover: #123E88;
+	--now-ui-selected: #EAF1FC;
+	--now-ui-canvas: #FAF8F3;
+	--now-ui-surface: #FFFFFF;
+	--now-ui-line: #E6E2DA;
+	--now-ui-control: #8F8878;
+	--now-ui-success: #137333;
+	--now-ui-success-bg: #E6F4EA;
+	--now-ui-warning: #805B0B;
+	--now-ui-warning-bg: #FFF7DF;
+	--now-ui-danger: #AF3035;
+	--now-ui-danger-bg: #FFF0EF;
+	--now-ui-card-radius: 16px;
+	--now-ui-radius: 8px;
+}
+
+body.wp-admin:has(.now-admin-brand) { background: var(--now-ui-canvas); }
+
+.now-admin-brand {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	min-height: 60px;
+	margin: 0 20px 20px 0;
+	border-bottom: 1px solid var(--now-ui-line);
+	font: 600 16px/1.4 var(--now-ui-font);
+	letter-spacing: -.01em;
+	color: var(--now-ui-ink);
+}
+.now-admin-brand img {
+	display: block;
+	width: 60px;
+	height: auto;
+	padding-right: 14px;
+	border-right: 1px solid var(--now-ui-line);
+	box-sizing: content-box;
+}
+
+.now-open-seo {
+	font-family: var(--now-ui-font);
+	color: var(--now-ui-ink);
+	--wp-admin-theme-color: var(--now-ui-action);
+	--wp-admin-theme-color-darker-10: var(--now-ui-hover);
+	--wp-admin-theme-color-darker-20: var(--now-ui-hover);
+}
+.now-open-seo :is(h1,h2,h3,h4) { color: var(--now-ui-ink); font-weight: 600; }
+.now-open-seo :where(strong,b) { font-weight: 600; }
+.now-open-seo h1 { font-size: 28px; line-height: 1.43; letter-spacing: -.01em; }
+.now-open-seo :where(.description, .form-table p.description) { color: var(--now-ui-muted); }
+.now-open-seo :where(a:not(.button, .submitdelete, .delete, .button-link-delete, .nav-tab, .page-title-action)) { color: var(--now-ui-action); }
+.now-open-seo :where(a:not(.button, .submitdelete, .delete, .button-link-delete, .nav-tab, .page-title-action):hover) { color: var(--now-ui-hover); }
+.now-open-seo :where(input, textarea, select, button):not(.dashicons) { accent-color: var(--now-ui-action); }
+.now-open-seo :is(input[type=text],input[type=search],input[type=email],input[type=url],input[type=number],input[type=password],input[type=date],input[type=datetime-local],select,textarea) {
+	border-color: var(--now-ui-control);
+	border-radius: var(--now-ui-radius);
+	color: var(--now-ui-ink);
+	max-width: 100%;
+}
+.now-open-seo :is(input,select,textarea):focus { border-color: var(--now-ui-action); }
+.now-open-seo :is(a,button,summary,input,select,textarea,[tabindex]):focus-visible {
+	outline: 2px solid var(--now-ui-action);
+	outline-offset: 2px;
+	box-shadow: none;
+}
+.wp-core-ui .now-open-seo :is(.button,.button-primary,.page-title-action) {
+	font-family: var(--now-ui-font);
+	font-weight: 500;
+	border-radius: var(--now-ui-radius);
+	box-shadow: none;
+	text-shadow: none;
+}
+.wp-core-ui .now-open-seo .button:where(:not(.button-primary,.button-link-delete,.disabled,:disabled,[aria-disabled=true],[aria-current=true],[aria-pressed=true],[class*="danger"])) {
+	background-color: var(--now-ui-surface);
+	border-color: var(--now-ui-control);
+	color: var(--now-ui-ink);
+}
+.wp-core-ui .now-open-seo .button:where(:not(.button-primary,.button-link-delete,.disabled,:disabled,[aria-disabled=true],[aria-current=true],[aria-pressed=true],[class*="danger"])):hover {
+	border-color: var(--now-ui-action);
+	color: var(--now-ui-action);
+}
+.wp-core-ui .now-open-seo :is(.button-primary,.page-title-action):not(.disabled,:disabled,[aria-disabled=true]) {
+	background: var(--now-ui-action);
+	border-color: var(--now-ui-action);
+	color: var(--now-ui-surface);
+}
+.wp-core-ui .now-open-seo :is(.button-primary,.page-title-action):not(.disabled,:disabled,[aria-disabled=true]):is(:hover,:active) {
+	background: var(--now-ui-hover);
+	border-color: var(--now-ui-hover);
+}
+.now-open-seo :where(.button, input:not([type=checkbox],[type=radio]), select, textarea) { font-family: inherit; }
+.now-open-seo .widefat {
+	border-color: var(--now-ui-line);
+	border-radius: var(--now-ui-card-radius);
+	box-shadow: none;
+}
+.now-open-seo .widefat :is(th,td) { color: var(--now-ui-ink); border-color: var(--now-ui-line); }
+.now-open-seo .striped > tbody > :nth-child(odd) { background-color: var(--now-ui-canvas); }
+@media (max-width: 782px) {
+	.now-admin-brand { margin-right: 10px; margin-bottom: 16px; min-height: 54px; font-size: 15px; gap: 10px; }
+	.now-admin-brand img { width: 52px; padding-right: 10px; }
+	.now-open-seo h1 { font-size: 24px; }
+}

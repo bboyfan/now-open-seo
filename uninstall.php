@@ -22,7 +22,7 @@ $now_open_seo_clean = static function (): void {
 		)
 	);
 	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}now_open_seo_redirects, {$wpdb->prefix}now_open_seo_404, {$wpdb->prefix}now_open_seo_broken_links" );
-	foreach ( array( 'settings', 'db_version', 'indexnow_log', 'gsc_account', 'short_urls', 'list_version', 'alerts_state', 'broken_links_state', 'oauth_clients', 'oauth_codes', 'oauth_tokens', 'oauth_token_index' ) as $option ) {
+	foreach ( array( 'settings', 'db_version', 'indexnow_key', 'indexnow_log', 'gsc_account', 'short_urls', 'list_version', 'alerts_state', 'broken_links_state', 'oauth_clients', 'oauth_codes', 'oauth_tokens', 'oauth_token_index' ) as $option ) {
 		delete_option( 'now_open_seo_' . $option );
 	}
 	wp_unschedule_hook( 'now_open_seo_daily' );

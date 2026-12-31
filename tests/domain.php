@@ -111,7 +111,6 @@ $payloads = IndexNow::payloads( 'k', 'https://a.test/indexnow-key.txt', array( '
 $same( array( array( 'host' => 'a.test', 'key' => 'k', 'keyLocation' => 'https://a.test/indexnow-key.txt', 'urlList' => array( 'https://a.test/1' ) ) ), $payloads, 'only own, unique URLs' );
 $same( 2, count( IndexNow::payloads( 'k', 'https://a.test/k', array_map( static fn( int $i ): string => 'https://a.test/' . $i, range( 1, 1001 ) ) ) ), 'batches of 1000' );
 $same( array(), IndexNow::changed_urls( null, null ), 'nothing public, nothing to submit' );
-$same( true, IndexNow::key( 's', 'https://a.test/' ) !== IndexNow::key( 's', 'https://b.test/' ), 'key depends on the address' );
 
 // Redirects.
 $rule = static fn( string $source, string $target, string $match = 'exact', int $status = 301 ): RedirectRule => new RedirectRule( $source, $target, $status, $match );

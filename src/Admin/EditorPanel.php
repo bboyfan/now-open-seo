@@ -97,15 +97,18 @@ final class EditorPanel {
 	}
 
 	private static function save( string $type, int $id ): void {
-		$nonce = isset( $_POST[ self::NONCE ] ) ? sanitize_key( $_POST[ self::NONCE ] ) : '';
+		$nonce = sanitize_text_field( wp_unslash( $_POST[ self::NONCE ] ?? '' ) );
 		// The nonce names the object, so saving one post never writes to another one saved by a hook.
-		if ( ! isset( $_POST[ self::FIELD ] ) || ! wp_verify_nonce( $nonce, self::nonce_action( $type, $id ) ) ) {
+		if ( ! wp_verify_nonce( $nonce, self::nonce_action( $type, $id ) ) || ! isset( $_POST[ self::FIELD ] ) || ! is_string( $_POST[ self::FIELD ] ) ) {
 			return;
 		}
-		$values = json_decode( wp_unslash( $_POST[ self::FIELD ] ), true ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- SeoMetaStore sanitizes each field.
-		if ( is_array( $values ) ) {
-			SeoMetaStore::save( $type, $id, $values );
+		// Text sanitizers would alter JSON strings, including encoded URLs and schema values.
+		$values = json_decode( wp_unslash( $_POST[ self::FIELD ] ), true ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Check field types here, then SeoMetaStore allowlists and sanitizes each field before storage.
+		if ( ! is_array( $values ) || array_is_list( $values ) ) {
+			return;
 		}
+		$values = array_filter( $values, static fn( mixed $value ): bool => is_scalar( $value ) || null === $value );
+		SeoMetaStore::save( $type, $id, $values );
 	}
 
 	private static function mount( string $type, int $id ): void {

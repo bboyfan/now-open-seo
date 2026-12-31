@@ -15,14 +15,6 @@ final class IndexNow {
 	public const BATCH_SIZE = 1000;
 
 	/**
-	 * The key is derived from the site secret, so it needs no storage and
-	 * changes when the site moves to another address.
-	 */
-	public static function key( string $secret, string $home ): string {
-		return hash_hmac( 'sha256', "now-open-seo:indexnow:v1\0" . $home, $secret );
-	}
-
-	/**
 	 * URLs to submit after a page changed. A page that moved or stopped being
 	 * public is submitted under its old URL so engines drop it.
 	 *

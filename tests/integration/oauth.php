@@ -46,6 +46,9 @@ $oa_register = static fn(): array => $oa_post(
 	wp_json_encode( array( 'client_name' => 'OAuth Test', 'redirect_uris' => array( 'http://127.0.0.1/callback' ), 'token_endpoint_auth_method' => 'none' ) ),
 	array( 'Content-Type' => 'application/json' )
 );
+Settings::update( array( 'mcp_oauth_enabled' => false ) );
+$check( 403 === $oa_register()['code'], 'OAuth registration is forbidden when disabled' );
+Settings::update( array( 'mcp_oauth_enabled' => true ) );
 $oa_client   = (string) ( $oa_register()['body']['client_id'] ?? '' );
 $oa_expires  = time() + HOUR_IN_SECONDS;
 $oa_session  = WP_Session_Tokens::get_instance( 1 )->create( $oa_expires );
@@ -129,26 +132,32 @@ $oa_result = $oa_register();
 $wpdb->query( "SELECT RELEASE_LOCK('now_seo_oauth_clients_0')" );
 $check( 503 === $oa_result['code'] && 'temporarily_unavailable' === ( $oa_result['body']['error'] ?? '' ), 'registration fails closed while the lock is busy', $oa_result );
 
-/* Old and surplus clients. */
+/* Expired clients free capacity. Full storage keeps all the remaining clients. */
+$oa_active_tokens = OauthStore::issue_tokens( $oa_client, 1, 'mcp.read', OauthServer::resource_url() );
+$oa_active_client = OauthStore::get_client( $oa_client );
 update_option(
 	'now_open_seo_oauth_clients',
 	array(
 		'oa-unused' => array( 'created_at' => time() - 2 * DAY_IN_SECONDS ),
 		'oa-idle'   => array( 'created_at' => time() - 200 * DAY_IN_SECONDS, 'last_used' => time() - 91 * DAY_IN_SECONDS ),
-		'oa-active' => array( 'created_at' => time() - 200 * DAY_IN_SECONDS, 'last_used' => time() - DAY_IN_SECONDS ),
+		$oa_client   => array_replace( $oa_active_client, array( 'created_at' => time() - 200 * DAY_IN_SECONDS, 'last_used' => time() - 91 * DAY_IN_SECONDS ) ),
 	),
 	false
 );
-OauthStore::save_client( 'oa-new', array( 'created_at' => time() ) );
-$check( array( 'oa-active', 'oa-new' ) === array_keys( get_option( 'now_open_seo_oauth_clients' ) ), 'unused and idle clients are dropped', get_option( 'now_open_seo_oauth_clients' ) );
-$oa_many = array();
-for ( $oa_i = 0; $oa_i < 100; $oa_i++ ) {
-	$oa_many[ "oa-{$oa_i}" ] = array( 'created_at' => time(), 'last_used' => time() - $oa_i );
+$check( OauthStore::save_client( 'oa-new', array( 'created_at' => time() ) ), 'registration succeeds after cleanup' );
+$oa_many = get_option( 'now_open_seo_oauth_clients' );
+$check( array( $oa_client, 'oa-new' ) === array_keys( $oa_many ), 'cleanup keeps the client with a live connection and drops expired clients', array_keys( $oa_many ) );
+for ( $oa_i = 0; $oa_i < 98; $oa_i++ ) {
+	$oa_many[ "oa-extra-{$oa_i}" ] = array( 'created_at' => time() );
 }
 update_option( 'now_open_seo_oauth_clients', $oa_many, false );
-OauthStore::save_client( 'oa-late', array( 'created_at' => time() ) );
-$oa_many = get_option( 'now_open_seo_oauth_clients' );
-$check( 100 === count( $oa_many ) && isset( $oa_many['oa-late'] ) && ! isset( $oa_many['oa-99'] ), 'a full list drops the least recently used client, not the new one', array_keys( $oa_many ) );
+$oa_result = $oa_register();
+$check( 503 === $oa_result['code'] && 'temporarily_unavailable' === ( $oa_result['body']['error'] ?? '' ), 'a full client registry refuses new registrations', $oa_result );
+$check( $oa_many === get_option( 'now_open_seo_oauth_clients' ), 'registration at capacity leaves every existing client intact' );
+$oa_fresh = $oa_refresh( $oa_active_tokens['refresh_token'] );
+$check( 200 === $oa_fresh['code'], 'an existing client still refreshes after registration is refused', $oa_fresh['code'] );
+$oa_revoke = $oa_post( $oa_api . '/revoke', array( 'client_id' => $oa_client, 'token' => $oa_fresh['body']['refresh_token'] ?? '' ) );
+$check( 200 === $oa_revoke['code'] && null === OauthStore::find_token( $oa_fresh['body']['access_token'] ?? '' ), 'an existing client can still revoke its connection', $oa_revoke['code'] );
 
 require_once ABSPATH . 'wp-admin/includes/user.php';
 wp_delete_user( $oa_user );

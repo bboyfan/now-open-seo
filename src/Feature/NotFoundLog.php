@@ -35,7 +35,7 @@ final class NotFoundLog {
 	}
 
 	private static function should_ignore( string $path ): bool {
-		$ua     = isset( $_SERVER['HTTP_USER_AGENT'] ) ? (string) wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$ua     = sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ?? '' ) );
 		$ignore = 1 === preg_match( self::IGNORE_PATHS, $path ) || ( '' !== $ua && 1 === preg_match( self::BOT_AGENTS, $ua ) );
 
 		/**

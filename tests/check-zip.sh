@@ -40,6 +40,8 @@ report="$(wp plugin check now-open-seo --require=./wp-content/plugins/plugin-che
 echo "$report"
 grep -q 'No errors found' <<<"$report" || { echo 'FAIL Plugin Check'; exit 1; }
 
+wp eval 'NowOpenSeo\Data\Settings::update( array( "indexnow_enabled" => true ) );'
+compose exec -T web curl -sf http://localhost:8898/indexnow-key.txt | grep -Eq '^[a-f0-9]{64}$'
 wp plugin uninstall now-open-seo --deactivate
 # Plugin Check's own runtime tables use another prefix and are not the plugin's leftovers.
 left="$(wp eval 'global $wpdb;

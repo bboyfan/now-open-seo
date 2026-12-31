@@ -21,6 +21,7 @@ final class IndexNowSubmitter {
 	public const LOG      = 'now_open_seo_indexnow_log';
 	public const KEY_PATH = '/indexnow-key.txt';
 
+	private const KEY_OPTION   = 'now_open_seo_indexnow_key';
 	private const MAX_ATTEMPTS = 3;
 	private const LOG_ENTRIES  = 20;
 
@@ -74,8 +75,12 @@ final class IndexNowSubmitter {
 		if ( ! self::is_enabled() ) {
 			return 0;
 		}
+		$key = self::key();
+		if ( '' === $key ) {
+			return 0;
+		}
 		$status = 0;
-		foreach ( IndexNow::payloads( self::key(), home_url( self::KEY_PATH ), $urls ) as $payload ) {
+		foreach ( IndexNow::payloads( $key, home_url( self::KEY_PATH ), $urls ) as $payload ) {
 			$response = wp_remote_post(
 				IndexNow::ENDPOINT,
 				array(
@@ -95,7 +100,22 @@ final class IndexNowSubmitter {
 	}
 
 	private static function key(): string {
-		return IndexNow::key( wp_salt( 'auth' ), home_url( '/' ) );
+		$key = get_option( self::KEY_OPTION, '' );
+		if ( '' !== $key ) {
+			return is_string( $key ) ? $key : '';
+		}
+
+		// Insert once so simultaneous cron and key-file requests use the same key.
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The option must not be overwritten by a concurrent first request.
+		$result = $wpdb->query( $wpdb->prepare( "INSERT INTO $wpdb->options (option_name, option_value, autoload) VALUES (%s, %s, 'no') ON DUPLICATE KEY UPDATE option_name = option_name", self::KEY_OPTION, bin2hex( random_bytes( 32 ) ) ) );
+		if ( false === $result ) {
+			return '';
+		}
+		wp_cache_delete( 'notoptions', 'options' );
+		$key = get_option( self::KEY_OPTION, '' );
+
+		return is_string( $key ) ? $key : '';
 	}
 
 	/**

@@ -158,7 +158,7 @@ final class OauthServer {
 			'/v1/register',
 			array(
 				'methods'             => 'POST',
-				'permission_callback' => '__return_true',
+				'permission_callback' => array( self::class, 'can_register_client' ),
 				'callback'            => array( self::class, 'register_client' ),
 			)
 		);
@@ -216,10 +216,15 @@ final class OauthServer {
 		);
 	}
 
-	public static function register_client( \WP_REST_Request $request ): \WP_REST_Response {
+	public static function can_register_client(): bool|\WP_Error {
 		if ( ! self::is_enabled() || ! self::transport_is_secure() ) {
-			return self::oauth_error( 'invalid_request', 'OAuth is disabled or requires HTTPS.', 403 );
+			return new \WP_Error( 'invalid_request', 'OAuth is disabled or requires HTTPS.', array( 'status' => 403 ) );
 		}
+
+		return true;
+	}
+
+	public static function register_client( \WP_REST_Request $request ): \WP_REST_Response {
 		$raw_body = $request->get_body();
 		if ( strlen( $raw_body ) > 16384 ) {
 			return self::oauth_error( 'invalid_request', 'Registration payload too large.', 413 );
@@ -253,8 +258,12 @@ final class OauthServer {
 		if ( ! is_string( $auth_method ) || ! in_array( $auth_method, array( 'none', 'client_secret_basic', 'client_secret_post' ), true ) ) {
 			return self::oauth_error( 'invalid_client_metadata', 'Unsupported token_endpoint_auth_method.' );
 		}
-		if ( isset( $body['grant_types'] ) ) {
-			if ( ! is_array( $body['grant_types'] ) || array_diff( $body['grant_types'], array( 'authorization_code', 'refresh_token' ) ) ) {
+		$grants = $body['grant_types'] ?? array();
+		if ( ! is_array( $grants ) ) {
+			return self::oauth_error( 'invalid_client_metadata', 'Unsupported grant_types.' );
+		}
+		foreach ( $grants as $grant ) {
+			if ( ! in_array( $grant, array( 'authorization_code', 'refresh_token' ), true ) ) {
 				return self::oauth_error( 'invalid_client_metadata', 'Unsupported grant_types.' );
 			}
 		}
@@ -263,7 +272,7 @@ final class OauthServer {
 		$client_secret = 'none' === $auth_method ? '' : bin2hex( random_bytes( 32 ) );
 
 		try {
-			OauthStore::save_client(
+			$saved = OauthStore::save_client(
 				$client_id,
 				array(
 					'client_name'                => $client_name,
@@ -275,6 +284,9 @@ final class OauthServer {
 			);
 		} catch ( \RuntimeException ) {
 			return self::busy();
+		}
+		if ( ! $saved ) {
+			return self::oauth_error( 'temporarily_unavailable', 'The server has reached its client registration limit.', 503 );
 		}
 
 		$response_data = array(

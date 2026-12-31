@@ -5,6 +5,7 @@
  * phpcs:disable
  */
 
+use NowOpenSeo\Admin\EditorPanel;
 use NowOpenSeo\Data\RedirectStore;
 use NowOpenSeo\Data\SeoMetaStore;
 use NowOpenSeo\Data\Settings;
@@ -86,6 +87,29 @@ wp_set_current_user( 1 );
 $preview = $rest( 'POST', '/now-open-seo/v1/preview', array( 'type' => 'post', 'id' => $id, 'overrides' => array( 'focus_keywords' => 'tea' ), 'draft' => array( 'title' => 'Unsaved', 'content' => '<p>Tea draft</p>' ) ) )->get_data();
 $check( 'Unsaved – Open SEO Test' === ( $preview['seo']['title'] ?? '' ) && 'Tea draft' === $preview['seo']['description'] && $preview['analysis']['score'] > 0, 'preview uses unsaved values', $preview );
 
+/* The classic editor and term editor send JSON in a nonce-protected form. */
+$original_post = $_POST;
+$_POST = array( 'now_open_seo' => wp_slash( wp_json_encode( array( 'title' => '<b>Tea</b> "50%off"', 'robots_index' => array( false ), 'unknown_field' => 'ignored' ) ) ) );
+EditorPanel::save_post( $id );
+$check( ! isset( SeoMetaStore::get( 'post', $id )->to_array()['title'] ), 'classic editor rejects a missing nonce' );
+$_POST['now_open_seo_nonce'] = wp_create_nonce( "now_open_seo_term_{$child}" );
+EditorPanel::save_post( $id );
+$check( ! isset( SeoMetaStore::get( 'post', $id )->to_array()['title'] ), 'classic editor rejects a nonce for another object' );
+$_POST['now_open_seo_nonce'] = wp_create_nonce( "now_open_seo_post_{$id}" );
+$valid_form = $_POST['now_open_seo'];
+$_POST['now_open_seo'] = array( $valid_form );
+EditorPanel::save_post( $id );
+$check( ! isset( SeoMetaStore::get( 'post', $id )->to_array()['title'] ), 'classic editor ignores array-shaped form data' );
+$_POST['now_open_seo'] = '{';
+EditorPanel::save_post( $id );
+$check( ! isset( SeoMetaStore::get( 'post', $id )->to_array()['title'] ), 'classic editor ignores malformed JSON' );
+$_POST['now_open_seo'] = $valid_form;
+EditorPanel::save_post( $id );
+$stored = SeoMetaStore::get( 'post', $id )->to_array();
+$check( 'Tea "50%off"' === ( $stored['title'] ?? '' ) && ! isset( $stored['robots_index'] ) && ! metadata_exists( 'post', $id, '_now_open_seo_unknown_field' ), 'classic editor sanitizes field values and preserves quotes and percent sequences', $stored );
+SeoMetaStore::save( 'post', $id, array( 'title' => '' ) );
+$_POST = $original_post;
+
 /* FAQ blocks. */
 $faq = $post( array( 'post_type' => 'page', 'post_title' => 'FAQ', 'post_name' => 'faq', 'post_content' => '<!-- wp:details --><details class="wp-block-details"><summary>Is it hot?</summary><!-- wp:paragraph --><p>Yes.</p><!-- /wp:paragraph --></details><!-- /wp:details -->' ) );
 SeoMetaStore::save( 'post', $faq, array( 'schema_type' => 'FAQPage' ) );
@@ -118,7 +142,9 @@ $llms = $get( '/llms.txt' );
 $check( 200 === $llms['code'] && str_contains( $llms['body'], '](http://localhost:8899/brew/)' ) && ! str_contains( $llms['body'], 'Hidden' ), 'llms.txt', $llms['body'] );
 $news = $get( '/news-sitemap.xml' );
 $check( 200 === $news['code'] && false !== simplexml_load_string( $news['body'] ) && str_contains( $news['body'], '<news:language>en</news:language>' ), 'news sitemap', $news['body'] );
-$check( 64 === strlen( $get( '/indexnow-key.txt' )['body'] ), 'IndexNow key' );
+$indexnow_key = $get( '/indexnow-key.txt' )['body'];
+$check( 1 === preg_match( '/^[a-f0-9]{64}$/D', $indexnow_key ) && $indexnow_key === get_option( 'now_open_seo_indexnow_key' ), 'IndexNow serves its stored random key' );
+$check( $indexnow_key === $get( '/indexnow-key.txt' )['body'], 'IndexNow serves the same key on subsequent requests' );
 Settings::update( array( 'llms_enabled' => false ) );
 $check( 404 === $get( '/llms.txt' )['code'], 'disabled file is missing' );
 $check( false === Settings::enabled( 'ai_training' ) && Settings::enabled( 'news_enabled' ), 'partial updates keep other settings' );
@@ -148,6 +174,7 @@ $check( false !== wp_next_scheduled( IndexNowSubmitter::EVENT, array( array( hom
 IndexNowSubmitter::submit( array( home_url( '/brew/' ) ), 3 );
 $check( false === wp_next_scheduled( IndexNowSubmitter::EVENT, array( array( home_url( '/brew/' ) ), 4 ) ), 'retries end' );
 $check( 'localhost:8899' === $sent[0]['host'] && 429 === get_option( IndexNowSubmitter::LOG )[0]['status'], 'submission is logged' );
+$check( $indexnow_key === ( $sent[0]['key'] ?? null ) && home_url( '/indexnow-key.txt' ) === ( $sent[0]['keyLocation'] ?? null ), 'IndexNow submits the published key and its URL' );
 
 /* Redirects. */
 $go = static fn( string $path ): array => array_values( array_intersect_key( $get( $path ), array( 'code' => 1, 'location' => 1 ) ) );
@@ -179,6 +206,7 @@ wp_update_post( array( 'ID' => $top, 'post_name' => 'summit' ) );
 $check( array( 301, home_url( '/summit/sub/' ) ) === $go( '/top/sub/' ), 'children of a moved page redirect', $go( '/top/sub/' ) );
 $get( '/nothing-here/', array( 'headers' => array( 'Referer' => 'https://example.org/' ) ) );
 $get( '/nothing-here/' );
+$get( '/nothing-here/', array( 'headers' => array( 'User-Agent' => 'ExampleCrawler/1.0' ) ) );
 $log = NowOpenSeo\Data\NotFoundStore::page( 'nothing-here', 10, 0 );
 $check( 1 === $log['total'] && 2 === (int) $log['rows'][0]->hits && 'https://example.org/' === $log['rows'][0]->referrer, '404 log counts', $log );
 

@@ -71,6 +71,7 @@ Repeated titles are found in the browser, because only the finished list knows a
 | Table `{prefix}now_open_seo_broken_links` | Broken links found by the background scanner |
 | Option `now_open_seo_short_urls` | Taxonomies that ever had short addresses |
 | Option `now_open_seo_list_version` | Version of the cached public lists |
+| Option `now_open_seo_indexnow_key` | Random key generated on first use of IndexNow, stored per site |
 | Option `now_open_seo_alerts_state` | Last health-alert state for state-transition email deduplication |
 | Option `now_open_seo_broken_links_state` | Background broken-link scanner state |
 | Options `now_open_seo_oauth_clients`, `now_open_seo_oauth_codes`, `now_open_seo_oauth_token_index` & user meta `_now_open_seo_oauth_tokens` | OAuth 2.1 for the built-in MCP server (`/wp-json/now-open-seo-mcp/v1`): clients (never used: dropped after 1 day; no connection: after 90), short-lived codes, and one hashed token pair per connection. A refresh replaces the pair; a spent refresh token or a password change ends the connection |

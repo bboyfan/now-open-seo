@@ -119,6 +119,8 @@ Settings::update( array( 'agent_ready_enabled' => true ) );
 wp_update_post( array( 'ID' => $nf_post, 'post_content' => '<!-- wp:paragraph --><p>Agent body.</p><!-- /wp:paragraph -->' ) );
 $nf_md = $get( add_query_arg( 'format', 'md', get_permalink( $nf_post ) ) );
 $check( 200 === $nf_md['code'] && str_contains( $nf_md['body'], '# Freeze Me Custom' ) && str_contains( $nf_md['body'], "\n\nAgent body." ) && ! str_contains( $nf_md['body'], 'wp:paragraph' ), 'AgentReady serves Markdown negotiation on ?format=md', $nf_md );
+$nf_md = $get( get_permalink( $nf_post ), array( 'headers' => array( 'Accept' => 'text/html, text/markdown' ) ) );
+$check( 200 === $nf_md['code'] && str_starts_with( $nf_md['body'], '# Freeze Me Custom' ), 'AgentReady serves Markdown on the Accept header', $nf_md['code'] );
 $nf_robots = $get( '/robots.txt' )['body'];
 $check( str_contains( $nf_robots, 'Content-Signal:' ), 'AgentReady injects Content-Signal into robots.txt', $nf_robots );
 $nf_well = $get( '/.well-known/agent-card.json' );

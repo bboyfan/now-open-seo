@@ -49,23 +49,24 @@ final class OauthStore {
 	}
 
 	/**
-	 * Adds a newly registered client, which is never the one evicted to make room.
+	 * Registers a new client if there is capacity after pruning expired records.
 	 *
 	 * @param array<string,mixed> $client
 	 */
-	public static function save_client( string $client_id, array $client ): void {
-		self::with_lock(
+	public static function save_client( string $client_id, array $client ): bool {
+		return self::with_lock(
 			'clients',
-			static function () use ( $client_id, $client ): void {
+			static function () use ( $client_id, $client ): bool {
 				$clients = self::prune_clients( self::read_option( self::CLIENTS_OPT ) );
-				$excess  = count( $clients ) + 1 - self::MAX_CLIENTS;
-				if ( $excess > 0 ) {
-					// Never-used clients go first, oldest first; then the least recently used.
-					uasort( $clients, static fn( array $a, array $b ): int => array( $a['last_used'] ?? 0, $a['created_at'] ?? 0 ) <=> array( $b['last_used'] ?? 0, $b['created_at'] ?? 0 ) );
-					$clients = array_slice( $clients, $excess, null, true );
+				if ( count( $clients ) >= self::MAX_CLIENTS ) {
+					return false;
 				}
 				$clients[ $client_id ] = $client;
-				update_option( self::CLIENTS_OPT, $clients, false );
+				if ( ! update_option( self::CLIENTS_OPT, $clients, false ) ) {
+					throw new \RuntimeException( 'Could not save the OAuth client.' );
+				}
+
+				return true;
 			}
 		);
 	}

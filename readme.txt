@@ -4,7 +4,7 @@ Tags: seo, schema, sitemap, redirects, woocommerce
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.3.0
+Stable tag: 0.3.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -75,6 +75,11 @@ Yes. The same panel appears below the editor and on category and tag screens.
 4. Title and description templates with a live example.
 
 == Changelog ==
+
+= 0.3.1 =
+* Generate a separate site key for IndexNow.
+* Validate request headers, URLs and SEO editor form data before use.
+* Keep existing OAuth clients when the registration limit is reached.
 
 = 0.3.0 =
 * New Content screen: every page with its search title, description, score and problems. Edit values in the list, save and go to the next one.

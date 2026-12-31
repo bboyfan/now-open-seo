@@ -46,7 +46,7 @@ final class VirtualFiles {
 		header( 'Cache-Control: public, max-age=0, s-maxage=300' );
 		header( 'X-Content-Type-Options: nosniff' );
 		header( 'X-Robots-Tag: noindex' );
-		if ( 'HEAD' !== strtoupper( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		if ( 'head' !== sanitize_key( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? 'get' ) ) ) {
 			echo $body; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Renderers escape for their own format (plain text or XML).
 		}
 		exit;

@@ -86,8 +86,8 @@ final class AgentReady {
 		if ( ! ( $singular || is_home() || is_front_page() ) ) {
 			return;
 		}
-		$accept = (string) wp_unslash( $_SERVER['HTTP_ACCEPT'] ?? '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-		$format = isset( $_GET['format'] ) ? sanitize_key( $_GET['format'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$accept = sanitize_text_field( wp_unslash( $_SERVER['HTTP_ACCEPT'] ?? '' ) );
+		$format = sanitize_key( wp_unslash( $_GET['format'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only content negotiation.
 		if ( false === stripos( $accept, 'text/markdown' ) && ! in_array( $format, array( 'md', 'markdown' ), true ) ) {
 			return;
 		}

@@ -108,6 +108,8 @@ wp now-open-seo audit
 
 ## Development
 
+Open issues and pull requests in [the public source repository](https://github.com/bboyfan/now-open-seo). Keep local maintainer notes in an ignored `AGENTS.md` or `*.local.md` file.
+
 See [docs/architecture.md](docs/architecture.md). Tests need only Docker:
 
 ```

@@ -5,3 +5,13 @@ node_modules/
 vendor/
 dist/
 *.zip
+
+# Local maintainer notes, credentials and site data
+/AGENTS.md
+*.local.md
+.env
+.env.*
+!.env.example
+/wp-tests-config.php
+*.sql
+*.sql.gz

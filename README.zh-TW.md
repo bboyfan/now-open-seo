@@ -21,6 +21,8 @@
 
 在 repo 執行 `bin/build-zip.sh` 打包出 ZIP，再從 **外掛 → 安裝外掛 → 上傳外掛** 安裝。
 
+開發與問題回報請使用 [公開原始碼庫](https://github.com/bboyfan/now-open-seo)。本機維護筆記放在 Git 忽略的 `AGENTS.md` 或 `*.local.md`。
+
 ## 從其他 SEO 外掛搬過來
 
 1. 備份資料庫。
